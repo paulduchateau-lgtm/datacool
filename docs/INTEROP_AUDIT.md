@@ -22,7 +22,7 @@ Aucun développement d'intégration n'est fait à ce stade.
 | 7 | Politiques configurables par projet | **Oui** | Lecture, modification versionnée et historique par API (ADR 0014). |
 | 8 | Restauration programmatique | **Oui** | Par export, par transmission ou par version du référentiel (ADR 0012). |
 | 9 | Traitements longs en jobs | **Oui** | Tâches persistantes, reprise, annulation, flux SSE. |
-| 10 | Service indépendant sur Scaleway | **Partiel** | Image Docker, réseau sans sortie, HTTPS. Manquent : migrations de schéma, comptes de service, sauvegardes, dimensionnement mémoire (environ 3,3 Go par processus avec GLiNER). |
+| 10 | Service indépendant sur Scaleway | **Oui, documenté** | Migrations, comptes de service, sauvegardes vérifiables, écoute sur le réseau privé, guide `docs/DEPLOY_SCALEWAY.md`. Jamais exécuté sur Scaleway à ce jour. |
 | 11 | Correspondances jamais exposées aux LLM | **Oui, par construction** | Cloak n'appelle aucun LLM. Les sorties ne contiennent que des jetons. Mais tout jeton d'API peut lire le référentiel en clair : il faut des droits séparés. |
 | 12 | Un échec bloque la transmission, sans contournement | **Oui** (documents et transmissions, ADR 0008 et 0012) | Mode dégradé NER : document en exception, export refusé, aucune action « accepter ». À étendre aux transmissions de texte (échec fermé). |
 
@@ -55,7 +55,7 @@ Aucune refonte majeure n'est nécessaire : la séparation en modules (`recognize
 6. **Identifiants externes sur les entités** (fait le 28 nov. 2026) : `external_source` + identifiant externe chiffré, création ou rattachement par l'API (upsert idempotent). L'application cliente pousse ses entités ; Cloak ne la lit jamais.
 7. **API de politique** : lecture, modification versionnée (`version` incrémentée, exports et transmissions liés à leur version). Fait le 28 nov. 2026.
 8. **Journal par API** (lecture filtrée par projet) et annulation des décisions. Fait le 28 nov. 2026.
-9. **Déploiement Scaleway documenté** : instance, volume chiffré, réseau privé entre applications, sauvegardes chiffrées, rotation des jetons. Aucune ressource créée sans autorisation.
+9. **Déploiement Scaleway documenté** (fait le 28 nov. 2026, sans ressource créée) : instance, volume chiffré, réseau privé entre applications, sauvegardes chiffrées, rotation des jetons. Aucune ressource créée sans autorisation.
 
 Hors périmètre de la 3.1 : le connecteur Mission OS lui-même, le proxy LLM, le serveur MCP (phase 6).
 

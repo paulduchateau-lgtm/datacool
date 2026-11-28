@@ -20,6 +20,8 @@ Passerelle locale de pseudonymisation réversible de documents. Spécification :
 cd backend && uv sync --all-groups --extra ner      # installation (GLiNER compris)
 uv run pytest                           # tests (réseau sortant bloqué)
 uv run cloak demo generate ../demo/out  # corpus fictif
+uv run cloak backup create|verify|restore  # sauvegardes (jamais la clé maîtresse)
+uv run cloak accounts create|list|revoke   # comptes de service
 ```
 
 ## Structure

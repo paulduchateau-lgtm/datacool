@@ -32,7 +32,10 @@ services:
     image: caddy:2.8
     depends_on: [cloak]
     ports:
-      - "443:443"
+      # CLOAK_BIND_ADDRESS: the host address Caddy listens on. On Scaleway, set it
+      # to the Instance's Private Network IP so Cloak is reachable only from the
+      # private network (docs/DEPLOY_SCALEWAY.md). Default: every interface.
+      - "${CLOAK_BIND_ADDRESS:-0.0.0.0}:443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

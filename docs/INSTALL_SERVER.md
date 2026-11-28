@@ -2,7 +2,7 @@
 
 Compatible linux/arm64 et linux/amd64 (image de base `python:3.12-slim`). Vérifié le 28 nov. 2026 sur Docker Desktop (arm64) : démarrage, HTTPS, refus sans jeton, création de projet avec jeton, absence de route sortante, absence de clair dans le volume.
 
-Ce guide ne crée aucune ressource chez un hébergeur. Sur Scaleway, la création d'une instance (et son coût) reste une décision manuelle.
+Ce guide ne crée aucune ressource chez un hébergeur. Pour Scaleway (réseau privé, volume chiffré, comptes, sauvegardes) : `docs/DEPLOY_SCALEWAY.md`.
 
 ## 1. Secrets
 
@@ -50,7 +50,8 @@ L'image contient le modèle GLiNER (téléchargé à la construction, révision 
 
 - Disque ou volume chiffré (LUKS) pour `cloak-data`.
 - Accès par VPN ou liste d'adresses autorisées : ne pas exposer Cloak publiquement.
-- Sauvegardes chiffrées du volume et de la clé maîtresse, stockées séparément.
+- Sauvegardes : `cloak backup create|verify|restore` (sans la clé maîtresse), copiées hors de la machine ; clé maîtresse sauvegardée séparément, chiffrée.
+- Écoute limitée au réseau privé : `CLOAK_BIND_ADDRESS`.
 
 ## Limites actuelles
 

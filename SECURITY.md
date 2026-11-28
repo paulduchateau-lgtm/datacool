@@ -37,6 +37,8 @@
 | Identifiants externes chiffrés ; un client ne voit que ses propres identifiants ; homonymes jamais fusionnés ; alias en conflit refusés | `test_conflicts_detach_and_encryption`, `test_clients_only_see_their_own_identifiers`, `test_homonyms_are_never_merged` |
 | Politique versionnée avec instantanés ; affaiblissement (catégorie laissée en clair) signalé et journalisé ; modification réservée à `policy:write` | `test_versioned_change_applies_to_exports_and_transmissions`, `test_leaving_a_category_in_clear_is_reported`, `test_changing_the_policy_needs_policy_write` |
 | Journal lisible par API avec la portée `audit:read`, sans valeur, chaînage vérifiable par segment | `test_audit_log_by_api_has_no_values_and_a_consistent_chain`, `test_audit_read_scope` |
+| Sauvegardes sans la clé maîtresse, empreintes par fichier, vérification (intégrité, chaîne du journal, clé maîtresse), restauration dans un dossier vide seulement | `test_backup.py` |
+| Écoute de Caddy limitable au réseau privé (`CLOAK_BIND_ADDRESS`) | vérifié par `docker compose config` le 28 nov. |
 | Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
 | Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |

@@ -6,7 +6,7 @@ La pseudonymisation réversible n'est pas une anonymisation, et Cloak ne garanti
 
 ## État
 
-Phase 3 terminée le 28 nov. 2026, sous réserves : parcours complet (import, OCR, détection avec GLiNER, référentiel, export contrôlé, restauration, interface). Mesures sur des jeux fictifs : `docs/BENCHMARK.md`. Phase 3.1 (interopérabilité) proposée : `docs/INTEROP_AUDIT.md`. Détails : `ROADMAP.md`, `docs/LIMITATIONS.md`.
+Phase 3 terminée le 28 nov. 2026, sous réserves : parcours complet (import, OCR, détection avec GLiNER, référentiel, export contrôlé, restauration, interface). Mesures sur des jeux fictifs : `docs/BENCHMARK.md`. Phase 3.1 (interopérabilité) terminée : API v1, comptes de service, transmissions de texte, identifiants externes, politique et journal par API (`docs/INTEROP_AUDIT.md`). Détails : `ROADMAP.md`, `docs/LIMITATIONS.md`.
 
 ## Démarrer
 
@@ -40,6 +40,8 @@ Les tests s'exécutent sans accès réseau sortant.
 | `docs/DEPENDENCIES.md` | Dépendances et licences |
 | `docs/LIMITATIONS.md` | Limitations connues |
 | `docs/BENCHMARK.md` | Mesures de détection |
-| `docs/INTEROP_AUDIT.md`, `docs/API_CONTRACTS.md` | Audit d'interopérabilité, contrats d'API futurs |
+| `docs/INTEROP_AUDIT.md`, `docs/API_CONTRACTS.md` | Audit d'interopérabilité, contrats d'API |
+| `docs/openapi-v1.json` | Contrat OpenAPI de l'API v1 |
+| `docs/DEPLOY_SCALEWAY.md` | Déploiement comme service privé sur Scaleway |
 | `frontend/` | Interface (React, Vite, Tailwind) |
 | `demo/nova/` | Corpus fictif Nova Industrie et ses pièges (`TRAPS.md`) |

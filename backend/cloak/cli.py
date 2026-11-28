@@ -34,6 +34,14 @@ def main(argv: list[str] | None = None) -> int:
     acc_sub.add_parser("list", help="Liste les comptes.")
     acc_rev = acc_sub.add_parser("revoke", help="Révoque un compte.")
     acc_rev.add_argument("name")
+    bk = sub.add_parser("backup", help="Sauvegardes (sans la clé maîtresse).")
+    bk_sub = bk.add_subparsers(dest="bk_cmd", required=True)
+    bk_new = bk_sub.add_parser("create", help="Crée une archive cohérente, même en fonctionnement.")
+    bk_new.add_argument("destination", type=Path)
+    bk_ver = bk_sub.add_parser("verify", help="Vérifie une archive avec la clé maîtresse configurée.")
+    bk_ver.add_argument("archive", type=Path)
+    bk_res = bk_sub.add_parser("restore", help="Restaure dans un dossier de données vide.")
+    bk_res.add_argument("archive", type=Path)
     api = sub.add_parser("api", help="Contrat de l'API.")
     api_sub = api.add_subparsers(dest="api_cmd", required=True)
     api_sub.add_parser("openapi", help="Écrit le contrat OpenAPI v1 (docs/openapi-v1.json).")
@@ -82,6 +90,27 @@ def main(argv: list[str] | None = None) -> int:
                     return 1
                 service.revoke(s, account.id)
                 print(f"Compte {args.name} révoqué.")
+        return 0
+    if args.cmd == "backup":
+        import json
+
+        from cloak import backup
+        from cloak.config import get_settings
+        from cloak.vault.master_key import load_master_key
+
+        settings = get_settings()
+        settings.tmp_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            if args.bk_cmd == "create":
+                print(backup.create(settings, args.destination))
+            elif args.bk_cmd == "verify":
+                print(json.dumps(backup.verify(settings, args.archive, load_master_key(settings)), indent=2))
+            else:
+                backup.restore(settings, args.archive)
+                print(f"Restauré dans {settings.data_dir}")
+        except backup.BackupError as exc:
+            print(f"Échec : {exc}")
+            return 1
         return 0
     if args.cmd == "api":
         from cloak.contract import write_openapi

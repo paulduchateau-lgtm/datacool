@@ -25,7 +25,7 @@
 
 ## Sécurité
 
-- Pas de rotation des clés ni de sauvegarde de la clé maîtresse : la perdre rend les données irrécupérables.
+- Pas de rotation de la clé maîtresse. Sauvegarde des données par `cloak backup` (sans la clé) ; la sauvegarde de la clé elle-même reste une procédure manuelle (`docs/DEPLOY_SCALEWAY.md`). Perdre la clé rend tout irrécupérable.
 - Mode serveur : comptes de service à portées, non limités à certains projets ; pas de comptes utilisateurs nominatifs ni d’expiration des jetons.
 - Le texte des exceptions peut apparaître dans les journaux applicatifs locaux (stderr), pas en base.
 - Le chaînage du journal détecte une modification isolée, pas une réécriture complète par quelqu'un qui a l'accès en écriture.
@@ -39,4 +39,4 @@
 
 ## Interopérabilité
 
-Transmissions de texte synchrones seulement (200 000 caractères). Politique modifiable par API mais pas dans l'interface ; homonymes poussés par un client non départagés dans le texte : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).
+Transmissions de texte synchrones seulement (200 000 caractères). Politique modifiable par API mais pas dans l'interface ; déploiement Scaleway documenté mais jamais exécuté ; homonymes poussés par un client non départagés dans le texte : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).
