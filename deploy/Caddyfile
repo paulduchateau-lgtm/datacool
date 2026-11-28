@@ -1,0 +1,17 @@
+# CLOAK_DOMAIN : nom d'hôte du serveur (localhost par défaut).
+# « tls internal » délivre un certificat auto-signé par l'autorité locale de
+# Caddy ; pour un certificat public, retirez cette ligne et utilisez un vrai
+# nom de domaine. Ne pas exposer Cloak sur Internet sans VPN ou filtrage
+# d'adresses : l'authentification par jeton est un minimum.
+{$CLOAK_DOMAIN:localhost} {
+	tls internal
+	encode zstd gzip
+	request_body {
+		max_size 210MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy cloak:8765
+}

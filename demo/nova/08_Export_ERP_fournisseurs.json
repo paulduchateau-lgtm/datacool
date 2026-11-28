@@ -1,0 +1,35 @@
+{
+  "export": "erp-fournisseurs",
+  "generated": "2026-03-14",
+  "suppliers": [
+    {
+      "vendor_id": "CLI-1002",
+      "name": "MÉTALLERIE GARONNE SARL",
+      "siren": "552103848",
+      "bank": {
+        "iban": "FR8710096000501234567890123"
+      },
+      "contacts": [
+        {
+          "name": "Paul Garnier",
+          "email": "p.garnier@metallerie-garonne.example"
+        }
+      ]
+    },
+    {
+      "vendor_id": "CLI-1001",
+      "name": "AQUITAINE IND.",
+      "contacts": [
+        {
+          "name": "Jean Dupont",
+          "email": "jean.dupont@aquitaine-industrie.example"
+        },
+        {
+          "name": "J. Dupont",
+          "note": "doublon probable"
+        }
+      ]
+    }
+  ],
+  "api_key": "sk_live_demo_0000000000000000"
+}

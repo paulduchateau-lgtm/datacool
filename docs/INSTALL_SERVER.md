@@ -1,0 +1,43 @@
+# Installation serveur (Linux, Docker Compose)
+
+Compatible linux/arm64 et linux/amd64 (image de base `python:3.12-slim`). Vérifié le 28 nov. 2026 sur Docker Desktop (arm64) : démarrage, HTTPS, refus sans jeton, création de projet avec jeton, absence de route sortante, absence de clair dans le volume.
+
+Ce guide ne crée aucune ressource chez un hébergeur. Sur Scaleway, la création d'une instance (et son coût) reste une décision manuelle.
+
+## 1. Secrets
+
+```bash
+scripts/generate-server-secrets.sh
+sudo chown 10001 deploy/secrets/master_key   # utilisateur du conteneur
+```
+
+Le script crée `deploy/secrets/master_key` (0600) et `deploy/.env` (empreinte du jeton d'API), et affiche le jeton une seule fois. Sauvegardez la clé maîtresse hors du serveur, chiffrée.
+
+## 2. Démarrage
+
+```bash
+CLOAK_DOMAIN=cloak.mondomaine.fr docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Sans `CLOAK_DOMAIN`, Caddy sert `localhost` avec un certificat auto-signé.
+
+## 3. Appels
+
+```bash
+curl https://cloak.mondomaine.fr/api/projects -H "Authorization: Bearer <jeton>"
+```
+
+## Isolement
+
+- Le conteneur Cloak n'a accès qu'au réseau `backend` (interne, sans sortie). Seul Caddy publie le port 443.
+- Système de fichiers en lecture seule, capacités retirées, `no-new-privileges`.
+
+## Recommandations (non fournies par le dépôt)
+
+- Disque ou volume chiffré (LUKS) pour `cloak-data`.
+- Accès par VPN ou liste d'adresses autorisées : ne pas exposer Cloak publiquement.
+- Sauvegardes chiffrées du volume et de la clé maîtresse, stockées séparément.
+
+## Limites actuelles
+
+Un seul jeton partagé, pas de comptes ni de rôles (phase 5).

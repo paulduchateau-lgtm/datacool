@@ -1,0 +1,42 @@
+[project]
+name = "cloak"
+version = "0.1.0"
+description = "Cloak — passerelle locale de pseudonymisation réversible de documents"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary — à définir" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "sqlalchemy>=2.0.36",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "cryptography>=43",
+    "keyring>=25",
+    "python-multipart>=0.0.17",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27",
+]
+demo = [
+    "reportlab>=4.2",
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+    "pillow>=11",
+]
+
+[project.scripts]
+cloak = "cloak.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cloak"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

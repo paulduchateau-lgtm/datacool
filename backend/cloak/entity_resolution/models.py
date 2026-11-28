@@ -1,0 +1,55 @@
+"""Entities, their occurrences in documents and their aliases.
+
+Tables are defined in Phase 2 so the data model is fixed early; they are
+populated by detection and resolution in Phase 3.
+"""
+
+from datetime import datetime
+
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from cloak.db import Base, new_id, utcnow
+
+
+class Entity(Base):
+    __tablename__ = "entities"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    entity_type: Mapped[str] = mapped_column(String(8))  # PER ORG PRJ MAIL TEL REF MNT LOC DATE
+    encrypted_canonical_value: Mapped[bytes] = mapped_column(LargeBinary)
+    canonical_lookup_digest: Mapped[str] = mapped_column(String(64), index=True)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    review_status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class EntityOccurrence(Base):
+    __tablename__ = "entity_occurrences"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    entity_id: Mapped[str | None] = mapped_column(ForeignKey("entities.id", ondelete="SET NULL"), index=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    page_number: Mapped[int | None] = mapped_column(Integer)
+    text_start: Mapped[int | None] = mapped_column(Integer)
+    text_end: Mapped[int | None] = mapped_column(Integer)
+    bounding_box: Mapped[list[float] | None] = mapped_column(JSON)
+    sheet_name_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    row_index: Mapped[int | None] = mapped_column(Integer)
+    column_index: Mapped[int | None] = mapped_column(Integer)
+    json_path_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    detector: Mapped[str] = mapped_column(String(32))
+    confidence: Mapped[float | None] = mapped_column(Float)
+    review_status: Mapped[str] = mapped_column(String(16), default="pending")
+
+
+class EntityAlias(Base):
+    __tablename__ = "entity_aliases"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id", ondelete="CASCADE"), index=True)
+    encrypted_alias_value: Mapped[bytes] = mapped_column(LargeBinary)
+    alias_lookup_digest: Mapped[str] = mapped_column(String(64), index=True)
+    validation_status: Mapped[str] = mapped_column(String(16), default="suggested")
