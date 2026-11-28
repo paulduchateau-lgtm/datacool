@@ -88,6 +88,8 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | POST, GET | `/api/v1/projects/{id}/transmissions`, `/{t}` | Transmettre du texte, lire ses métadonnées |
 | POST | `/api/v1/projects/{id}/transmissions/{t}/restore` | Restaurer une réponse |
 | GET, PUT | `/api/v1/projects/{id}/policy`, `/policy/versions` | Politique du projet, versionnée |
+| GET | `/api/v1/audit/events`, `/api/v1/projects/{id}/audit/events` | Journal, paginé (portée `audit:read`) |
+| POST | `…/entities/{e}/unmerge`, `…/suggestions/{s}/reopen`, `…/issues/{i}/reopen` | Annuler une décision |
 | POST, GET, DELETE | `/api/v1/service-accounts` | Comptes de service (admin) |
 | PUT, GET, DELETE | `/api/v1/projects/{id}/entities/external/{source}/{external_id}` | Entité poussée par un client |
 

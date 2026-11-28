@@ -86,3 +86,24 @@ def open_issues(session: Session, project_id: str) -> list[ValidationResult]:
     return list(session.scalars(select(ValidationResult).where(
         ValidationResult.project_id == project_id, ValidationResult.status == "open")
         .order_by(ValidationResult.created_at)))
+
+
+def reopen_issue(session: Session, project_id: str, issue_id: str) -> None:
+    """Undo a resolution. An excluded document comes back (unless another
+    resolved issue still excludes it)."""
+    issue = session.get(ValidationResult, issue_id)
+    if issue is None or issue.project_id != project_id:
+        raise LookupError(issue_id)
+    if issue.status != "resolved":
+        raise ValueError("nothing_to_undo")
+    was_exclusion = issue.resolution == "exclude_document"
+    issue.status, issue.resolution = "open", None
+    session.flush()
+    doc = session.get(Document, issue.document_id)
+    if doc is not None:
+        if was_exclusion and not session.scalar(select(ValidationResult.id).where(
+                ValidationResult.document_id == doc.id, ValidationResult.resolution == "exclude_document").limit(1)):
+            doc.excluded = False
+        refresh_status(session, doc)
+    audit.record(session, "issue.reopened", project_id=project_id, object_type="issue", object_id=issue.id)
+    session.commit()

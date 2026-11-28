@@ -1,7 +1,8 @@
 """Which scope each API v1 route requires. A route absent from this table is
 admin-only (fail closed); a test checks every route is listed."""
 
-SCOPES = ("admin", "documents", "transmit", "restore", "registry:read", "registry:write", "policy:write")
+SCOPES = ("admin", "documents", "transmit", "restore", "registry:read", "registry:write", "policy:write",
+          "audit:read")
 
 P = "/api/v1/projects/{project_id}"
 ROUTES: dict[tuple[str, str], str] = {
@@ -45,9 +46,14 @@ ROUTES: dict[tuple[str, str], str] = {
     ("GET", f"{P}/policy"): "registry:read",
     ("PUT", f"{P}/policy"): "policy:write",
     ("GET", f"{P}/policy/versions"): "registry:read",
+    ("POST", f"{P}/entities/{{entity_id}}/unmerge"): "registry:write",
+    ("POST", f"{P}/suggestions/{{suggestion_id}}/reopen"): "registry:write",
+    ("POST", f"{P}/issues/{{issue_id}}/reopen"): "documents",
     ("POST", f"{P}/restore"): "restore",
     ("POST", f"{P}/restore/file"): "restore",
-    ("GET", "/api/v1/audit/verify"): "admin",
+    ("GET", "/api/v1/audit/verify"): "audit:read",
+    ("GET", "/api/v1/audit/events"): "audit:read",
+    ("GET", f"{P}/audit/events"): "audit:read",
     ("GET", "/api/v1/service-accounts"): "admin",
     ("POST", "/api/v1/service-accounts"): "admin",
     ("DELETE", "/api/v1/service-accounts/{account_id}"): "admin",

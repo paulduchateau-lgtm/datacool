@@ -80,7 +80,7 @@ def set_occurrence_decision(session: Session, project_id: str, occurrence_id: st
     session.commit()
 
 
-def split_occurrence(session: Session, keys: ProjectKeys, occurrence_id: str) -> str:
+def split_occurrence(session: Session, keys: ProjectKeys, occurrence_id: str) -> tuple[str, str]:
     """Homonyms: this mention is someone else. It gets its own entity and
     pseudonym; its digest is made unique so automatic resolution never
     re-merges it."""
@@ -96,7 +96,7 @@ def split_occurrence(session: Session, keys: ProjectKeys, occurrence_id: str) ->
     audit.record(session, "entity.split", project_id=keys.project_id, object_type="entity",
                  object_id=entity.id, source=original.id)
     session.commit()
-    return entity.id
+    return entity.id, original.id  # undo: merge entity.id back into original.id
 
 
 def occurrences_of(session: Session, entity_id: str) -> list[EntityOccurrence]:

@@ -35,6 +35,7 @@ CODES: dict[str, tuple[int, str]] = {
     "restore_reference_required": (422, "Indiquer exactement un export ou une version du référentiel."),
     "privacy_engine_unavailable": (503, "Moteur de confidentialité indisponible : rien n'a été transmis."),
     "method_not_allowed": (405, "Méthode non permise."),
+    "nothing_to_undo": (409, "Rien à annuler pour cet élément."),
     "job_not_resumable": (409, "Seule une tâche interrompue ou échouée peut reprendre."),
     "idempotency_in_progress": (409, "Une requête avec cette clé d'idempotence est en cours."),
     "upload_too_large": (413, "Fichier trop volumineux."),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, waitJob, type Doc, type Entity, type Issue } from "../api";
 import { go } from "../App";
 import { Button, Card, ErrorLine, Mono, Title } from "../components/ui";
+import { UndoBar, type Undo } from "../components/UndoBar";
 import { ACTION, ISSUE } from "../labels";
 
 // L3: only problems with concrete consequences, each with a collective resolution.
@@ -10,6 +11,8 @@ export function Problems({ pid }: { pid: string }) {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [uncertain, setUncertain] = useState<Entity[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [undo, setUndo] = useState<Undo>(null);
+  const clearUndo = useCallback(() => setUndo(null), []);
 
   const refresh = useCallback(async () => {
     const [i, d, e] = await Promise.all([api.issues(pid), api.documents(pid), api.entities(pid)]);
@@ -19,9 +22,13 @@ export function Problems({ pid }: { pid: string }) {
   }, [pid]);
   useEffect(() => { refresh().catch((e) => setError(e.message)); }, [refresh]);
 
-  async function act(fn: () => Promise<void>) {
+  async function act(fn: () => Promise<void>, undoWith?: Undo) {
     setError(null);
-    try { await fn(); await refresh(); } catch (e) { setError((e as Error).message); }
+    try {
+      await fn();
+      await refresh();
+      if (undoWith) setUndo({ ...undoWith, run: async () => { await undoWith.run(); await refresh(); } });
+    } catch (e) { setError((e as Error).message); }
   }
   const name = (id: string) => docs.find((d) => d.id === id)?.filename ?? "";
 
@@ -43,7 +50,8 @@ export function Problems({ pid }: { pid: string }) {
                 {i.actions.map((a) => <Button key={a} onClick={() => act(async () => {
                   await api.resolve(pid, i.id, a);
                   if (a === "reprocess") await waitJob((await api.process(pid)).job_id);
-                })}>{ACTION[a] ?? a}</Button>)}
+                }, a === "reprocess" ? null : { label: `${ACTION[a] ?? a} : fait.`, run: () => api.reopenIssue(pid, i.id) })}>
+                  {ACTION[a] ?? a}</Button>)}
               </div>
             </div>
           </div>
@@ -62,9 +70,13 @@ export function Problems({ pid }: { pid: string }) {
                   <span className="rounded-md border border-accent bg-accent-soft px-3 py-1.5">Jeton distinct (par défaut)</span>
                   {e.suggestions.map((s) => (
                     <button key={s.id} className="rounded-md border border-rule-strong px-3 py-1.5 hover:bg-surface-2"
-                      onClick={() => act(() => api.merge(pid, e.id, s.candidate_id))}>Rattacher à {s.candidate_value}</button>
+                      onClick={() => act(() => api.merge(pid, e.id, s.candidate_id),
+                        { label: `« ${e.value} » rattaché à ${s.candidate_value}.`, run: () => api.unmerge(pid, e.id) })}>
+                      Rattacher à {s.candidate_value}</button>
                   ))}
-                  <button className="px-2 text-ink-3 hover:text-ink" onClick={() => act(async () => { for (const s of e.suggestions) await api.rejectSuggestion(pid, s.id); })}>
+                  <button className="px-2 text-ink-3 hover:text-ink" onClick={() => act(
+                    async () => { for (const s of e.suggestions) await api.rejectSuggestion(pid, s.id); },
+                    { label: "Suggestion retirée.", run: async () => { for (const s of e.suggestions) await api.reopenSuggestion(pid, s.id); } })}>
                     Ne plus proposer
                   </button>
                 </div>
@@ -75,6 +87,7 @@ export function Problems({ pid }: { pid: string }) {
       )}
       {issues.length === 0 && uncertain.length === 0 && <p className="text-ok">Aucun problème en attente.</p>}
       <ErrorLine error={error} />
+      <UndoBar undo={undo} onDone={clearUndo} />
     </>
   );
 }

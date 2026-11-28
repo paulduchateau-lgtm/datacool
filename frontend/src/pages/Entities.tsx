@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Entity } from "../api";
 import { ErrorLine, Mono, Title } from "../components/ui";
+import { UndoBar, type Undo } from "../components/UndoBar";
 import { CATEGORY } from "../labels";
 
 // Registry: one pseudonym per entity across the project's files.
@@ -8,13 +9,21 @@ export function Entities({ pid }: { pid: string }) {
   const [entities, setEntities] = useState<Entity[]>([]);
   const [category, setCategory] = useState<string>("PER");
   const [error, setError] = useState<string | null>(null);
+  const [undo, setUndo] = useState<Undo>(null);
+  const clearUndo = useCallback(() => setUndo(null), []);
   const refresh = useCallback(() => api.entities(pid).then(setEntities).catch((e) => setError(e.message)), [pid]);
   useEffect(() => { refresh(); }, [refresh]);
 
   const categories = [...new Set(entities.map((e) => e.category))];
   const shown = entities.filter((e) => e.category === category && !e.merged_into_id);
   async function toggleKeep(e: Entity) {
-    try { await api.keep(pid, e.id, e.status !== "keep"); refresh(); } catch (err) { setError((err as Error).message); }
+    const kept = e.status !== "keep";
+    try {
+      await api.keep(pid, e.id, kept);
+      refresh();
+      setUndo({ label: kept ? `« ${e.value} » restera en clair.` : `« ${e.value} » est de nouveau protégé.`,
+                run: async () => { await api.keep(pid, e.id, !kept); refresh(); } });
+    } catch (err) { setError((err as Error).message); }
   }
   return (
     <>
@@ -49,6 +58,7 @@ export function Entities({ pid }: { pid: string }) {
       </table>
       {entities.length === 0 && <p className="text-ink-3">Aucune entité pour l'instant.</p>}
       <ErrorLine error={error} />
+      <UndoBar undo={undo} onDone={clearUndo} />
     </>
   );
 }

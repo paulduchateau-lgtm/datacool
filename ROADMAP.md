@@ -20,7 +20,7 @@ Fait et testé (59 tests) : extraction PDF natif, scanné et mixte, DOCX, TXT, M
 
 Réserves (reportées, pas oubliées) :
 
-- « Annuler » après une décision, relecture document par document, comparaison avant/après, édition de la politique et journal à l'écran.
+- Relecture document par document, comparaison avant/après, édition de la politique et journal à l'écran (« Annuler » fait en 3.1, politique et journal disponibles par API).
 - Tests Playwright du parcours (vérifié à la main dans le navigateur).
 - Scripts Mac sur un Mac vierge avec la clé dans le trousseau.
 - Corpus réservé plus large ; règles anglaises (dates, montants, adresses).
@@ -36,7 +36,7 @@ Objectif : que Cloak puisse être consommé comme service privé par des applica
 5. Restauration par transmission ou par version : **fait le 28 nov. 2026** (ADR 0012).
 6. Identifiants externes sur les entités (upsert idempotent poussé par le client) : **fait le 28 nov. 2026** (ADR 0013).
 7. API de politique versionnée : **fait le 28 nov. 2026** (ADR 0014).
-8. Journal par API, annulation des décisions.
+8. Journal par API, annulation des décisions : **fait le 28 nov. 2026** (ADR 0015).
 9. Déploiement Scaleway documenté (aucune ressource créée sans autorisation).
 
 L'intégration Mission OS elle-même ne commence qu'après validation, dans le dépôt de Mission OS.

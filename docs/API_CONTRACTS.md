@@ -8,7 +8,7 @@ Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le
 
 
 - Préfixe `/api/v1`. Toute évolution incompatible ouvre `/api/v2`.
-- Authentification : `Authorization: Bearer <jeton de compte de service>`. Chaque compte a des portées : `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write`, `admin`.
+- Authentification : `Authorization: Bearer <jeton de compte de service>`. Chaque compte a des portées : `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write`, `audit:read`, `documents`, `admin`.
 - Écritures : `Idempotency-Key: <uuid>` accepté sur tous les POST ; une requête rejouée renvoie la même réponse.
 - Erreurs : `{"error": {"code": "transmission_blocked", "message": "…", "details": {…}}}`. Les codes sont stables ; le message est en français et peut changer.
 - **Échec fermé** : si la confidentialité ne peut pas être assurée (moteur NER indisponible, contrôle avant transmission bloquant), la réponse est une erreur. Aucune option ne permet de recevoir le texte d'origine à la place.
@@ -130,6 +130,14 @@ POST /projects/{p}/dictionary                                 portée : registry
 {"source": "mission-os", "terms": [{"category": "ORG", "value": "Logidis", "external_id": "org-42"}]}
 → 201 {"added": 1, "skipped": 0}
 ```
+
+## Journal (existe, ADR 0015)
+
+`GET /audit/events` et `GET /projects/{p}/audit/events` (portée `audit:read`) : filtres `action_prefix`, `actor`, pagination `after_seq` / `limit` (≤ 500) / `next_after_seq`. Chaque évènement : `seq`, `timestamp`, `action`, `object_type`, `object_id`, `actor`, `metadata` (codes et nombres), `prev_hash`, `hash`. `GET /audit/verify` : intégrité de toute la chaîne.
+
+## Annulation (existe, ADR 0015)
+
+`POST …/entities/{e}/unmerge`, `POST …/suggestions/{s}/reopen` (portée `registry:write`), `POST …/issues/{i}/reopen` (portée `documents`). 409 `nothing_to_undo` si rien à annuler. Séparation d'homonymes : la réponse donne `split_from`, à rattacher pour annuler.
 
 ## Documents et jobs (existent)
 

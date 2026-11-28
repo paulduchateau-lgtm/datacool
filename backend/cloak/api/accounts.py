@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/v1/service-accounts", dependencies=[Depends(requ
 
 class AccountIn(BaseModel):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{1,47}$")
-    scopes: list[str] = Field(min_length=1, max_length=7)
+    scopes: list[str] = Field(min_length=1, max_length=8)
 
 
 class AccountOut(BaseModel):

@@ -120,8 +120,8 @@ def decide(project_id: str, occurrence_id: str, body: OccurrenceDecision, s: Ses
 
 @router.post("/occurrences/{occurrence_id}/split")
 def split(project_id: str, occurrence_id: str, s: Session = Depends(get_session), app: AppContext = Depends(ctx)):
-    return {"entity_id": _decide(lambda: actions.split_occurrence(s, app.vault.project_keys(s, project_id),
-                                                                  occurrence_id))}
+    new, original = _decide(lambda: actions.split_occurrence(s, app.vault.project_keys(s, project_id), occurrence_id))
+    return {"entity_id": new, "split_from": original}
 
 
 @router.get("/dictionary")
