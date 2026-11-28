@@ -1221,7 +1221,7 @@
         "title": "ValidationError",
         "type": "object"
       },
-      "cloak__api__exports__RestoreIn": {
+      "datacool__api__exports__RestoreIn": {
         "description": "Exactly one reference: an export, or a mapping version (e.g. the one\nreturned by a transmission).",
         "properties": {
           "accept_altered": {
@@ -1265,7 +1265,7 @@
         "title": "RestoreIn",
         "type": "object"
       },
-      "cloak__api__policy__PolicyOut": {
+      "datacool__api__policy__PolicyOut": {
         "properties": {
           "human_review_required": {
             "title": "Human Review Required",
@@ -1305,7 +1305,7 @@
         "title": "PolicyOut",
         "type": "object"
       },
-      "cloak__api__projects__PolicyOut": {
+      "datacool__api__projects__PolicyOut": {
         "properties": {
           "human_review_required": {
             "title": "Human Review Required",
@@ -1339,7 +1339,7 @@
         "title": "PolicyOut",
         "type": "object"
       },
-      "cloak__api__transmissions__RestoreIn": {
+      "datacool__api__transmissions__RestoreIn": {
         "properties": {
           "accept_altered": {
             "default": false,
@@ -1361,7 +1361,7 @@
     }
   },
   "info": {
-    "title": "Cloak",
+    "title": "Datacool",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -1844,7 +1844,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/cloak__api__projects__PolicyOut"
+                    "$ref": "#/components/schemas/datacool__api__projects__PolicyOut"
                   },
                   "title": "Response List Templates Api V1 Policies Templates Get",
                   "type": "array"
@@ -3815,7 +3815,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cloak__api__policy__PolicyOut"
+                  "$ref": "#/components/schemas/datacool__api__policy__PolicyOut"
                 }
               }
             },
@@ -4055,7 +4055,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/cloak__api__exports__RestoreIn"
+                "$ref": "#/components/schemas/datacool__api__exports__RestoreIn"
               }
             }
           },
@@ -4486,7 +4486,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/cloak__api__transmissions__RestoreIn"
+                "$ref": "#/components/schemas/datacool__api__transmissions__RestoreIn"
               }
             }
           },

@@ -1,4 +1,4 @@
-# Déployer Cloak sur Scaleway, comme service privé
+# Déployer Datacool sur Scaleway, comme service privé
 
 Rédigé le 28 nov. 2026 (phase 3.1, étape 9). **Ce dépôt ne crée aucune ressource et n'engage aucun coût** : chaque création ci-dessous est une décision manuelle, faite dans la console ou la CLI Scaleway par la personne responsable. Les offres et leurs caractéristiques citées viennent de la documentation Scaleway consultée à cette date (sources en fin de page) ; les prix ne sont pas repris ici, ils changent : voir la grille tarifaire.
 
@@ -8,18 +8,18 @@ Rien de ce guide n'a encore été exécuté sur Scaleway : c'est une procédure,
 
 ```
             Internet
-               │  (aucun accès direct à Cloak)
+               │  (aucun accès direct à Datacool)
      ┌─────────┴──────────┐
      │  Public Gateway     │  NAT sortant (mises à jour), bastion SSH (IP autorisées)
      └─────────┬──────────┘
    Réseau privé (VPC Private Network)
-     ├── Instance Cloak   : Caddy écoute sur l'IP privée seulement ; conteneur Cloak sans sortie
-     └── Instance Mission OS (dépôt et déploiement séparés) : appelle Cloak en HTTPS privé
+     ├── Instance Datacool   : Caddy écoute sur l'IP privée seulement ; conteneur Datacool sans sortie
+     └── Instance Mission OS (dépôt et déploiement séparés) : appelle Datacool en HTTPS privé
 ```
 
-- Cloak n'a pas d'IP publique exposée (ou un groupe de sécurité qui refuse toute entrée publique). L'administration passe par le bastion SSH de la Public Gateway, restreint à des IP autorisées.
-- Le conteneur Cloak est déjà isolé sans route sortante (réseau Docker `internal`, ADR 0005) ; seul Caddy est publié, sur l'IP privée (`CLOAK_BIND_ADDRESS`).
-- Mission OS (ou toute autre application) consomme Cloak comme un service : jamais de code Cloak embarqué ailleurs.
+- Datacool n'a pas d'IP publique exposée (ou un groupe de sécurité qui refuse toute entrée publique). L'administration passe par le bastion SSH de la Public Gateway, restreint à des IP autorisées.
+- Le conteneur Datacool est déjà isolé sans route sortante (réseau Docker `internal`, ADR 0005) ; seul Caddy est publié, sur l'IP privée (`DATACOOL_BIND_ADDRESS`).
+- Mission OS (ou toute autre application) consomme Datacool comme un service : jamais de code Datacool embarqué ailleurs.
 
 ## 2. Instance
 
@@ -31,17 +31,17 @@ GLiNER demande environ 3,7 Go de mémoire dans le conteneur (mesuré le 28 nov. 
 | PRO2-XXS | 8 Gio, vCPU partagés | Production légère |
 | DEV1-L | 8 Gio, vCPU partagés | Essais seulement |
 
-Certains types demandent une validation d'identité ou de paiement du compte avant usage (quotas d'organisation). Architecture : l'image Cloak a été construite et testée en arm64 seulement ; vérifier la construction amd64 sur le type choisi avant toute donnée réelle.
+Certains types demandent une validation d'identité ou de paiement du compte avant usage (quotas d'organisation). Architecture : l'image Datacool a été construite et testée en arm64 seulement ; vérifier la construction amd64 sur le type choisi avant toute donnée réelle.
 
 Système : une distribution Linux à jour avec Docker et le plugin Compose.
 
 ## 3. Disque de données chiffré
 
-Les valeurs sensibles et les fichiers sont déjà chiffrés par Cloak (AES-256-GCM). Restent en clair dans la base des métadonnées (identifiants, tailles, dates, statuts, catégories : `SECURITY.md`). Pour les protéger aussi :
+Les valeurs sensibles et les fichiers sont déjà chiffrés par Datacool (AES-256-GCM). Restent en clair dans la base des métadonnées (identifiants, tailles, dates, statuts, catégories : `SECURITY.md`). Pour les protéger aussi :
 
 1. Créer un volume Block Storage séparé pour les données.
 2. Le chiffrer au niveau du système avec **LUKS** : la documentation Scaleway est contradictoire sur un chiffrement géré du Block Storage ; LUKS fonctionne dans tous les cas. Les instantanés d'un volume LUKS restent chiffrés.
-3. Y placer le volume Docker `cloak-data` (par exemple en montant le volume LUKS sur le dossier des volumes Docker, ou en remplaçant le volume nommé par un montage de ce dossier).
+3. Y placer le volume Docker `datacool-data` (par exemple en montant le volume LUKS sur le dossier des volumes Docker, ou en remplaçant le volume nommé par un montage de ce dossier).
 4. Choisir le mode de déverrouillage : saisie manuelle au démarrage (le plus sûr, demande une intervention après chaque redémarrage) ou fichier de clé sur le disque système (redémarrage automatique, protection plus faible). C'est une décision à prendre et à consigner.
 
 ## 4. Secrets
@@ -56,17 +56,17 @@ Les valeurs sensibles et les fichiers sont déjà chiffrés par Cloak (AES-256-G
 Dans `deploy/.env`, en plus de ce que génère le script :
 
 ```bash
-CLOAK_DOMAIN=cloak.interne            # nom privé, résolu dans le réseau privé
-CLOAK_BIND_ADDRESS=10.0.0.5           # IP de l'Instance sur le réseau privé
+DATACOOL_DOMAIN=datacool.interne            # nom privé, résolu dans le réseau privé
+DATACOOL_BIND_ADDRESS=10.0.0.5           # IP de l'Instance sur le réseau privé
 ```
 
 ```bash
 docker compose -f deploy/docker-compose.yml up -d --build
 # depuis une machine du réseau privé, en faisant confiance à l'autorité de Caddy (voir TLS privé)
-curl --cacert root.crt https://cloak.interne/api/v1/health
+curl --cacert root.crt https://datacool.interne/api/v1/health
 ```
 
-`/api/v1/health` doit indiquer `"ner": {"available": true}`. Sinon Cloak est en mode dégradé et refuse toute transmission et tout export qui en dépendent (ADR 0008, 0012).
+`/api/v1/health` doit indiquer `"ner": {"available": true}`. Sinon Datacool est en mode dégradé et refuse toute transmission et tout export qui en dépendent (ADR 0008, 0012).
 
 **TLS privé.** Caddy émet un certificat de sa propre autorité (`tls internal`). L'application cliente doit faire confiance à cette autorité : exporter son certificat racine (`/data/caddy/pki/authorities/local/root.crt` dans le volume `caddy-data`) et l'ajouter au magasin de confiance de Mission OS. Ne jamais désactiver la vérification TLS côté client.
 
@@ -75,7 +75,7 @@ curl --cacert root.crt https://cloak.interne/api/v1/health
 Un compte par application, avec les seules portées nécessaires (ADR 0011). Pour Mission OS, au plus :
 
 ```bash
-docker compose -f deploy/docker-compose.yml exec cloak /app/.venv/bin/cloak accounts create mission-os \
+docker compose -f deploy/docker-compose.yml exec datacool /app/.venv/bin/datacool accounts create mission-os \
   --scope transmit --scope restore --scope registry:write
 ```
 
@@ -85,20 +85,20 @@ docker compose -f deploy/docker-compose.yml exec cloak /app/.venv/bin/cloak acco
 
 Ne donner `registry:read` (valeurs en clair du référentiel) ou `audit:read` qu'à un compte qui en a besoin. Un service qui ne fait qu'appeler le LLM n'a besoin que de `transmit`.
 
-**Rotation d'un jeton** : créer un nouveau compte (`mission-os-2026-12`), déployer son jeton côté client, vérifier dans le journal (`GET /api/v1/audit/events?actor=…`) que l'ancien n'est plus utilisé, puis le révoquer (`cloak accounts revoke`). La révocation est immédiate.
+**Rotation d'un jeton** : créer un nouveau compte (`mission-os-2026-12`), déployer son jeton côté client, vérifier dans le journal (`GET /api/v1/audit/events?actor=…`) que l'ancien n'est plus utilisé, puis le révoquer (`datacool accounts revoke`). La révocation est immédiate.
 
 ## 7. Sauvegardes
 
 ```bash
 # Archive cohérente, même en fonctionnement ; jamais la clé maîtresse dedans.
-docker compose -f deploy/docker-compose.yml exec cloak /app/.venv/bin/cloak backup create /data/backups
-docker compose -f deploy/docker-compose.yml exec cloak /app/.venv/bin/cloak backup verify /data/backups/<archive>.tar
+docker compose -f deploy/docker-compose.yml exec datacool /app/.venv/bin/datacool backup create /data/backups
+docker compose -f deploy/docker-compose.yml exec datacool /app/.venv/bin/datacool backup verify /data/backups/<archive>.tar
 ```
 
 - `verify` contrôle les empreintes de l'archive, l'intégrité de la base, la chaîne du journal et que la clé maîtresse configurée ouvre les clés de chaque projet.
 - Copier les archives hors de l'Instance, par exemple dans un bucket Object Storage avec chiffrement côté serveur (SSE-C, SSE-ONE ou SSE-KMS selon le choix de gestion des clés ; activer le chiffrement **avant** le premier envoi, les objets déjà présents ne sont pas chiffrés rétroactivement).
 - Fréquence et durée de conservation : à décider (par exemple quotidienne, 30 jours). Les sauvegardes s'accumulent aussi dans `/data/backups` et à chaque migration (`*.avant-*`) : prévoir leur purge.
-- **Tester la restauration** régulièrement sur une Instance jetable : `cloak backup restore <archive>` dans un dossier de données vide, avec la clé maîtresse, puis vérifier `/api/v1/health` et un projet.
+- **Tester la restauration** régulièrement sur une Instance jetable : `datacool backup restore <archive>` dans un dossier de données vide, avec la clé maîtresse, puis vérifier `/api/v1/health` et un projet.
 
 ## 8. Mises à jour
 
@@ -126,7 +126,7 @@ Le contrat d'API (`docs/openapi-v1.json`) indique ce qui change pour les clients
 - [ ] Comptes de service créés avec le minimum de portées ; jeton d'amorçage gardé hors ligne.
 - [ ] Sauvegarde, copie hors Instance et restauration testées.
 - [ ] Benchmark de détection relu (`docs/BENCHMARK.md`) et limites acceptées (`docs/LIMITATIONS.md`).
-- [ ] Cadre juridique vérifié : Cloak pseudonymise, il n'anonymise pas et ne garantit pas la conformité RGPD.
+- [ ] Cadre juridique vérifié : Datacool pseudonymise, il n'anonymise pas et ne garantit pas la conformité RGPD.
 
 ## Sources (documentation Scaleway consultée le 28 nov. 2026)
 

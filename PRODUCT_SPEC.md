@@ -1,3 +1,5 @@
+> Note du 28 nov. 2026 : le produit s’appelle désormais **Datacool** (anciennement Cloak). Le brief ci-dessous est conservé tel quel.
+
 <!-- Spécification produit d'origine, fournie par Paul Duchateau. Texte inchangé. Les décisions ultérieures (parcours par lot, statuts, taxonomie) sont dans UX_SPEC.md. -->
 
 # CLOAK — Local-first AI Privacy Gateway

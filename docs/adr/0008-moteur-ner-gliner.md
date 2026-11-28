@@ -6,7 +6,7 @@ Statut : accepté (phase 3, 28 nov. 2026)
 
 - Moteur principal : `urchade/gliner_multi-v2.1` (Apache-2.0, multilingue), révision épinglée `443d26d6`. Comparé à `gliner_multi_pii-v1` sur les mêmes jeux : rappel égal ou meilleur, moins de faux positifs, poids publiés en safetensors (`docs/BENCHMARK.md`).
 - Exécution locale uniquement, CPU sur Linux (torch CPU) et sur Mac. Le hub est forcé hors ligne avant tout import.
-- Téléchargement à l'installation (`cloak models download`, `scripts/install-mac.sh`, construction de l'image Docker), jamais pendant un traitement. Les fichiers de l'encodeur (mDeBERTa, MIT) sont copiés à côté du modèle et le tokenizer rapide est construit une fois ; le chargement ne contacte jamais le hub.
+- Téléchargement à l'installation (`datacool models download`, `scripts/install-mac.sh`, construction de l'image Docker), jamais pendant un traitement. Les fichiers de l'encodeur (mDeBERTa, MIT) sont copiés à côté du modèle et le tokenizer rapide est construit une fois ; le chargement ne contacte jamais le hub.
 - Safetensors uniquement. Un modèle publié en pickle (`pytorch_model.bin`) est converti une fois avec `torch.load(weights_only=True)`, qui refuse tout objet exécutable ; seule la copie convertie est chargée.
 - Modèle chargé une fois par processus (préchargé au démarrage en arrière-plan), partagé par toutes les tâches, inférence sérialisée par un verrou.
 - Interface `EntityRecognizer` (`analyze`, `analyze_batch`) : GLiNER en est une implémentation ; un autre moteur pourra le remplacer sans toucher au pipeline.

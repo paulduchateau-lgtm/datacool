@@ -1,10 +1,10 @@
 # Contrats d'API pour les applications clientes (projet, phase 3.1)
 
-Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le reste est une **proposition** à valider. À valider avant développement. Cloak est consommé comme un service privé (réseau privé ou VPN, HTTPS), jamais embarqué dans le code d'un client.
+Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le reste est une **proposition** à valider. À valider avant développement. Datacool est consommé comme un service privé (réseau privé ou VPN, HTTPS), jamais embarqué dans le code d'un client.
 
 ## Principes
 
-État au 28 nov. 2026 : préfixe `/api/v1`, enveloppe d'erreur, `Idempotency-Key`, comptes de service et portées **existent** (ADR 0010, 0011). Les portées de chaque route sont dans `backend/cloak/accounts/scopes.py`. Restriction d'un compte à certains projets : à faire.
+État au 28 nov. 2026 : préfixe `/api/v1`, enveloppe d'erreur, `Idempotency-Key`, comptes de service et portées **existent** (ADR 0010, 0011). Les portées de chaque route sont dans `backend/datacool/accounts/scopes.py`. Restriction d'un compte à certains projets : à faire.
 
 
 - Préfixe `/api/v1`. Toute évolution incompatible ouvre `/api/v2`.
@@ -20,7 +20,7 @@ Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le
 ```json
 POST /service-accounts
 {"name": "mission-os", "scopes": ["transmit", "restore", "registry:write"]}
-→ 201 {"id": "…", "name": "mission-os", "scopes": [...], "token": "cloak_…"}   // jeton affiché une seule fois
+→ 201 {"id": "…", "name": "mission-os", "scopes": [...], "token": "datacool_…"}   // jeton affiché une seule fois
 ```
 
 `GET /service-accounts` (sans jetons), `DELETE /service-accounts/{id}` (révocation immédiate). Refus : 401 `unauthorized` / `invalid_token`, 403 `forbidden_scope` (`details.required` donne la portée attendue).
@@ -102,7 +102,7 @@ Codes d'anomalie (existent) : `unknown_token`, `altered_token`, `other_project_t
 
 ## Référentiel et identifiants externes (existe, ADR 0013)
 
-L'application cliente est la source de vérité de ses entités ; elle les pousse, Cloak ne la lit jamais.
+L'application cliente est la source de vérité de ses entités ; elle les pousse, Datacool ne la lit jamais.
 
 ```json
 PUT /projects/{p}/entities/external/{source}/{external_id}     portée : registry:write
@@ -112,7 +112,7 @@ PUT /projects/{p}/entities/external/{source}/{external_id}     portée : registr
 ```
 
 - Idempotent : la même paire (`source`, `external_id`) désigne toujours la même entité et le même pseudonyme.
-- Les alias poussés sont des alias **validés** (l'application cliente en répond). Les rapprochements que Cloak propose lui-même restent des suggestions.
+- Les alias poussés sont des alias **validés** (l'application cliente en répond). Les rapprochements que Datacool propose lui-même restent des suggestions.
 - `external_id` est chiffré au repos, comme les valeurs.
 - Suppression côté client : `DELETE` détache l'identifiant externe ; le pseudonyme reste restaurable pour les transmissions passées.
 

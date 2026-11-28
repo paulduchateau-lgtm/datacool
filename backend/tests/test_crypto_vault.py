@@ -1,8 +1,8 @@
 import pytest
 
-from cloak.db import init_engine, session_factory
-from cloak.security import crypto
-from cloak.vault.service import Vault
+from datacool.db import init_engine, session_factory
+from datacool.security import crypto
+from datacool.vault.service import Vault
 
 
 def test_roundtrip_and_tamper():
@@ -36,7 +36,7 @@ def test_lookup_digest_is_keyed():
 def test_project_keys_wrap_and_shred(tmp_path):
     init_engine(f"sqlite:///{tmp_path / 'db.sqlite3'}")
     vault = Vault(crypto.new_key())
-    from cloak.projects.models import Project
+    from datacool.projects.models import Project
 
     with session_factory()() as s:
         p = Project(name_enc=b"x")
@@ -53,7 +53,7 @@ def test_project_keys_wrap_and_shred(tmp_path):
 
 def test_wrong_master_key_cannot_unwrap(tmp_path):
     init_engine(f"sqlite:///{tmp_path / 'db.sqlite3'}")
-    from cloak.projects.models import Project
+    from datacool.projects.models import Project
 
     with session_factory()() as s:
         p = Project(name_enc=b"x")

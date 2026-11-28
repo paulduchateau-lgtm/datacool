@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("reportlab")
 
-from cloak.demo.generate import FILES, generate  # noqa: E402
+from datacool.demo.generate import FILES, generate  # noqa: E402
 
 EXPECTED_MIME = {
     ".pdf": "application/pdf",

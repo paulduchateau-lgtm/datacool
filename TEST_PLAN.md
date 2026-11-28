@@ -2,7 +2,7 @@
 
 Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwright, à écrire (parcours vérifié à la main le 28 nov.).
 
-Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `CLOAK_TEST_MODELS_DIR`).
+Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `DATACOOL_TEST_MODELS_DIR`).
 
 ## Couverts — 115 tests (28 nov. 2026)
 
@@ -33,4 +33,4 @@ Phase 3 (reporté) : parcours Playwright. Phase 3.1 : terminée. Restent hors 3.
 
 Phase 4 : couverte par `test_structured.py` ; pas de jeu réservé de fichiers structurés.
 
-Phase 5 : non-divulgation des valeurs connues, métadonnées retirées, correspondances absentes des archives, fichiers temporaires nettoyés, accès non autorisés, documents malveillants, contenus distants embarqués, benchmark de performance. Mesures de détection : `docs/BENCHMARK.md` (`cloak demo benchmark`).
+Phase 5 : non-divulgation des valeurs connues, métadonnées retirées, correspondances absentes des archives, fichiers temporaires nettoyés, accès non autorisés, documents malveillants, contenus distants embarqués, benchmark de performance. Mesures de détection : `docs/BENCHMARK.md` (`datacool demo benchmark`).

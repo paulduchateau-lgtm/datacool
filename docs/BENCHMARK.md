@@ -4,9 +4,9 @@ Mesuré le 28 nov. 2026 sur un Mac Apple Silicon, OCR Apple Vision, CPU uniqueme
 
 ```bash
 cd backend
-uv run cloak demo benchmark ../demo/nova                                  # sans NER
-uv run cloak demo benchmark ../demo/nova --model gliner_multi-v2.1        # avec GLiNER
-uv run cloak demo benchmark ../demo/nova --model gliner_multi_pii-v1
+uv run datacool demo benchmark ../demo/nova                                  # sans NER
+uv run datacool demo benchmark ../demo/nova --model gliner_multi-v2.1        # avec GLiNER
+uv run datacool demo benchmark ../demo/nova --model gliner_multi_pii-v1
 ```
 
 Le pipeline réel tourne (extraction, OCR, détection, propagation) dans un dossier et avec une clé jetables. Toutes les catégories sont détectées pour la mesure. Chaque modèle tourne dans son propre processus (mémoire mesurée séparément). Configuration GLiNER fixée avant la première exécution : étiquettes `person`, `organization`, `project`, seuil 0,5.

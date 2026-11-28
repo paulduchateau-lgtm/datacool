@@ -3,11 +3,11 @@ import socket
 import pytest
 from fastapi.testclient import TestClient
 
-from cloak.audit import service as audit
-from cloak.audit.models import AuditEvent
-from cloak.config import KeySource, Mode, Settings
-from cloak.db import session_factory
-from cloak.security import crypto
+from datacool.audit import service as audit
+from datacool.audit.models import AuditEvent
+from datacool.config import KeySource, Mode, Settings
+from datacool.db import session_factory
+from datacool.security import crypto
 from tests.conftest import OutboundBlocked
 
 
@@ -64,7 +64,7 @@ def test_server_mode_requires_token(tmp_path):
     settings = Settings(mode=Mode.SERVER, host="0.0.0.0", data_dir=tmp_path, key_source=KeySource.ENV,
                         allow_env_key=True, master_key_hex=crypto.new_key().hex(),
                         api_token_sha256=hashlib.sha256(token.encode()).hexdigest())
-    from cloak.main import create_app
+    from datacool.main import create_app
 
     with TestClient(create_app(settings)) as c:
         assert c.get("/api/v1/projects").status_code == 401
@@ -74,7 +74,7 @@ def test_server_mode_requires_token(tmp_path):
 
 def test_fastapi_telemetry_disabled_even_if_env_requests_it(settings, monkeypatch):
     monkeypatch.setenv("FASTAPI_OTEL_AUTO_CONFIGURE", "true")
-    from cloak.main import create_app
+    from datacool.main import create_app
 
     app = create_app(settings)
     assert app._native_telemetry.enabled() is False

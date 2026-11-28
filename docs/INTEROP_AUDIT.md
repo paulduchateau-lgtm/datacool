@@ -1,11 +1,11 @@
 # Audit d'interopérabilité (fin de phase 3, 28 nov. 2026)
 
-Objectif : Cloak doit pouvoir devenir la couche de confidentialité d'applications tierces (la première étant Mission OS), consommé comme un **service privé**, avec deux dépôts, deux cycles et deux déploiements distincts. Cloak reste un produit autonome.
+Objectif : Datacool doit pouvoir devenir la couche de confidentialité d'applications tierces (la première étant Mission OS), consommé comme un **service privé**, avec deux dépôts, deux cycles et deux déploiements distincts. Datacool reste un produit autonome.
 
 Répartition de la vérité :
 
 - **Application cliente** (Mission OS) : source de vérité des entités métier (personnes, clients, missions).
-- **Cloak** : source de vérité des pseudonymes, des correspondances, des politiques de confidentialité et du journal.
+- **Datacool** : source de vérité des pseudonymes, des correspondances, des politiques de confidentialité et du journal.
 
 Aucun développement d'intégration n'est fait à ce stade.
 
@@ -23,7 +23,7 @@ Aucun développement d'intégration n'est fait à ce stade.
 | 8 | Restauration programmatique | **Oui** | Par export, par transmission ou par version du référentiel (ADR 0012). |
 | 9 | Traitements longs en jobs | **Oui** | Tâches persistantes, reprise, annulation, flux SSE. |
 | 10 | Service indépendant sur Scaleway | **Oui, documenté** | Migrations, comptes de service, sauvegardes vérifiables, écoute sur le réseau privé, guide `docs/DEPLOY_SCALEWAY.md`. Jamais exécuté sur Scaleway à ce jour. |
-| 11 | Correspondances jamais exposées aux LLM | **Oui, par construction** | Cloak n'appelle aucun LLM. Les sorties ne contiennent que des jetons. Mais tout jeton d'API peut lire le référentiel en clair : il faut des droits séparés. |
+| 11 | Correspondances jamais exposées aux LLM | **Oui, par construction** | Datacool n'appelle aucun LLM. Les sorties ne contiennent que des jetons. Mais tout jeton d'API peut lire le référentiel en clair : il faut des droits séparés. |
 | 12 | Un échec bloque la transmission, sans contournement | **Oui** (documents et transmissions, ADR 0008 et 0012) | Mode dégradé NER : document en exception, export refusé, aucune action « accepter ». À étendre aux transmissions de texte (échec fermé). |
 
 ## Points de couplage et dette technique
@@ -52,7 +52,7 @@ Aucune refonte majeure n'est nécessaire : la séparation en modules (`recognize
 3. **Comptes de service** : un jeton par application cliente, droits par portée, identité du client dans le journal. Le jeton actuel devient le compte « admin ». Fait le 28 nov. 2026.
 4. **Transmissions de texte** (fait le 28 nov. 2026) : `POST /transmissions` (texte → texte pseudonymisé), synchrone pour un texte court, job au-delà d'un seuil. Le texte d'origine n'est pas conservé ; les entités et correspondances le sont. Échec fermé (503 `privacy_engine_unavailable`, 422 `transmission_blocked`) : jamais de texte en clair renvoyé.
 5. **Restauration par transmission** et par version, en plus de l'export. Fait le 28 nov. 2026.
-6. **Identifiants externes sur les entités** (fait le 28 nov. 2026) : `external_source` + identifiant externe chiffré, création ou rattachement par l'API (upsert idempotent). L'application cliente pousse ses entités ; Cloak ne la lit jamais.
+6. **Identifiants externes sur les entités** (fait le 28 nov. 2026) : `external_source` + identifiant externe chiffré, création ou rattachement par l'API (upsert idempotent). L'application cliente pousse ses entités ; Datacool ne la lit jamais.
 7. **API de politique** : lecture, modification versionnée (`version` incrémentée, exports et transmissions liés à leur version). Fait le 28 nov. 2026.
 8. **Journal par API** (lecture filtrée par projet) et annulation des décisions. Fait le 28 nov. 2026.
 9. **Déploiement Scaleway documenté** (fait le 28 nov. 2026, sans ressource créée) : instance, volume chiffré, réseau privé entre applications, sauvegardes chiffrées, rotation des jetons. Aucune ressource créée sans autorisation.

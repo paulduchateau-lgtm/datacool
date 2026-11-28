@@ -18,7 +18,7 @@ chmod 600 secrets/master_key
 
 token="$(openssl rand -base64 36 | tr -d '\n/+=')"
 digest="$(printf '%s' "$token" | shasum -a 256 | cut -d' ' -f1)"
-printf 'CLOAK_API_TOKEN_SHA256=%s\n' "$digest" > .env
+printf 'DATACOOL_API_TOKEN_SHA256=%s\n' "$digest" > .env
 
 echo "Clé maîtresse : deploy/secrets/master_key (à sauvegarder hors du serveur, chiffrée)."
 echo "Sous Linux, donnez-la à l'utilisateur du conteneur : sudo chown 10001 deploy/secrets/master_key"

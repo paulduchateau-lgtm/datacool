@@ -4,8 +4,8 @@ import uuid
 
 from helpers import export, process, upload
 
-from cloak.api.errors import CODES
-from cloak.contract import CONTRACT, current_openapi, render
+from datacool.api.errors import CODES
+from datacool.contract import CONTRACT, current_openapi, render
 
 V1 = "/api/v1"
 
@@ -19,7 +19,7 @@ def _error(r, status: int, code: str) -> dict:
 
 
 def test_openapi_matches_committed_contract():
-    """If this fails: the API changed. Review, then run `uv run cloak api openapi`."""
+    """If this fails: the API changed. Review, then run `uv run datacool api openapi`."""
     assert render(current_openapi()) == CONTRACT.read_text()
 
 
@@ -36,7 +36,7 @@ def test_error_envelope_and_stable_codes(client, project):
     _error(client.post(f"{V1}/jobs", json={"kind": "nope"}), 422, "unknown_job_kind")
     _error(client.post(f"{V1}/projects/{project['id']}/issues/{'0' * 32}/resolve", json={"action": "exclude_document"}),
            404, "issue_not_found")
-    _error(client.post(f"{V1}/projects", json={"name": "x"}, headers={"X-Cloak-Request": "0"}), 403, "origin_refused")
+    _error(client.post(f"{V1}/projects", json={"name": "x"}, headers={"X-Datacool-Request": "0"}), 403, "origin_refused")
 
 
 def test_validation_errors_never_echo_submitted_values(client, project):
@@ -52,8 +52,8 @@ def test_server_mode_errors_use_the_envelope(settings, monkeypatch):
 
     from fastapi.testclient import TestClient
 
-    from cloak.config import Mode
-    from cloak.main import create_app
+    from datacool.config import Mode
+    from datacool.main import create_app
 
     monkeypatch.setattr(settings, "mode", Mode.SERVER)
     monkeypatch.setattr(settings, "api_token_sha256", hashlib.sha256(b"ok").hexdigest())
@@ -97,8 +97,8 @@ def test_stored_responses_are_encrypted_and_restore_is_not_stored(client, projec
     key = {"Idempotency-Key": uuid.uuid4().hex}
     r = client.post(f"{V1}/projects/{pid}/restore", json={"text": f"Voir {token}", "export_id": exp["id"]}, headers=key)
     assert "Jean Dupont" in r.text and "idempotent-replayed" not in r.headers
-    from cloak.db import session_factory
-    from cloak.idempotency.models import IdempotencyRecord
+    from datacool.db import session_factory
+    from datacool.idempotency.models import IdempotencyRecord
 
     with session_factory()() as s:
         assert s.query(IdempotencyRecord).count() == 1  # the project creation only

@@ -4,7 +4,7 @@ Statut : accepté (phase 3.1, étapes 4 et 5, 28 nov. 2026)
 
 ## Contexte
 
-Une application cliente (par exemple avant un appel à un LLM externe) doit pouvoir pseudonymiser du texte sans créer de document, puis restaurer la réponse. Le texte d'origine ne doit pas rester dans Cloak, et un défaut de protection doit bloquer l'envoi.
+Une application cliente (par exemple avant un appel à un LLM externe) doit pouvoir pseudonymiser du texte sans créer de document, puis restaurer la réponse. Le texte d'origine ne doit pas rester dans Datacool, et un défaut de protection doit bloquer l'envoi.
 
 ## Décision
 

@@ -7,27 +7,27 @@ scripts/install-mac.sh
 scripts/start-mac.sh
 ```
 
-L'interface et l'API sont sur `http://127.0.0.1:8765` (documentation de l'API : `/api/v1/docs`). Cloak refuse toute autre adresse. L'OCR utilise le moteur Apple Vision du système : le premier document scanné prend environ 30 s (chargement du modèle).
+L'interface et l'API sont sur `http://127.0.0.1:8765` (documentation de l'API : `/api/v1/docs`). Datacool refuse toute autre adresse. L'OCR utilise le moteur Apple Vision du système : le premier document scanné prend environ 30 s (chargement du modèle).
 
 ## Clé maîtresse
 
-Au premier démarrage, Cloak crée une clé de 256 bits dans le trousseau macOS (service `fr.cloak.app`, compte `master-key`). Elle ne quitte pas le trousseau.
+Au premier démarrage, Datacool crée une clé de 256 bits dans le trousseau macOS (service `fr.datacool.app`, compte `master-key`). Elle ne quitte pas le trousseau.
 
-Sans cette clé, les projets sont illisibles. La procédure de sauvegarde chiffrée de la clé arrive en phase 5 ; d'ici là, ne stockez pas de données de travail réelles dans Cloak.
+Sans cette clé, les projets sont illisibles. La procédure de sauvegarde chiffrée de la clé arrive en phase 5 ; d'ici là, ne stockez pas de données de travail réelles dans Datacool.
 
 ## Données
 
-`~/Library/Application Support/Cloak/` : base SQLite (valeurs chiffrées), fichiers chiffrés, temporaires. Droits réservés à l'utilisateur.
+`~/Library/Application Support/Datacool/` : base SQLite (valeurs chiffrées), fichiers chiffrés, temporaires. Droits réservés à l'utilisateur.
 
 ## Projet de démonstration
 
 ```bash
 cd backend
-uv run cloak demo generate ../demo/nova
-uv run cloak demo load ../demo/nova
+uv run datacool demo generate ../demo/nova
+uv run datacool demo load ../demo/nova
 ```
 
-Puis ouvrir le projet dans l'interface et lancer le traitement. Exports : `~/Cloak/Exports/`.
+Puis ouvrir le projet dans l'interface et lancer le traitement. Exports : `~/Datacool/Exports/`.
 
 ## Vérifié / non vérifié
 

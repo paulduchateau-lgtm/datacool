@@ -30,7 +30,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
     <div className="flex min-h-screen">
       <nav className="w-[184px] shrink-0 border-r border-rule bg-surface-2 flex flex-col px-2 py-3 text-[15px]">
         <div className="px-2 pb-4">
-          <div className="size-6 rounded-[6px] bg-ink" aria-label="Cloak" />
+          <div className="size-6 rounded-[6px] bg-ink" aria-label="Datacool" />
         </div>
         <a href="#/" className={item(!route.project)}>Projets</a>
         {project && (
@@ -47,7 +47,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       </nav>
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-[52px] border-b border-rule flex items-center px-4 gap-2 text-[14px]">
-          <a href="#/" className="font-semibold">Cloak</a>
+          <a href="#/" className="font-semibold">Datacool</a>
           {project && <><span className="text-rule-strong">/</span><span className="text-ink-2">{project.name}</span></>}
           <div className="ml-auto"><StatusPill /></div>
         </header>

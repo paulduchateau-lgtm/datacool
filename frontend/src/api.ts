@@ -1,4 +1,4 @@
-// Thin client for the Cloak API v1. Every write carries the anti-CSRF header.
+// Thin client for the Datacool API v1. Every write carries the anti-CSRF header.
 
 export const API = "/api/v1";
 
@@ -46,20 +46,20 @@ export type Job = { id: string; status: string; progress: number; current_step: 
 
 // Server mode only: the API token, kept for this tab (never in localStorage).
 function token(): string | null {
-  try { return sessionStorage.getItem("cloak.token"); } catch { return null; }
+  try { return sessionStorage.getItem("datacool.token"); } catch { return null; }
 }
 
 async function call<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const headers = new Headers(init.headers);
   const t = token();
   if (t) headers.set("Authorization", `Bearer ${t}`);
-  if (init.method && init.method !== "GET") headers.set("X-Cloak-Request", "1");
+  if (init.method && init.method !== "GET") headers.set("X-Datacool-Request", "1");
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch(`${API}${path}`, { ...init, headers, credentials: "same-origin" });
   if (res.status === 401 && retry) {
-    const given = window.prompt("Jeton d'accès au serveur Cloak");
+    const given = window.prompt("Jeton d'accès au serveur Datacool");
     if (given) {
-      try { sessionStorage.setItem("cloak.token", given.trim()); } catch { /* tab without storage */ }
+      try { sessionStorage.setItem("datacool.token", given.trim()); } catch { /* tab without storage */ }
       return call<T>(path, init, false);
     }
   }

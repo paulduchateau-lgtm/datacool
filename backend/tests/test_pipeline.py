@@ -115,8 +115,8 @@ def test_projects_do_not_share_pseudonyms(client, project, other_project):
 def test_homonym_split_gets_its_own_pseudonym(client, project):
     pid, _ = _setup(client, project)
     full = next(e for e in client.get(f"/api/v1/projects/{pid}/entities").json() if e["value"] == "Jean Dupont")
-    from cloak.db import session_factory
-    from cloak.entity_resolution.models import EntityOccurrence
+    from datacool.db import session_factory
+    from datacool.entity_resolution.models import EntityOccurrence
 
     with session_factory()() as s:
         occ = s.query(EntityOccurrence).filter_by(entity_id=full["id"]).first()

@@ -12,7 +12,7 @@ from helpers import export, process, upload
 
 pytest.importorskip("reportlab")
 
-from cloak.demo.generate import generate  # noqa: E402
+from datacool.demo.generate import generate  # noqa: E402
 
 V1 = "/api/v1"
 CRM, INVOICES, ERP, HR = ("03_Export_CRM.xlsx", "04_Factures_fournisseurs.csv", "08_Export_ERP_fournisseurs.json",
@@ -71,7 +71,7 @@ def test_joins_survive_across_three_files(client, project, corpus):
     assert {s["vendor_id"] for s in erp["suppliers"]} == {crm_ids[0], crm_ids[1]}
     assert invoices[1][2] == invoices[2][2] == erp["suppliers"][0]["name"]  # Métallerie / Metallerie / MÉTALLERIE … SARL
     # Clean rebuild: visible sheet only, no comment, no author; formula neutralised; secret deleted.
-    assert wb.sheetnames == ["Clients"] and wb.properties.creator == "Cloak"
+    assert wb.sheetnames == ["Clients"] and wb.properties.creator == "Datacool"
     assert all(c.comment is None for row in wb.active.iter_rows() for c in row)
     assert invoices[3][6].startswith("'=")
     assert erp["api_key"] == "[supprimé]" and "sk_live" not in files[ERP].decode()

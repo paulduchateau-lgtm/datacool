@@ -8,14 +8,14 @@ En mode serveur, un seul jeton donnait tous les droits, et le journal ne savait 
 
 ## Décision
 
-- **Compte de service** par application cliente : nom stable (`mission-os`), portées, jeton `cloak_…` généré par Cloak, affiché une seule fois. Seule l'empreinte SHA-256 du jeton est stockée (jeton de 256 bits aléatoires : un hachage simple suffit). Révocation immédiate.
+- **Compte de service** par application cliente : nom stable (`mission-os`), portées, jeton `datacool_…` généré par Datacool, affiché une seule fois. Seule l'empreinte SHA-256 du jeton est stockée (jeton de 256 bits aléatoires : un hachage simple suffit). Révocation immédiate.
 - **Portées** : `admin`, `documents`, `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write`. `admin` les inclut toutes.
-- **Une table unique** (`cloak/accounts/scopes.py`) associe chaque route à sa portée. Une route absente de la table est réservée à `admin` (échec fermé), et un test vérifie que chaque route de l'OpenAPI y figure.
+- **Une table unique** (`datacool/accounts/scopes.py`) associe chaque route à sa portée. Une route absente de la table est réservée à `admin` (échec fermé), et un test vérifie que chaque route de l'OpenAPI y figure.
 - Lire le référentiel en clair (`registry:read`) et restaurer (`restore`) sont des droits distincts de l'import de documents (`documents`).
-- **Jeton existant** (`CLOAK_API_TOKEN_SHA256`) : conservé comme administrateur d'amorçage (`bootstrap-admin`), pour créer les comptes et administrer. Les installations existantes continuent de fonctionner.
+- **Jeton existant** (`DATACOOL_API_TOKEN_SHA256`) : conservé comme administrateur d'amorçage (`bootstrap-admin`), pour créer les comptes et administrer. Les installations existantes continuent de fonctionner.
 - **Mode Mac** : utilisateur local unique, acteur `local`, sans jeton (protégé par l'écoute locale, le contrôle d'hôte et l'en-tête anti-CSRF).
 - **Journal** : chaque évènement porte l'identifiant de l'acteur, y compris ceux enregistrés dans une tâche de fond (l'acteur est transmis dans la tâche).
-- Gestion : `POST/GET/DELETE /api/v1/service-accounts` (admin) et `cloak accounts create|list|revoke`.
+- Gestion : `POST/GET/DELETE /api/v1/service-accounts` (admin) et `datacool accounts create|list|revoke`.
 
 ## Conséquences et limites
 

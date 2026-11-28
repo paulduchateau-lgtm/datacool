@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from helpers import export, process, upload
 
-from cloak.ner.download import is_installed
-from cloak.recognizers.gliner import GlinerRecognizer, windows
+from datacool.ner.download import is_installed
+from datacool.recognizers.gliner import GlinerRecognizer, windows
 
-MODELS = Path(os.environ.get("CLOAK_TEST_MODELS_DIR", "/tmp/claude-501/models"))
+MODELS = Path(os.environ.get("DATACOOL_TEST_MODELS_DIR", "/tmp/claude-501/models"))
 TEXT = "Bonjour Siobhan, la réponse de Wojciech Kowalczyk sur le litige Delmont est arrivée.\n"
 
 
@@ -64,7 +64,7 @@ def test_offsets_are_mapped_back_and_overlap_duplicates_merged():
 
 
 needs_model = pytest.mark.skipif(not is_installed(MODELS, "gliner_multi-v2.1"),
-                                 reason="modèle GLiNER non installé (cloak models download)")
+                                 reason="modèle GLiNER non installé (datacool models download)")
 
 
 @pytest.mark.real_ner

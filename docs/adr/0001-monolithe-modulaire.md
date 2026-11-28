@@ -4,7 +4,7 @@ Statut : accepté (phase 2, 28 nov. 2026)
 
 ## Contexte
 
-Cloak doit fonctionner sur un Mac seul et sur un serveur Linux, sans service SaaS, avec des moteurs NLP et OCR Python (Presidio, GLiNER, Docling, RapidOCR).
+Datacool doit fonctionner sur un Mac seul et sur un serveur Linux, sans service SaaS, avec des moteurs NLP et OCR Python (Presidio, GLiNER, Docling, RapidOCR).
 
 ## Décision
 

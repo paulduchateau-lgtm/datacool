@@ -4,7 +4,7 @@ Fin de phase 3, 28 nov. 2026. Évolutions prévues : `docs/INTEROP_AUDIT.md`. D�
 
 ## Principe
 
-Cloak est un service autonome. Le moteur (API FastAPI) ne dépend pas de son interface : le frontend React n'est qu'un client de l'API, servi par elle s'il est construit. Une application tierce (Mission OS, plus tard) consomme Cloak comme un service privé sur le réseau, sans en embarquer le code. Cloak reste la source de vérité des pseudonymes, des correspondances, des politiques et du journal.
+Datacool est un service autonome. Le moteur (API FastAPI) ne dépend pas de son interface : le frontend React n'est qu'un client de l'API, servi par elle s'il est construit. Une application tierce (Mission OS, plus tard) consomme Datacool comme un service privé sur le réseau, sans en embarquer le code. Datacool reste la source de vérité des pseudonymes, des correspondances, des politiques et du journal.
 
 ## Vue d'ensemble
 
@@ -48,7 +48,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 
 ## Modèle de données
 
-Schéma géré par migrations Alembic (`backend/cloak/migrations/`, ADR 0009), appliquées au démarrage avec sauvegarde préalable.
+Schéma géré par migrations Alembic (`backend/datacool/migrations/`, ADR 0009), appliquées au démarrage avec sauvegarde préalable.
 
 Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `entity_external_refs`, `mapping_versions`, `mappings`, `exports`, `transmissions`, `policy_versions`, `validation_results`, `jobs`, `audit_events`, `service_accounts`, `idempotency_records`, `column_rules`, `column_groups`.
 
@@ -60,7 +60,7 @@ Colonnes d'empreinte (HMAC, clé de recherche du projet) : `content_digest`, `ca
 
 Toutes les routes sont sous `/api/v1` ; une évolution incompatible ouvrira `/api/v2`. Le document OpenAPI est un contrat versionné dans le dépôt (`docs/openapi-v1.json`, ADR 0010) : un test échoue si l'API s'en écarte.
 
-- Erreurs : `{"error": {"code", "message", "details"}}`, codes stables listés dans `backend/cloak/api/errors.py`. Aucune erreur ne renvoie le contenu envoyé.
+- Erreurs : `{"error": {"code", "message", "details"}}`, codes stables listés dans `backend/datacool/api/errors.py`. Aucune erreur ne renvoie le contenu envoyé.
 - Authentification : en mode serveur, comptes de service à portées (ADR 0011) et administrateur d'amorçage ; en mode Mac, utilisateur local. L'acteur est inscrit dans chaque évènement du journal.
 - `Idempotency-Key` sur les écritures : la première réponse est rejouée pendant 24 h (chiffrée en base), une autre requête avec la même clé est refusée. Les routes de restauration l'ignorent.
 
@@ -96,7 +96,7 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | POST, GET, DELETE | `/api/v1/service-accounts` | Comptes de service (admin) |
 | PUT, GET, DELETE | `/api/v1/projects/{id}/entities/external/{source}/{external_id}` | Entité poussée par un client |
 
-Toute requête d'écriture porte l'en-tête `X-Cloak-Request: 1` (protection CSRF). `GET /api/v1/health` indique l'état du moteur NER.
+Toute requête d'écriture porte l'en-tête `X-Datacool-Request: 1` (protection CSRF). `GET /api/v1/health` indique l'état du moteur NER.
 
 Contrats prévus pour les applications clientes (`/api/v1`, transmissions de texte, identifiants externes, comptes de service) : `docs/API_CONTRACTS.md`.
 
@@ -111,4 +111,4 @@ Le modèle et ses étiquettes sont propres à chaque projet (`policy.ner`). Si l
 ## Déploiement
 
 - Mac : `scripts/install-mac.sh`, `scripts/start-mac.sh`. Écoute sur 127.0.0.1:8765.
-- Serveur : `deploy/docker-compose.yml` (Cloak sur réseau interne, Caddy en HTTPS). Voir `docs/INSTALL_SERVER.md`.
+- Serveur : `deploy/docker-compose.yml` (Datacool sur réseau interne, Caddy en HTTPS). Voir `docs/INSTALL_SERVER.md`.

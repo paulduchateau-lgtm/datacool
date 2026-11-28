@@ -12,7 +12,7 @@ clé maîtresse (256 bits)
     └── clé de recherche → empreintes HMAC
 ```
 
-- Mac : clé maîtresse dans le trousseau macOS (service `fr.cloak.app`), créée au premier démarrage.
+- Mac : clé maîtresse dans le trousseau macOS (service `fr.datacool.app`), créée au premier démarrage.
 - Serveur : fichier monté comme secret Docker, droits 0600 exigés au démarrage.
 - Les clés de projet sont enveloppées en AES-GCM sous la clé maîtresse, avec un numéro de version (préparation de la rotation).
 - Supprimer un projet supprime ses clés enveloppées : les copies résiduelles de ses chiffrés deviennent illisibles.

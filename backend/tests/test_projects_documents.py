@@ -6,7 +6,7 @@ MARKER = b"Aquitaine Industrie"
 
 
 def _files_bytes(settings) -> bytes:
-    """Everything Cloak wrote on disk: database (+WAL) and encrypted blobs."""
+    """Everything Datacool wrote on disk: database (+WAL) and encrypted blobs."""
     out = b""
     for path in settings.data_dir.rglob("*"):
         if path.is_file():
@@ -74,8 +74,8 @@ def test_projects_are_isolated(client):
     b = client.post("/api/v1/projects", json={"name": "B"}).json()
     client.post(f"/api/v1/projects/{a['id']}/documents", files={"file": ("x.pdf", PDF)})
     client.post(f"/api/v1/projects/{b['id']}/documents", files={"file": ("x.pdf", PDF)})
-    from cloak.db import session_factory
-    from cloak.documents.models import Document
+    from datacool.db import session_factory
+    from datacool.documents.models import Document
 
     with session_factory()() as s:
         digests = {d.project_id: d.content_digest for d in s.query(Document)}

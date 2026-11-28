@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from helpers import wait_job
 
-from cloak.accounts.scopes import PUBLIC, ROUTES, SCOPES
-from cloak.config import Mode
+from datacool.accounts.scopes import PUBLIC, ROUTES, SCOPES
+from datacool.config import Mode
 
 V1 = "/api/v1"
 ADMIN = "jeton-admin-de-test"
@@ -15,11 +15,11 @@ ADMIN = "jeton-admin-de-test"
 
 @pytest.fixture
 def server(settings, monkeypatch):
-    from cloak.main import create_app
+    from datacool.main import create_app
 
     monkeypatch.setattr(settings, "mode", Mode.SERVER)
     monkeypatch.setattr(settings, "api_token_sha256", hashlib.sha256(ADMIN.encode()).hexdigest())
-    with TestClient(create_app(settings), base_url="http://127.0.0.1:8765", headers={"X-Cloak-Request": "1"}) as c:
+    with TestClient(create_app(settings), base_url="http://127.0.0.1:8765", headers={"X-Datacool-Request": "1"}) as c:
         yield c
 
 
@@ -85,8 +85,8 @@ def test_account_names_and_scopes_are_validated(server):
 
 
 def test_audit_log_records_the_acting_client_including_jobs(server):
-    from cloak.audit.models import AuditEvent
-    from cloak.db import session_factory
+    from datacool.audit.models import AuditEvent
+    from datacool.db import session_factory
 
     token = _account(server, "mission-test", ["documents", "registry:read"])
     pid = server.post(f"{V1}/projects", json={"name": "x"}, headers=_as(ADMIN)).json()["id"]
@@ -103,8 +103,8 @@ def test_audit_log_records_the_acting_client_including_jobs(server):
 
 
 def test_mac_mode_actor_is_local(client, project):
-    from cloak.audit.models import AuditEvent
-    from cloak.db import session_factory
+    from datacool.audit.models import AuditEvent
+    from datacool.db import session_factory
 
     with session_factory()() as s:
         event = s.query(AuditEvent).filter(AuditEvent.action == "project.created").first()

@@ -4,8 +4,8 @@ import socket
 import pytest
 from fastapi.testclient import TestClient
 
-from cloak.config import KeySource, Mode, Settings
-from cloak.security import crypto
+from datacool.config import KeySource, Mode, Settings
+from datacool.security import crypto
 
 BASE_URL = "http://127.0.0.1:8765"
 
@@ -16,7 +16,7 @@ class OutboundBlocked(RuntimeError):
 
 @pytest.fixture(autouse=True)
 def no_outbound_network(monkeypatch):
-    """Every test runs with outbound connections blocked: Cloak must work offline."""
+    """Every test runs with outbound connections blocked: Datacool must work offline."""
     real_connect = socket.socket.connect
 
     def guarded(self, address):  # type: ignore[no-untyped-def]
@@ -50,9 +50,9 @@ def settings(tmp_path) -> Settings:
 
 @pytest.fixture
 def client(settings):
-    from cloak.main import create_app
+    from datacool.main import create_app
 
-    with TestClient(create_app(settings), base_url=BASE_URL, headers={"X-Cloak-Request": "1"}) as c:
+    with TestClient(create_app(settings), base_url=BASE_URL, headers={"X-Datacool-Request": "1"}) as c:
         yield c
 
 
@@ -74,9 +74,9 @@ def other_project(client) -> str:
 def no_ocr_by_default(monkeypatch):
     """OCR is slow to start (Apple Vision loads its model): tests that need it
     opt in with the ``ocr`` fixture."""
-    from cloak.ocr import engine
+    from datacool.ocr import engine
 
-    monkeypatch.setenv("CLOAK_OCR_ENGINE", "none")
+    monkeypatch.setenv("DATACOOL_OCR_ENGINE", "none")
     engine.get_engine.cache_clear()
     yield
     engine.get_engine.cache_clear()
@@ -100,6 +100,6 @@ class StubNer:
 def stub_ner(request, monkeypatch):
     if "real_ner" in request.keywords:
         return
-    from cloak.ner import service
+    from datacool.ner import service
 
     monkeypatch.setattr(service, "recognizer_for", lambda settings, ner: StubNer())

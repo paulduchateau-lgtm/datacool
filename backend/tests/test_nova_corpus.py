@@ -6,9 +6,9 @@ pytest.importorskip("reportlab")
 
 from helpers import export, export_files, process, upload  # noqa: E402,F401
 
-from cloak.demo.data import ORGS, PEOPLE  # noqa: E402
-from cloak.demo.generate import FILES, generate  # noqa: E402
-from cloak.ocr import engine  # noqa: E402
+from datacool.demo.data import ORGS, PEOPLE  # noqa: E402
+from datacool.demo.generate import FILES, generate  # noqa: E402
+from datacool.ocr import engine  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -20,7 +20,7 @@ def corpus(tmp_path_factory):
 
 @pytest.fixture
 def ocr(monkeypatch):
-    monkeypatch.delenv("CLOAK_OCR_ENGINE", raising=False)
+    monkeypatch.delenv("DATACOOL_OCR_ENGINE", raising=False)
     engine.get_engine.cache_clear()
     if engine.get_engine() is None:
         pytest.skip("aucun moteur OCR local (Apple Vision ou Tesseract)")
@@ -95,7 +95,7 @@ def _mixed_pdf() -> bytes:
     from reportlab.lib.utils import ImageReader
     from reportlab.pdfgen import canvas
 
-    from cloak.demo.visual import _font
+    from datacool.demo.visual import _font
 
     img = Image.new("RGB", (1600, 400), "white")
     ImageDraw.Draw(img).text((60, 150), "Visa de Hugo Faure pour Transports Lestrac", fill="black", font=_font(56)[0])

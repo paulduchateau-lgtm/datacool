@@ -1,7 +1,7 @@
 import { api, type Export } from "./api";
 
 // Folder remembered per project (convenience only: a missing value falls back to the default).
-const KEY = (pid: string) => `cloak.export-folder.${pid}`;
+const KEY = (pid: string) => `datacool.export-folder.${pid}`;
 
 export function folderName(pid: string): string {
   try {
@@ -19,7 +19,7 @@ export function setFolderName(pid: string, name: string) {
   }
 }
 
-export const exportFolder = (pid: string) => `~/Cloak/Exports/${folderName(pid)}`;
+export const exportFolder = (pid: string) => `~/Datacool/Exports/${folderName(pid)}`;
 
 let mode: string | null = null;
 async function isMac(): Promise<boolean> {

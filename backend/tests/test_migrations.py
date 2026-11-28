@@ -4,7 +4,7 @@ import stat
 import pytest
 from sqlalchemy import create_engine, text
 
-from cloak import migrate
+from datacool import migrate
 
 
 def _engine(path):
@@ -59,7 +59,7 @@ def test_backup_before_migration_is_owner_only_and_complete(tmp_path):
 def test_app_starts_on_migrated_database_twice(settings):
     from fastapi.testclient import TestClient
 
-    from cloak.main import create_app
+    from datacool.main import create_app
 
     for _ in range(2):  # second start: nothing to migrate, no backup
         with TestClient(create_app(settings), base_url="http://127.0.0.1:8765") as c:

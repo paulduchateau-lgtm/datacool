@@ -24,7 +24,7 @@ export function Mono({ children }: { children: ReactNode }) {
 export function Disclaimer() {
   return (
     <p className="mt-10 text-[13px] text-ink-3 max-w-[620px]">
-      Cloak remplace les informations détectées par des jetons et vérifie le résultat. Une vérification automatique
+      Datacool remplace les informations détectées par des jetons et vérifie le résultat. Une vérification automatique
       n'est pas une preuve d'anonymisation : la pseudonymisation reste réversible et ne garantit pas la conformité RGPD.
     </p>
   );

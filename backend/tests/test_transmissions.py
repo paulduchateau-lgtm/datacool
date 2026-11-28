@@ -72,7 +72,7 @@ def test_engine_unavailable_fails_closed(client, project):
 
 
 def test_blocking_check_refuses_without_returning_text(client, project, monkeypatch):
-    from cloak.exports import control
+    from datacool.exports import control
 
     monkeypatch.setattr(control, "check", lambda *a, **k: [("known_value_in_output", "blocking", {"category": "PER"})])
     r = _transmit(client, project["id"], PROMPT)
@@ -82,7 +82,7 @@ def test_blocking_check_refuses_without_returning_text(client, project, monkeypa
 
 
 def test_limits_and_context_validation(client, project, monkeypatch):
-    from cloak.transmissions import service
+    from datacool.transmissions import service
 
     pid = project["id"]
     monkeypatch.setattr(service, "MAX_CHARACTERS", 50)

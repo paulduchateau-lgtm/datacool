@@ -2,9 +2,9 @@ import json
 import threading
 import time
 
-from cloak.db import session_factory
-from cloak.jobs.models import Job, JobStatus
-from cloak.jobs.runner import JobContext, register
+from datacool.db import session_factory
+from datacool.jobs.models import Job, JobStatus
+from datacool.jobs.runner import JobContext, register
 
 PDF = b"%PDF-1.4 test"
 

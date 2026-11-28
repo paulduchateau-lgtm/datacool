@@ -1,8 +1,8 @@
-# Cloak
+# Datacool
 
-Passerelle locale de pseudonymisation réversible. Cloak prépare des documents confidentiels pour un usage avec des IA externes en remplaçant les informations sensibles par des jetons cohérents, puis restaure localement les vraies valeurs dans les conclusions.
+Passerelle locale de pseudonymisation réversible. Datacool prépare des documents confidentiels pour un usage avec des IA externes en remplaçant les informations sensibles par des jetons cohérents, puis restaure localement les vraies valeurs dans les conclusions.
 
-La pseudonymisation réversible n'est pas une anonymisation, et Cloak ne garantit pas la conformité RGPD.
+La pseudonymisation réversible n'est pas une anonymisation, et Datacool ne garantit pas la conformité RGPD.
 
 ## État
 

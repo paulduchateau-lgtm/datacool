@@ -5,9 +5,9 @@ import tarfile
 import pytest
 from helpers import process, upload
 
-from cloak import backup
-from cloak.config import KeySource, Settings
-from cloak.security import crypto
+from datacool import backup
+from datacool.config import KeySource, Settings
+from datacool.security import crypto
 
 V1 = "/api/v1"
 
@@ -56,7 +56,7 @@ def test_restore_into_an_empty_folder_only(client, project, settings, tmp_path):
     backup.restore(fresh, archive)
     from fastapi.testclient import TestClient
 
-    from cloak.main import create_app
+    from datacool.main import create_app
 
     with TestClient(create_app(fresh), base_url="http://127.0.0.1:8765") as c:
         projects = c.get(f"{V1}/projects").json()

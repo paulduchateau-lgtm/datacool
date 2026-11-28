@@ -27,7 +27,7 @@ Réserves (reportées, pas oubliées) :
 
 ## Phase 3.1 : préparation de l'interopérabilité (terminée le 28 nov. 2026)
 
-Objectif : que Cloak puisse être consommé comme service privé par des applications tierces (Mission OS en premier), sans les intégrer. Audit et justification : `docs/INTEROP_AUDIT.md`. Contrats : `docs/API_CONTRACTS.md`.
+Objectif : que Datacool puisse être consommé comme service privé par des applications tierces (Mission OS en premier), sans les intégrer. Audit et justification : `docs/INTEROP_AUDIT.md`. Contrats : `docs/API_CONTRACTS.md`.
 
 1. Migrations Alembic : **fait le 28 nov. 2026** (ADR 0009).
 2. API `/api/v1` : erreurs à codes stables, `Idempotency-Key`, OpenAPI comme contrat, tests de contrat : **fait le 28 nov. 2026** (ADR 0010).
@@ -37,7 +37,7 @@ Objectif : que Cloak puisse être consommé comme service privé par des applica
 6. Identifiants externes sur les entités (upsert idempotent poussé par le client) : **fait le 28 nov. 2026** (ADR 0013).
 7. API de politique versionnée : **fait le 28 nov. 2026** (ADR 0014).
 8. Journal par API, annulation des décisions : **fait le 28 nov. 2026** (ADR 0015).
-9. Déploiement Scaleway documenté (aucune ressource créée sans autorisation) : **fait le 28 nov. 2026** (`docs/DEPLOY_SCALEWAY.md`, commandes `cloak backup`).
+9. Déploiement Scaleway documenté (aucune ressource créée sans autorisation) : **fait le 28 nov. 2026** (`docs/DEPLOY_SCALEWAY.md`, commandes `datacool backup`).
 
 L'intégration Mission OS elle-même ne commence qu'après validation, dans le dépôt de Mission OS.
 

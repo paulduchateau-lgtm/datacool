@@ -1,6 +1,6 @@
-# UX_SPEC — Cloak
+# UX_SPEC — Datacool
 
-Source de vérité visuelle : fichier Paper « Cloak » (id `01M8GZEHMCGBKFRMY1DP889PXK`).
+Source de vérité visuelle : fichier Paper « Cloak » (nom d’origine du produit) (id `01M8GZEHMCGBKFRMY1DP889PXK`).
 Maquettes validées par Paul Duchateau le 28 nov. 2026.
 
 | Page Paper | Contenu |
@@ -20,7 +20,7 @@ Les notes beiges en pointillés (« Annotation de conception, hors interface »)
 
 Importer → Traitement automatique → Exporter.
 
-- Cloak applique la politique et les contrôles automatiques sans demander de confirmer chaque entité.
+- Datacool applique la politique et les contrôles automatiques sans demander de confirmer chaque entité.
 - Une personne n'intervient que pour un problème aux conséquences concrètes, avec une résolution collective.
 - Bilan : « 31 fichiers prêts, 3 problèmes sur 4 fichiers ». Les fichiers encore en traitement sont affichés à part.
 - « Exporter les N fichiers » exporte directement vers le dernier dossier utilisé. « Modifier… » ouvre l'écran d'export (facultatif).

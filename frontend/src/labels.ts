@@ -19,7 +19,7 @@ export const ISSUE: Record<string, string> = {
 };
 
 export const NER_REASON: Record<string, string> = {
-  model_not_installed: "le modèle n'est pas installé (cloak models download)",
+  model_not_installed: "le modèle n'est pas installé (datacool models download)",
   ner_dependencies_missing: "les bibliothèques du moteur ne sont pas installées",
   model_load_failed: "le modèle n'a pas pu être chargé",
   ner_disabled: "le moteur est désactivé",

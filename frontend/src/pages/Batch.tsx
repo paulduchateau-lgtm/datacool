@@ -58,7 +58,7 @@ export function Batch({ pid }: { pid: string }) {
     return (
       <>
         <Title>Importer des fichiers</Title>
-        <p className="text-ink-2 mb-6">Cloak applique la politique du projet et ses contrôles automatiquement. Vous n'intervenez que sur les problèmes.</p>
+        <p className="text-ink-2 mb-6">Datacool applique la politique du projet et ses contrôles automatiquement. Vous n'intervenez que sur les problèmes.</p>
         <DropZone onFiles={addFiles} busy={busy} />
         <ErrorLine error={error} />
         <Disclaimer />

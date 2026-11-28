@@ -12,7 +12,7 @@ const CHECK: Record<string, string> = {
 
 async function download(pid: string, id: string) {
   const url = URL.createObjectURL(await api.download(pid, id));
-  const a = Object.assign(document.createElement("a"), { href: url, download: `cloak-export-${id.slice(0, 8)}.zip` });
+  const a = Object.assign(document.createElement("a"), { href: url, download: `datacool-export-${id.slice(0, 8)}.zip` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -74,7 +74,7 @@ export function ExportPage({ pid }: { pid: string }) {
             <option value="md">Markdown</option><option value="txt">Texte brut</option>
           </select>
         </label>
-        <label className="block text-[14px] text-ink-2">Dossier dans ~/Cloak/Exports (mode Mac)
+        <label className="block text-[14px] text-ink-2">Dossier dans ~/Datacool/Exports (mode Mac)
           <input value={folder} onChange={(e) => setFolder(e.target.value)} pattern="[\w\- .]+" maxLength={100}
             className="mt-1 w-full rounded-md border border-rule-strong px-3 py-2.5 font-mono" />
         </label>

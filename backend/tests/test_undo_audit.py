@@ -61,8 +61,8 @@ def test_excluded_document_comes_back_when_the_issue_is_reopened(client, project
 
 def test_split_is_undone_by_merging_back(client, project):
     pid, people = _setup(client, project)
-    from cloak.db import session_factory
-    from cloak.entity_resolution.models import EntityOccurrence
+    from datacool.db import session_factory
+    from datacool.entity_resolution.models import EntityOccurrence
 
     with session_factory()() as s:
         occ = s.query(EntityOccurrence).filter_by(entity_id=people["Jean Dupont"]["id"]).first()

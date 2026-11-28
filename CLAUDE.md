@@ -1,4 +1,4 @@
-# Cloak — CLAUDE.md
+# Datacool — CLAUDE.md
 
 Passerelle locale de pseudonymisation réversible de documents. Spécification : `PRODUCT_SPEC.md`. Décisions UX : `UX_SPEC.md` (maquettes Paper validées le 28 nov. 2026).
 
@@ -10,7 +10,7 @@ Passerelle locale de pseudonymisation réversible de documents. Spécification :
 - Le journal (`audit.record`) n'accepte que des identifiants, nombres et codes. Ne pas contourner la liste blanche.
 - Les erreurs de tâche portent un code stable, jamais le texte d'une exception.
 - Ne pas déclarer une fonctionnalité terminée si elle repose sur un mock ou des données simulées. Ne pas inventer de résultat de benchmark.
-- Ne jamais présenter Cloak comme garantissant la conformité RGPD ; ne jamais afficher « Document 100 % sécurisé ».
+- Ne jamais présenter Datacool comme garantissant la conformité RGPD ; ne jamais afficher « Document 100 % sécurisé ».
 - Ne pas créer de ressources Scaleway ni engager de coûts sans autorisation.
 - Ne pas développer les intégrations (MCP, navigateur, Finder) avant la phase prévue.
 
@@ -19,41 +19,41 @@ Passerelle locale de pseudonymisation réversible de documents. Spécification :
 ```bash
 cd backend && uv sync --all-groups --extra ner      # installation (GLiNER compris)
 uv run pytest                           # tests (réseau sortant bloqué)
-uv run cloak demo generate ../demo/out  # corpus fictif
-uv run cloak backup create|verify|restore  # sauvegardes (jamais la clé maîtresse)
-uv run cloak accounts create|list|revoke   # comptes de service
+uv run datacool demo generate ../demo/out  # corpus fictif
+uv run datacool backup create|verify|restore  # sauvegardes (jamais la clé maîtresse)
+uv run datacool accounts create|list|revoke   # comptes de service
 ```
 
 ## Structure
 
-`backend/cloak/<module>/` : un module par responsabilité (voir `ARCHITECTURE.md`). Fichiers courts, commentaires en anglais pour la technique, en français pour le domaine. Textes destinés à l'utilisateur en français.
+`backend/datacool/<module>/` : un module par responsabilité (voir `ARCHITECTURE.md`). Fichiers courts, commentaires en anglais pour la technique, en français pour le domaine. Textes destinés à l'utilisateur en français.
 
 ## Positionnement
 
-Cloak est un produit autonome. Il pourra être consommé comme **service privé** par d'autres applications (Mission OS en premier) : dépôts, cycles et déploiements séparés, jamais de code Cloak embarqué ailleurs. L'application cliente est la source de vérité des entités métier ; Cloak, celle des pseudonymes, correspondances, politiques et du journal. Toute fonction métier doit être accessible par l'API, le frontend n'étant qu'un client. Ne pas commencer d'intégration ni de refonte majeure sans validation : voir `docs/INTEROP_AUDIT.md`, `docs/API_CONTRACTS.md`.
+Datacool est un produit autonome. Il pourra être consommé comme **service privé** par d'autres applications (Mission OS en premier) : dépôts, cycles et déploiements séparés, jamais de code Datacool embarqué ailleurs. L'application cliente est la source de vérité des entités métier ; Datacool, celle des pseudonymes, correspondances, politiques et du journal. Toute fonction métier doit être accessible par l'API, le frontend n'étant qu'un client. Ne pas commencer d'intégration ni de refonte majeure sans validation : voir `docs/INTEROP_AUDIT.md`, `docs/API_CONTRACTS.md`.
 
 ## Détection
 
-- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`cloak models download`), chargé une fois, hub forcé hors ligne. Safetensors uniquement.
+- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`datacool models download`), chargé une fois, hub forcé hors ligne. Safetensors uniquement.
 - Jamais de bascule silencieuse : si la politique exige GLiNER et qu'il manque, documents en exception et export refusé.
 - Les motifs structurels et validés gardent la priorité sur le modèle (`consolidate.py`).
-- Tests : un moteur NER factice est injecté par défaut (`conftest.py`) ; `@pytest.mark.real_ner` pour le vrai chemin. `CLOAK_TEST_MODELS_DIR` pointe vers les modèles installés.
+- Tests : un moteur NER factice est injecté par défaut (`conftest.py`) ; `@pytest.mark.real_ner` pour le vrai chemin. `DATACOOL_TEST_MODELS_DIR` pointe vers les modèles installés.
 
 ## Interface
 
-`frontend/` (React, Vite, Tailwind) : `npm run build`, servi par l'API. Développement : `npm run dev` avec `CLOAK_ALLOWED_ORIGINS='["http://127.0.0.1:5173"]'` côté API. Jetons de couleur repris du fichier Paper.
+`frontend/` (React, Vite, Tailwind) : `npm run build`, servi par l'API. Développement : `npm run dev` avec `DATACOOL_ALLOWED_ORIGINS='["http://127.0.0.1:5173"]'` côté API. Jetons de couleur repris du fichier Paper.
 
 ## Benchmark
 
-`uv run cloak demo benchmark ../demo/nova --model gliner_multi-v2.1`. Les jeux réservés B, C et D (`cloak/demo/holdout*.py`) ont déjà servi à une mesure : ne jamais régler les détecteurs dessus, écrire un nouveau jeu.
+`uv run datacool demo benchmark ../demo/nova --model gliner_multi-v2.1`. Les jeux réservés B, C et D (`datacool/demo/holdout*.py`) ont déjà servi à une mesure : ne jamais régler les détecteurs dessus, écrire un nouveau jeu.
 
 ## API
 
-Toutes les routes sous `/api/v1`. Toute nouvelle route déclare sa portée dans `cloak/accounts/scopes.py` (sinon réservée à admin, et `test_accounts.py` échoue). Erreurs uniquement par `ApiError("code")` (catalogue `cloak/api/errors.py`), jamais `HTTPException` ni texte d'exception. Toute modification de l'API : `uv run cloak api openapi`, puis relire la différence de `docs/openapi-v1.json` (`test_api_v1.py` échoue sinon). Une évolution incompatible ouvre `/api/v2` (ADR 0010).
+Toutes les routes sous `/api/v1`. Toute nouvelle route déclare sa portée dans `datacool/accounts/scopes.py` (sinon réservée à admin, et `test_accounts.py` échoue). Erreurs uniquement par `ApiError("code")` (catalogue `datacool/api/errors.py`), jamais `HTTPException` ni texte d'exception. Toute modification de l'API : `uv run datacool api openapi`, puis relire la différence de `docs/openapi-v1.json` (`test_api_v1.py` échoue sinon). Une évolution incompatible ouvre `/api/v2` (ADR 0010).
 
 ## Base de données
 
-Toute modification d'un modèle SQLAlchemy s'accompagne d'une migration : `uv run cloak db revision -m "…"`, puis relire le fichier généré dans `cloak/migrations/versions/`. `test_migrations.py` échoue sinon. Jamais de `create_all` sur une vraie base (ADR 0009).
+Toute modification d'un modèle SQLAlchemy s'accompagne d'une migration : `uv run datacool db revision -m "…"`, puis relire le fichier généré dans `datacool/migrations/versions/`. `test_migrations.py` échoue sinon. Jamais de `create_all` sur une vraie base (ADR 0009).
 
 ## Avant de modifier
 

@@ -19,14 +19,14 @@
 | Télémétrie FastAPI désactivée | `test_fastapi_telemetry_disabled_even_if_env_requests_it` |
 | Fonctionnement hors ligne : tous les tests tournent sans réseau sortant ni DNS | fixture `no_outbound_network` |
 | Conteneur sans route sortante, lecture seule, sans capacités | vérifié manuellement le 28 nov. (pile Compose de test) |
-| Protection CSRF de l'API locale : en-tête `X-Cloak-Request` obligatoire et origine vérifiée pour toute écriture | `test_cross_site_write_is_refused` |
+| Protection CSRF de l'API locale : en-tête `X-Datacool-Request` obligatoire et origine vérifiée pour toute écriture | `test_cross_site_write_is_refused` |
 | Export reconstruit depuis les fragments : métadonnées, commentaires, images, macros jamais recopiés | `test_nova_corpus_end_to_end` |
 | Contrôle avant export : valeur protégée ou identifiant validé restant → fichier retenu, les autres partent | `test_control_blocks_known_values_and_validated_identifiers`, `test_blocked_document_goes_to_exception_others_export` |
 | Secrets d'authentification supprimés sans correspondance | `test_export_replaces_values_consistently_and_deletes_secrets` |
 | Correspondances absentes des archives exportées | `test_mappings_never_in_export` |
 | Aucune valeur du document dans le journal ni en clair dans les fichiers de données (base, WAL, fichiers chiffrés) | `test_audit_log_holds_no_document_values` |
 | Restauration : aucun jeton inconnu, altéré ou d'un autre projet n'est résolu en silence | `test_restoration_reports_unknown_altered_and_ranges` |
-| Export vers un dossier limité à `~/Cloak/Exports` (mode Mac) | `test_export_to_folder_stays_under_export_root` |
+| Export vers un dossier limité à `~/Datacool/Exports` (mode Mac) | `test_export_to_folder_stays_under_export_root` |
 | Interface servie localement : polices embarquées, aucune ressource distante | vérifié sur le bundle le 28 nov. |
 | Modèle NER : révision épinglée, safetensors uniquement (pickle converti avec `weights_only=True`), hub forcé hors ligne au chargement | `test_real_gliner_detects_unknown_names_offline` (réseau bloqué) ; vérifié dans l'image Docker sans réseau |
 | Mode dégradé : sans le moteur exigé, documents en exception, aucune action « accepter », export refusé | `test_missing_model_blocks_documents_and_export` |
@@ -38,7 +38,7 @@
 | Politique versionnée avec instantanés ; affaiblissement (catégorie laissée en clair) signalé et journalisé ; modification réservée à `policy:write` | `test_versioned_change_applies_to_exports_and_transmissions`, `test_leaving_a_category_in_clear_is_reported`, `test_changing_the_policy_needs_policy_write` |
 | Journal lisible par API avec la portée `audit:read`, sans valeur, chaînage vérifiable par segment | `test_audit_log_by_api_has_no_values_and_a_consistent_chain`, `test_audit_read_scope` |
 | Sauvegardes sans la clé maîtresse, empreintes par fichier, vérification (intégrité, chaîne du journal, clé maîtresse), restauration dans un dossier vide seulement | `test_backup.py` |
-| Écoute de Caddy limitable au réseau privé (`CLOAK_BIND_ADDRESS`) | vérifié par `docker compose config` le 28 nov. |
+| Écoute de Caddy limitable au réseau privé (`DATACOOL_BIND_ADDRESS`) | vérifié par `docker compose config` le 28 nov. |
 | Données structurées : éléments masqués, commentaires, propriétés jamais exportés ; injection de formules neutralisée (CSV préfixé, XLSX en texte) ; clé JSON suspecte bloquante ; en-têtes chiffrés ; comparaison de jointures par empreintes à clé | `test_structured.py` |
 | Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
 | Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
@@ -60,7 +60,7 @@ Identifiants techniques, types MIME, tailles, statuts, dates, catégories d'enti
 
 ## Limites de principe
 
-La pseudonymisation réversible n'est pas une anonymisation. Les données conservées peuvent rester identifiantes par leur contexte. Cloak ne garantit pas la conformité RGPD : autorisations de traitement, obligations contractuelles et règles de transfert restent applicables.
+La pseudonymisation réversible n'est pas une anonymisation. Les données conservées peuvent rester identifiantes par leur contexte. Datacool ne garantit pas la conformité RGPD : autorisations de traitement, obligations contractuelles et règles de transfert restent applicables.
 
 ## Signaler une vulnérabilité
 

@@ -16,15 +16,15 @@ Le script crée `deploy/secrets/master_key` (0600) et `deploy/.env` (empreinte d
 ## 2. Démarrage
 
 ```bash
-CLOAK_DOMAIN=cloak.mondomaine.fr docker compose -f deploy/docker-compose.yml up -d --build
+DATACOOL_DOMAIN=datacool.mondomaine.fr docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-Sans `CLOAK_DOMAIN`, Caddy sert `localhost` avec un certificat auto-signé.
+Sans `DATACOOL_DOMAIN`, Caddy sert `localhost` avec un certificat auto-signé.
 
 ## 3. Appels
 
 ```bash
-curl https://cloak.mondomaine.fr/api/v1/projects -H "Authorization: Bearer <jeton>"
+curl https://datacool.mondomaine.fr/api/v1/projects -H "Authorization: Bearer <jeton>"
 ```
 
 ## Comptes de service
@@ -32,26 +32,26 @@ curl https://cloak.mondomaine.fr/api/v1/projects -H "Authorization: Bearer <jeto
 Le jeton affiché par `generate-server-secrets.sh` est l'administrateur d'amorçage. Chaque application cliente reçoit son propre compte, avec les seules portées nécessaires :
 
 ```bash
-docker compose -f deploy/docker-compose.yml exec cloak /app/.venv/bin/cloak accounts create mission-os --scope transmit --scope restore --scope registry:write
+docker compose -f deploy/docker-compose.yml exec datacool /app/.venv/bin/datacool accounts create mission-os --scope transmit --scope restore --scope registry:write
 ```
 
-Le jeton n'est affiché qu'une fois. Révocation : `cloak accounts revoke mission-os`. Portées disponibles : `admin`, `documents`, `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write` (ADR 0011).
+Le jeton n'est affiché qu'une fois. Révocation : `datacool accounts revoke mission-os`. Portées disponibles : `admin`, `documents`, `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write` (ADR 0011).
 
 ## Ressources
 
-L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et quelques secondes de chargement au démarrage. Si le modèle ne se charge pas, Cloak démarre en mode dégradé et refuse d'exporter (`GET /api/v1/health` → `ner.available: false`).
+L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et quelques secondes de chargement au démarrage. Si le modèle ne se charge pas, Datacool démarre en mode dégradé et refuse d'exporter (`GET /api/v1/health` → `ner.available: false`).
 
 ## Isolement
 
-- Le conteneur Cloak n'a accès qu'au réseau `backend` (interne, sans sortie). Seul Caddy publie le port 443.
+- Le conteneur Datacool n'a accès qu'au réseau `backend` (interne, sans sortie). Seul Caddy publie le port 443.
 - Système de fichiers en lecture seule, capacités retirées, `no-new-privileges`.
 
 ## Recommandations (non fournies par le dépôt)
 
-- Disque ou volume chiffré (LUKS) pour `cloak-data`.
-- Accès par VPN ou liste d'adresses autorisées : ne pas exposer Cloak publiquement.
-- Sauvegardes : `cloak backup create|verify|restore` (sans la clé maîtresse), copiées hors de la machine ; clé maîtresse sauvegardée séparément, chiffrée.
-- Écoute limitée au réseau privé : `CLOAK_BIND_ADDRESS`.
+- Disque ou volume chiffré (LUKS) pour `datacool-data`.
+- Accès par VPN ou liste d'adresses autorisées : ne pas exposer Datacool publiquement.
+- Sauvegardes : `datacool backup create|verify|restore` (sans la clé maîtresse), copiées hors de la machine ; clé maîtresse sauvegardée séparément, chiffrée.
+- Écoute limitée au réseau privé : `DATACOOL_BIND_ADDRESS`.
 
 ## Limites actuelles
 
