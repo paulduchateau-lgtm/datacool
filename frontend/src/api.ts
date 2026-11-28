@@ -1,0 +1,93 @@
+// Thin client for the local Cloak API. Every write carries the anti-CSRF header.
+
+export type Project = { id: string; name: string; description: string | null; document_count: number };
+export type Doc = { id: string; filename: string; status: string; rejection_reason: string | null; duplicate_of: string | null };
+export type Summary = {
+  documents: { total: number; ready: number; exception: number; in_progress: number; rejected: number; excluded: number };
+  problems: { count: number; documents: number };
+  notes: Record<string, { documents: number; count: number }>;
+  entities: Record<string, number>;
+  identities: { ambiguous: number; suggested: number };
+  kept_in_clear: string[];
+  detection: { ner_required: boolean; ner_model: string; ner_available: boolean | null; ner_reason: string | null; degraded: boolean };
+  last_export: { id: string; created_at: string; file_count: number; validation_status: string } | null;
+};
+export type Issue = { id: string; document_id: string; code: string; severity: string; details: Record<string, unknown>; actions: string[] };
+export type Suggestion = { id: string; candidate_id: string; reason: string; candidate_value: string | null };
+export type Entity = {
+  id: string; category: string; value: string; pseudonym: string; used_pseudonym: string; occurrences: number;
+  documents: number; status: string; partial: boolean; merged_into_id: string | null; suggestions: Suggestion[];
+};
+export type ExportCheck = { code: string; severity: string; category?: string; count?: number };
+export type Export = {
+  id: string; created_at: string; format: string; file_count: number; validation_status: string; mapping_version: number;
+  report: { documents: { document_id: string; included: boolean; checks: ExportCheck[]; kept: Record<string, number> }[] };
+};
+export type RestoreIssue = { code: string; start: number; end: number; token: string | null; suggestion: string | null };
+export type Job = { id: string; status: string; progress: number; current_step: string | null; error_code: string | null };
+
+// Server mode only: the API token, kept for this tab (never in localStorage).
+function token(): string | null {
+  try { return sessionStorage.getItem("cloak.token"); } catch { return null; }
+}
+
+async function call<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  const headers = new Headers(init.headers);
+  const t = token();
+  if (t) headers.set("Authorization", `Bearer ${t}`);
+  if (init.method && init.method !== "GET") headers.set("X-Cloak-Request", "1");
+  if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
+  const res = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
+  if (res.status === 401 && retry) {
+    const given = window.prompt("Jeton d'accès au serveur Cloak");
+    if (given) {
+      try { sessionStorage.setItem("cloak.token", given.trim()); } catch { /* tab without storage */ }
+      return call<T>(path, init, false);
+    }
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(typeof body.detail === "string" ? body.detail : `Erreur ${res.status}`);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.headers.get("content-type")?.includes("json") ? res.json() : (res.blob() as Promise<T>);
+}
+
+const post = <T>(path: string, body?: unknown) => call<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const api = {
+  projects: () => call<Project[]>("/projects"),
+  createProject: (name: string, policy: string) => post<Project>("/projects", { name, policy }),
+  project: (id: string) => call<Project>(`/projects/${id}`),
+  documents: (pid: string) => call<Doc[]>(`/projects/${pid}/documents`),
+  upload: (pid: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return call<Doc>(`/projects/${pid}/documents`, { method: "POST", body: form });
+  },
+  process: (pid: string) => post<{ job_id: string }>(`/projects/${pid}/process`),
+  job: (id: string) => call<Job>(`/jobs/${id}`),
+  summary: (pid: string) => call<Summary>(`/projects/${pid}/summary`),
+  issues: (pid: string) => call<Issue[]>(`/projects/${pid}/issues`),
+  resolve: (pid: string, issueId: string, action: string) => post<void>(`/projects/${pid}/issues/${issueId}/resolve`, { action }),
+  entities: (pid: string) => call<Entity[]>(`/projects/${pid}/entities`),
+  merge: (pid: string, id: string, target: string) => post<void>(`/projects/${pid}/entities/${id}/merge`, { target_id: target }),
+  rejectSuggestion: (pid: string, id: string) => post<void>(`/projects/${pid}/suggestions/${id}/reject`),
+  keep: (pid: string, id: string, kept: boolean) => post<void>(`/projects/${pid}/entities/${id}/keep`, { kept }),
+  exports: (pid: string) => call<Export[]>(`/projects/${pid}/exports`),
+  createExport: (pid: string, body: { format: string; destination?: string | null }) => post<Export>(`/projects/${pid}/exports`, body),
+  download: (pid: string, eid: string) => call<Blob>(`/projects/${pid}/exports/${eid}/download`),
+  auditChain: () => call<{ intact: boolean; events: number }>("/audit/verify"),
+  restore: (pid: string, exportId: string, text: string, acceptAltered = false) =>
+    post<{ text: string; replaced: number; issues: RestoreIssue[] }>(`/projects/${pid}/restore`,
+      { text, export_id: exportId, accept_altered: acceptAltered }),
+};
+
+export async function waitJob(id: string, onProgress?: (j: Job) => void): Promise<Job> {
+  for (;;) {
+    const job = await api.job(id);
+    onProgress?.(job);
+    if (["succeeded", "failed", "cancelled", "interrupted"].includes(job.status)) return job;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}

@@ -13,6 +13,12 @@ dependencies = [
     "cryptography>=43",
     "keyring>=25",
     "python-multipart>=0.0.17",
+    "pypdf>=7.2.0",
+    "pypdfium2>=5.15.2",
+    "python-docx>=1.2.0",
+    "pyobjc-framework-vision>=13.1 ; sys_platform == 'darwin'",
+    "pyobjc-framework-quartz>=13.1 ; sys_platform == 'darwin'",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]
@@ -30,6 +36,13 @@ demo = [
 [project.scripts]
 cloak = "cloak.cli:main"
 
+[project.optional-dependencies]
+ner = [
+    "gliner>=0.2.30",
+    "protobuf>=5",
+    "torch>=2.6",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -40,3 +53,14 @@ packages = ["cloak"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+pythonpath = ["tests"]
+markers = ["real_ner: uses the installed GLiNER model or the real unavailable path (no stub)"]
+
+# Linux: CPU-only torch (the default PyPI wheels bundle CUDA, several GB).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

@@ -1,6 +1,6 @@
 # Sécurité
 
-État au 28 nov. 2026 (fin de phase 2). Chaque mesure indique si elle est vérifiée par un test.
+État au 28 nov. 2026 (fin de phase 3). Chaque mesure indique si elle est vérifiée par un test.
 
 ## Mesures en place
 
@@ -19,18 +19,32 @@
 | Télémétrie FastAPI désactivée | `test_fastapi_telemetry_disabled_even_if_env_requests_it` |
 | Fonctionnement hors ligne : tous les tests tournent sans réseau sortant ni DNS | fixture `no_outbound_network` |
 | Conteneur sans route sortante, lecture seule, sans capacités | vérifié manuellement le 28 nov. (pile Compose de test) |
+| Protection CSRF de l'API locale : en-tête `X-Cloak-Request` obligatoire et origine vérifiée pour toute écriture | `test_cross_site_write_is_refused` |
+| Export reconstruit depuis les fragments : métadonnées, commentaires, images, macros jamais recopiés | `test_nova_corpus_end_to_end` |
+| Contrôle avant export : valeur protégée ou identifiant validé restant → fichier retenu, les autres partent | `test_control_blocks_known_values_and_validated_identifiers`, `test_blocked_document_goes_to_exception_others_export` |
+| Secrets d'authentification supprimés sans correspondance | `test_export_replaces_values_consistently_and_deletes_secrets` |
+| Correspondances absentes des archives exportées | `test_mappings_never_in_export` |
+| Aucune valeur du document dans le journal ni en clair dans les fichiers de données (base, WAL, fichiers chiffrés) | `test_audit_log_holds_no_document_values` |
+| Restauration : aucun jeton inconnu, altéré ou d'un autre projet n'est résolu en silence | `test_restoration_reports_unknown_altered_and_ranges` |
+| Export vers un dossier limité à `~/Cloak/Exports` (mode Mac) | `test_export_to_folder_stays_under_export_root` |
+| Interface servie localement : polices embarquées, aucune ressource distante | vérifié sur le bundle le 28 nov. |
+| Modèle NER : révision épinglée, safetensors uniquement (pickle converti avec `weights_only=True`), hub forcé hors ligne au chargement | `test_real_gliner_detects_unknown_names_offline` (réseau bloqué) ; vérifié dans l'image Docker sans réseau |
+| Mode dégradé : sans le moteur exigé, documents en exception, aucune action « accepter », export refusé | `test_missing_model_blocks_documents_and_export` |
+| Motifs structurels (e-mail, téléphone, clés) prioritaires sur le modèle | benchmark jeu A ; `consolidate.py` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |
 
 ## Ce qui reste en clair dans la base
 
-Identifiants techniques, types MIME, tailles, statuts, dates, catégories d'entités (PER, ORG…), nombres d'occurrences, journal d'activité (actions et identifiants). Ces métadonnées révèlent l'activité, pas le contenu.
+Identifiants techniques, types MIME, tailles, statuts, dates, catégories d'entités (PER, ORG…), positions des occurrences dans le texte, pseudonymes (aléatoires), codes de contrôle, journal d'activité (actions et identifiants). Ces métadonnées révèlent l'activité, pas le contenu.
 
 ## Non fait (à ne pas considérer comme acquis)
 
 - Rotation des clés et sauvegarde chiffrée de la clé maîtresse (phase 5).
 - Gestion des utilisateurs et des rôles en mode serveur : un seul jeton partagé pour l'instant.
 - Chiffrement du volume Docker : recommandé (LUKS) mais non fourni.
-- Extraction, OCR, détection, transformations, contrôle avant export, restauration : phase 3. Aucune garantie de détection n'existe tant qu'aucun benchmark n'a été mené.
+- Détection mesurée sur de petits jeux fictifs (`docs/BENCHMARK.md`) : le contrôle avant export ne rattrape pas un nom jamais détecté.
+- Un seul jeton d'API en mode serveur : tout client authentifié peut lire le référentiel en clair (comptes de service avec portées prévus en phase 3.1).
+- Les valeurs du référentiel sont servies en clair à l'interface locale (écrans Entités et Restauration), avec `Cache-Control: no-store`.
 - Le trousseau macOS n'est pas couvert par les tests automatisés (les tests utilisent une clé d'environnement réservée aux tests).
 
 ## Limites de principe

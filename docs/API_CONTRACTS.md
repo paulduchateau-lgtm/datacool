@@ -1,0 +1,121 @@
+# Contrats d'API pour les applications clientes (projet, phase 3.1)
+
+Statut : **proposition, non implémentée**, sauf mention « existe ». À valider avant développement. Cloak est consommé comme un service privé (réseau privé ou VPN, HTTPS), jamais embarqué dans le code d'un client.
+
+## Principes
+
+- Préfixe `/api/v1`. Toute évolution incompatible ouvre `/api/v2`.
+- Authentification : `Authorization: Bearer <jeton de compte de service>`. Chaque compte a des portées : `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write`, `admin`.
+- Écritures : `Idempotency-Key: <uuid>` accepté sur tous les POST ; une requête rejouée renvoie la même réponse.
+- Erreurs : `{"error": {"code": "transmission_blocked", "message": "…", "details": {…}}}`. Les codes sont stables ; le message est en français et peut changer.
+- **Échec fermé** : si la confidentialité ne peut pas être assurée (moteur NER indisponible, contrôle avant transmission bloquant), la réponse est une erreur. Aucune option ne permet de recevoir le texte d'origine à la place.
+- Les réponses de transmission ne contiennent jamais de valeur d'origine ni de correspondance. Seules les routes `restore` et `registry:read` renvoient des valeurs d'origine, à des comptes qui en ont le droit.
+- Identifiants : UUID hexadécimaux de 32 caractères. Pseudonymes : `[[CAT_XXXXXX]]`.
+
+## Projets et politique
+
+| Méthode | Chemin | Portée | État |
+|---|---|---|---|
+| POST | `/projects` | admin | existe (`/api/projects`) |
+| GET | `/projects/{p}` | registry:read | existe |
+| GET | `/projects/{p}/policy` | registry:read | à faire |
+| PUT | `/projects/{p}/policy` | policy:write | à faire |
+
+```json
+PUT /projects/{p}/policy
+{
+  "rules": {"PER": {"detect": true, "transformation": "token"}, "MNT": {"detect": true, "transformation": "range"}},
+  "ner": {"model": "gliner_multi-v2.1", "threshold": 0.5,
+          "labels": {"person": "PER", "organization": "ORG", "project": "PRJ", "site industriel": "LOC"}}
+}
+→ 200 {"version": 4, ...}
+```
+
+Chaque modification incrémente `version`. Transmissions et exports enregistrent la version utilisée.
+
+## Transmissions de texte
+
+```json
+POST /projects/{p}/transmissions                          portée : transmit
+{
+  "text": "Jean Dupont valide le budget du Projet Horizon.",
+  "format": "text",                     // text | markdown
+  "language": "fr",
+  "context": {"client": "mission-os", "conversation_id": "c-981"}   // codes, jamais de contenu
+}
+→ 201
+{
+  "transmission_id": "8f2c…",
+  "text": "[[PER_7F2A91]] valide le budget du Projet [[PRJ_23D178]].",
+  "mapping_version": 12,
+  "policy_version": 4,
+  "detection": {"engines": ["rules", "dictionary", "gliner_multi-v2.1"]},
+  "checks": [{"code": "residual_possible_name", "severity": "warning", "count": 1}],
+  "entities": [{"pseudonym": "[[PER_7F2A91]]", "category": "PER", "external_ref": {"source": "mission-os", "id": "per-104"}}]
+}
+```
+
+Erreurs :
+
+| HTTP | Code | Sens |
+|---|---|---|
+| 503 | `privacy_engine_unavailable` | Moteur requis par la politique indisponible. Rien n'est transmis. |
+| 422 | `transmission_blocked` | Contrôle bloquant (valeur protégée restante, identifiant validé). `details.checks` donne les codes. |
+| 413 | `text_too_large` | Au-delà du seuil synchrone : utiliser `"async": true`, qui renvoie `202 {"job_id"}`. |
+
+Le texte d'origine n'est pas conservé. Les entités et correspondances le sont (c'est ce qui permet la restauration et la cohérence entre conversations).
+
+## Restauration
+
+| Méthode | Chemin | Portée | État |
+|---|---|---|---|
+| POST | `/projects/{p}/restore` avec `export_id` | restore | existe |
+| POST | `/projects/{p}/transmissions/{t}/restore` | restore | à faire |
+| POST | `/projects/{p}/restore` avec `mapping_version` | restore | à faire |
+
+```json
+POST /projects/{p}/transmissions/{t}/restore
+{"text": "Selon [[PER_7F2A91]], le budget… [PER_7F2A91] …", "accept_altered": false}
+→ 200
+{"text": "Selon Jean Dupont, le budget… [PER_7F2A91] …", "replaced": 1,
+ "issues": [{"code": "altered_token", "start": 30, "end": 42, "token": "[PER_7F2A91]", "suggestion": "[[PER_7F2A91]]"}]}
+```
+
+Codes d'anomalie (existent) : `unknown_token`, `altered_token`, `other_project_token`, `token_after_export`, `non_restorable_amount`, `deleted_value`, `date_unshifted`. Aucune correspondance n'est inventée.
+
+## Référentiel et identifiants externes
+
+L'application cliente est la source de vérité de ses entités ; elle les pousse, Cloak ne la lit jamais.
+
+```json
+PUT /projects/{p}/entities/external/{source}/{external_id}     portée : registry:write
+{"category": "PER", "value": "Jean Dupont", "aliases": ["J. Dupont", "Monsieur Dupont"]}
+→ 200 {"entity_id": "…", "pseudonym": "[[PER_7F2A91]]", "created": false}
+```
+
+- Idempotent : la même paire (`source`, `external_id`) désigne toujours la même entité et le même pseudonyme.
+- Les alias poussés sont des alias **validés** (l'application cliente en répond). Les rapprochements que Cloak propose lui-même restent des suggestions.
+- `external_id` est chiffré au repos, comme les valeurs.
+- Suppression côté client : `DELETE` détache l'identifiant externe ; le pseudonyme reste restaurable pour les transmissions passées.
+
+| Méthode | Chemin | Portée | État |
+|---|---|---|---|
+| GET | `/projects/{p}/entities` | registry:read | existe (sans `external_ref`) |
+| POST | `.../entities/{e}/merge`, `/keep`, `.../occurrences/{o}/split` | registry:write | existe |
+| GET | `/projects/{p}/entities?external_source=…` | registry:read | à faire |
+
+## Dictionnaire (existe)
+
+```json
+POST /projects/{p}/dictionary                                 portée : registry:write
+{"source": "mission-os", "terms": [{"category": "ORG", "value": "Logidis", "external_id": "org-42"}]}
+→ 201 {"added": 1, "skipped": 0}
+```
+
+## Documents et jobs (existent)
+
+`POST /projects/{p}/documents`, `POST /projects/{p}/process` → `{"job_id"}`, `GET /jobs/{id}`, `GET /jobs/{id}/events` (SSE), `POST /jobs/{id}/cancel|resume`, `POST /projects/{p}/exports`, `GET .../exports/{e}/download`.
+
+## Santé
+
+`GET /health` (existe) : `{"status", "version", "mode", "ner": {"model", "available", "reason"}}`. Un client doit refuser d'envoyer quoi que ce soit à un LLM tant que `ner.available` est faux pour une politique qui l'exige ; la transmission le refusera de toute façon (503).

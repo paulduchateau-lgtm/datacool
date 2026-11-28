@@ -2,7 +2,13 @@
 
 from cloak.audit.models import AuditEvent  # noqa: F401
 from cloak.documents.models import Document  # noqa: F401
-from cloak.entity_resolution.models import Entity, EntityAlias, EntityOccurrence  # noqa: F401
+from cloak.entity_resolution.models import (  # noqa: F401
+    DictionaryTerm,
+    Entity,
+    EntityAlias,
+    EntityOccurrence,
+    EntitySuggestion,
+)
 from cloak.exports.models import Export  # noqa: F401
 from cloak.jobs.models import Job  # noqa: F401
 from cloak.policies.models import Policy  # noqa: F401

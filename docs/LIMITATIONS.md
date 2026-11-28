@@ -1,22 +1,43 @@
-# Limitations connues (fin de phase 2)
+# Limitations connues (28 nov. 2026, fin de phase 3)
 
-## Fonctionnelles
+## Détection
 
-- Aucune extraction, aucun OCR, aucune détection, aucune transformation, aucun export, aucune restauration : phase 3. Les documents sont seulement importés, identifiés et chiffrés.
-- Pas d'interface graphique : seule l'API existe. Le frontend du parcours par lot arrive en phase 3.
-- Le gabarit de réponse d'IA de la démo ne contient pas encore de jetons réels : ils dépendent du référentiel (phase 3).
-- HEIC non pris en charge (hors liste de la spécification), refusé comme format inconnu.
+- Avec GLiNER, 83 à 97 % des mentions des jeux réservés sont protégées (`docs/BENCHMARK.md`), sur 98 mentions seulement. Une mention manquée part en clair, et le contrôle avant export ne la voit pas. Une relecture reste recommandée pour les documents les plus sensibles.
+- Règles déterministes centrées sur le français : dates anglaises, montants en dollars et adresses anglaises ne sont pas reconnus.
+- GLiNER ne cherche pas les lieux (LOC) : seules les adresses et codes postaux sont détectés.
+- Faux positifs : fonctions et titres parfois pris pour des personnes ou organisations (sur-protection).
+- GLiNER demande environ 3,3 Go de mémoire et 10 s de chargement par processus.
+- Pas de LLM local (niveau 3) : les informations indirectement identifiantes (« seul site en France », effectif) ne sont pas repérées.
+- Pas de tolérance aux fautes d'OCR : une variante mal lue d'un nom connu n'est pas propagée.
+- Une valeur d'un seul mot n'est propagée que si elle commence par une majuscule.
+
+## Formats
+
+- Excel, CSV et JSON : importés, mis en exception « format traité dans une prochaine version » (phase 4).
+- Export en Markdown et texte uniquement. Restauration en texte, Markdown et DOCX ; un paragraphe DOCX restauré perd sa mise en forme interne (gras partiel, etc.).
+- Images insérées dans un PDF ou un DOCX textuel : exclues de l'export et signalées, pas analysées par OCR.
+- HEIC non pris en charge.
+
+## Interface
+
+- Pas d'« Annuler » après une décision, pas de relecture document par document ni de comparaison avant/après, pas d'édition de la politique ni du dictionnaire, pas de journal d'activité à l'écran (le dictionnaire est alimentable par API).
+- Mode serveur : le jeton est demandé par une fenêtre du navigateur et gardé pour l'onglet.
 
 ## Sécurité
 
 - Pas de rotation des clés ni de sauvegarde de la clé maîtresse : la perdre rend les données irrécupérables.
 - Mode serveur : un jeton unique, sans comptes ni rôles.
 - Le texte des exceptions peut apparaître dans les journaux applicatifs locaux (stderr), pas en base.
-- Métadonnées en clair dans la base : voir `SECURITY.md`.
 - Le chaînage du journal détecte une modification isolée, pas une réécriture complète par quelqu'un qui a l'accès en écriture.
+- Pas de migration de schéma : une base créée en phase 2 doit être recréée (aucune donnée réelle n'existe).
 
 ## Vérification
 
-- Le trousseau macOS et les scripts Mac ne sont pas couverts par les tests automatisés.
-- L'image Docker a été construite et testée sur arm64 seulement ; amd64 non essayé.
-- Aucun benchmark n'a été réalisé.
+- Trousseau macOS et scripts Mac non vérifiés sur un Mac vierge.
+- Image Docker (5,3 Go, modèle compris) construite et testée sur arm64 seulement.
+- Parcours vérifié à la main dans le navigateur, pas encore par des tests Playwright.
+- Pas de mesure de performance sur de gros volumes.
+
+## Interopérabilité
+
+Pas de transmission de texte sans import, pas d'identifiant externe sur les entités, pas d'API de politique, pas de comptes de service, pas de versionnement d'API ni de migrations : voir `docs/INTEROP_AUDIT.md` (phase 3.1 proposée).

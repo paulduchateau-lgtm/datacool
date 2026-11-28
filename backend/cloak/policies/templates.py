@@ -42,11 +42,16 @@ TEMPLATES: dict[str, dict] = {
 }
 
 
+DEFAULT_NER = {"model": "gliner_multi-v2.1", "threshold": 0.5,
+               "labels": {"person": "PER", "organization": "ORG", "project": "PRJ"}}
+
+
 def seed_templates(session: Session) -> None:
     existing = set(session.scalars(select(Policy.slug).where(Policy.project_id.is_(None))))
     for slug, t in TEMPLATES.items():
         if slug not in existing:
             session.add(
-                Policy(slug=slug, name=t["name"], human_review_required=t["review"], rules=t["rules"])
+                Policy(slug=slug, name=t["name"], human_review_required=t["review"], rules=t["rules"],
+                       ner=dict(DEFAULT_NER))
             )
     session.commit()

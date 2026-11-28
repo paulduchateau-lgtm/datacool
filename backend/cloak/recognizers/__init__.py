@@ -1,1 +1,1 @@
-"""Moteurs de détection (règles, Presidio, GLiNER, dictionnaire, LLM local). Phase 3 : non implémenté."""
+"""Hybrid detection engine (rules, heuristics, dictionary, consolidation)."""

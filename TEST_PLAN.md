@@ -1,10 +1,10 @@
 # Plan de tests
 
-Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwright, dès que le frontend existe (phase 3).
+Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwright, à écrire (parcours vérifié à la main le 28 nov.).
 
-Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`).
+Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `CLOAK_TEST_MODELS_DIR`).
 
-## Couverts (phase 2) — 34 tests
+## Couverts — 59 tests (28 nov. 2026)
 
 | Fichier | Couvre |
 |---|---|
@@ -12,12 +12,16 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 | `test_projects_documents.py` | Création et liste de projets, absence de clair sur le disque, import chiffré, identification par contenu, archives piégées, doublons, isolement des projets, suppression, limite de taille |
 | `test_audit_security.py` | Liste blanche du journal, chaîne et altération, droits des fichiers, DNS rebinding, en-têtes, mode Mac, jeton en mode serveur, télémétrie, réseau bloqué |
 | `test_jobs.py` | Tâche `vault.verify` avec flux SSE, fichier altéré détecté, annulation, reprise après interruption, récupération au démarrage, erreurs sans texte |
+| `test_pipeline.py` | Dictionnaire alimenté par API, rattachement réutilisé à l'import suivant, même pseudonyme dans plusieurs fichiers, secrets supprimés, tranches de montants, correspondances absentes de l'export, forme partielle distincte avec suggestion, rattachement conservé et ancien export restaurable, jetons inconnus/altérés/d'un autre projet signalés, projets isolés, homonymes séparés |
+| `test_nova_corpus.py` | PDF mixte (page native et page scannée), corpus Nova complet avec OCR : PDF scanné traité, formats de phase 4 retenus, métadonnées et images signalées, homonyme « M. Dupont » non fusionné, aucun nom connu dans l'export ; sans OCR, page scannée bloquante et fichiers prêts exportés quand même |
+| `test_export_security.py` | Contrôle avant export bloquant, fichier retenu sans bloquer les autres, CSRF, dossier d'export borné, décalage de dates et restauration, restauration DOCX, journal et fichiers sans valeur en clair |
+| `test_ner.py` | Mode dégradé bloquant sans modèle, fenêtres avec chevauchement et positions, fusion des doublons, GLiNER réel hors ligne (si installé) |
 | `test_demo.py` | Corpus Nova Industrie importable sans rejet, pièges présents (feuille masquée, commentaire, identifiants partagés, formule, scan sans texte) |
 
 ## À couvrir (spécification, section 12)
 
-Phase 3 : même pseudonyme dans plusieurs fichiers, homonymes distingués, corrections conservées, PDF scanné traité, documents mixtes, restauration, codes inconnus signalés, ancien export restaurable, fichiers non traités identifiés, export bloqué sur erreur critique.
+Phase 3 (reporté) : parcours Playwright. Phase 3.1 : tests de contrat de l'API v1.
 
 Phase 4 : relations entre tables, injection de formules neutralisée.
 
-Phase 5 : non-divulgation des valeurs connues, métadonnées retirées, correspondances absentes des archives, fichiers temporaires nettoyés, accès non autorisés, documents malveillants, contenus distants embarqués, benchmarks NLP (précision, rappel, F1 par catégorie) et de performance. Aucun résultat de benchmark ne sera publié avant d'avoir été mesuré.
+Phase 5 : non-divulgation des valeurs connues, métadonnées retirées, correspondances absentes des archives, fichiers temporaires nettoyés, accès non autorisés, documents malveillants, contenus distants embarqués, benchmark de performance. Mesures de détection : `docs/BENCHMARK.md` (`cloak demo benchmark`).

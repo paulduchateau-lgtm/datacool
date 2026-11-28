@@ -1,1 +1,1 @@
-"""Restauration des réponses d'IA depuis une version du référentiel. Phase 3 : non implémenté."""
+"""Restoration of AI answers: pseudonyms back to original values, locally."""

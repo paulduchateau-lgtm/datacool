@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     api_token_sha256: str | None = None
 
     max_upload_bytes: int = 200 * 1024 * 1024
+    # Extra origins allowed to send write requests (server mode: the public
+    # https URL served by Caddy; development: the Vite dev server).
+    allowed_origins: list[str] = Field(default_factory=list)
+    # Mac mode: exports may be written directly into this folder (or below).
+    # GLiNER models, downloaded at install time by ``cloak models download``.
+    models_dir: Path | None = None  # default: <data_dir>/models
+    # Built frontend (frontend/dist), served on the same origin as the API.
+    frontend_dir: Path = Field(default_factory=lambda: Path(__file__).resolve().parents[2] / "frontend" / "dist")
+    export_root: Path = Field(default_factory=lambda: Path.home() / "Cloak" / "Exports")
     job_workers: int = 2
 
     @model_validator(mode="after")
@@ -56,6 +65,10 @@ class Settings(BaseSettings):
         if self.key_source is KeySource.ENV and not self.allow_env_key:
             raise ValueError("key_source=env est réservé aux tests.")
         return self
+
+    @property
+    def model_root(self) -> Path:
+        return self.models_dir or self.data_dir / "models"
 
     @property
     def db_path(self) -> Path:

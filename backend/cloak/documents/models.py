@@ -8,9 +8,10 @@ from cloak.db import Base, new_id, utcnow
 
 
 class DocumentStatus(StrEnum):
-    IMPORTED = "imported"  # stored encrypted, not yet extracted (Phase 3)
+    IMPORTED = "imported"  # stored encrypted, not yet processed
     REJECTED = "rejected"
-    PROCESSING = "processing"
+    PROCESSING = "processing"  # extracted, detection pending
+    DETECTED = "detected"  # detection done, resolution and checks pending
     READY = "ready"
     EXCEPTION = "exception"
 
@@ -30,4 +31,9 @@ class Document(Base):
     rejection_reason: Mapped[str | None] = mapped_column(String(64))
     blob_ref: Mapped[str] = mapped_column(String(64))
     extraction_version: Mapped[int | None]
+    extraction_ref: Mapped[str | None] = mapped_column(String(64))
+    # Engines that ran at detection, e.g. "rules,heuristics,dictionary,gliner_multi-v2.1".
+    detection_engines: Mapped[str | None] = mapped_column(String(160))
+    # Set when a person excludes the whole document from exports.
+    excluded: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -4,7 +4,7 @@
 |---|---|---|
 | 1. Product design | Directions, design system, maquettes, revue UX (Paper) | validée le 28 nov. 2026 |
 | 2. Fondations techniques | Architecture, modèle de données, projets, stockage chiffré, tâches, installation Mac et Docker, projet de démonstration | livrée le 28 nov. 2026 (voir limites) |
-| 3. MVP documentaire | Extraction PDF/DOCX/TXT/Markdown, OCR, détection hybride, résolution d'entités, référentiel, jetons, export Markdown/TXT, restauration, frontend du parcours par lot | à faire |
+| 3. MVP documentaire | Extraction PDF/DOCX/TXT/Markdown, OCR, détection hybride, résolution d'entités, référentiel, jetons, export Markdown/TXT, restauration, frontend du parcours par lot | terminée le 28 nov. 2026, sous réserves (voir ci-dessous) |
 | 4. Données structurées | Excel, CSV, JSON, règles par colonne, correspondances inter-fichiers, valeurs fictives, transformations numériques et temporelles | à faire |
 | 5. Sécurisation avancée | Contrôles d'export, accès multi-utilisateurs, sauvegardes, rotation des clés, tests de non-divulgation, benchmarks, documentation de sécurité | à faire |
 | 6. Évolutions | Serveur MCP, extension navigateur, intégration Finder, proxy API LLM, RAG, connecteurs | maquettées, non développées |
@@ -14,8 +14,33 @@
 - Vérifier `scripts/install-mac.sh` et `scripts/start-mac.sh` sur un Mac propre, avec création réelle de la clé dans le trousseau (non testé automatiquement).
 - Guide d'installation Scaleway : rédigé, mais aucune ressource Scaleway créée (autorisation requise).
 
-## Phase 3 : premières décisions à prendre
+## Phase 3 : bilan au 28 nov. 2026
 
-- Moteur OCR par défaut (RapidOCR ou Tesseract), selon un essai sur le scan de démonstration.
-- Docling ou extraction directe (pypdf, python-docx) : licences et poids à comparer. PyMuPDF (AGPL) exclu sauf décision contraire.
-- Construction d'un corpus annoté à partir du projet Nova Industrie avant tout réglage de seuil.
+Fait et testé (59 tests) : extraction PDF natif, scanné et mixte, DOCX, TXT, Markdown, images ; OCR local (Apple Vision, Tesseract) ; détection hybride (règles et validateurs, GLiNER `gliner_multi-v2.1`, heuristiques, dictionnaire alimentable par API, propagation) ; mode dégradé bloquant si GLiNER manque ; référentiel avec suggestions et décisions humaines conservées ; jetons, tranches, suppression des secrets, décalage de dates ; export Markdown/TXT avec contrôle avant export ; restauration texte, Markdown et DOCX versionnée ; interface du parcours par lot. Décisions : ADR 0006, 0007, 0008. Mesures : `docs/BENCHMARK.md`.
+
+Réserves (reportées, pas oubliées) :
+
+- « Annuler » après une décision, relecture document par document, comparaison avant/après, édition de la politique et journal à l'écran.
+- Tests Playwright du parcours (vérifié à la main dans le navigateur).
+- Scripts Mac sur un Mac vierge avec la clé dans le trousseau.
+- Corpus réservé plus large ; règles anglaises (dates, montants, adresses).
+
+## Phase 3.1 : préparation de l'interopérabilité (proposée, à valider)
+
+Objectif : que Cloak puisse être consommé comme service privé par des applications tierces (Mission OS en premier), sans les intégrer. Audit et justification : `docs/INTEROP_AUDIT.md`. Contrats : `docs/API_CONTRACTS.md`.
+
+1. Migrations Alembic.
+2. API `/api/v1` : erreurs à codes stables, `Idempotency-Key`, OpenAPI comme contrat, tests de contrat.
+3. Comptes de service avec portées et identité du client dans le journal.
+4. Transmissions de texte (sans import de fichier, texte d'origine non conservé, échec fermé).
+5. Restauration par transmission ou par version.
+6. Identifiants externes sur les entités (upsert idempotent poussé par le client).
+7. API de politique versionnée.
+8. Journal par API, annulation des décisions.
+9. Déploiement Scaleway documenté (aucune ressource créée sans autorisation).
+
+L'intégration Mission OS elle-même ne commence qu'après validation, dans le dépôt de Mission OS.
+
+## Phase 5 : ajouts issus de la phase 3
+
+- Export ONNX et quantification INT8 de GLiNER, validés par le benchmark avant adoption.

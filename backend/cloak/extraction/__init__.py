@@ -1,1 +1,5 @@
-"""Extraction native et représentation normalisée des documents. Phase 3 : non implémenté."""
+"""Document connectors: original bytes → NormalisedDocument."""
+
+from cloak.extraction.registry import FormatNotSupportedYet, extract
+
+__all__ = ["FormatNotSupportedYet", "extract"]

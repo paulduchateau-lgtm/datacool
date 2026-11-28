@@ -53,6 +53,7 @@ def create_project(
         name=policy.name,
         human_review_required=policy.human_review_required,
         rules=dict(policy.rules),
+        ner=dict(policy.ner or {}),
     )
     session.add(own)
     session.flush()

@@ -18,7 +18,18 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 uv python install 3.12
-uv sync --frozen --group demo
+uv sync --frozen --group demo --extra ner
+
+# Modèle de reconnaissance des noms (environ 1,2 Go), téléchargé une fois ici,
+# jamais pendant un traitement.
+uv run --frozen cloak models download gliner_multi-v2.1
+
+# Interface web : construite une fois, servie ensuite par l'API sur le même port.
+if command -v npm >/dev/null 2>&1; then
+  (cd ../frontend && npm ci --ignore-scripts && npm run build)
+else
+  echo "Avertissement : npm absent (brew install node), l'interface web ne sera pas construite." >&2
+fi
 
 echo
 echo "Installation terminée."
@@ -26,4 +37,5 @@ echo "La clé maîtresse sera créée dans le trousseau macOS au premier démarr
 echo "(service « fr.cloak.app »). Ne la supprimez pas : sans elle, les projets sont illisibles."
 echo
 echo "Démarrer : scripts/start-mac.sh"
-echo "Modèles de détection (Presidio, GLiNER) : phase 3, pas encore disponibles."
+echo "Interface : http://127.0.0.1:8765"
+echo "Détection des noms : GLiNER (gliner_multi-v2.1), mesures dans docs/BENCHMARK.md."

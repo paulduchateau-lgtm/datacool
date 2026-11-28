@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inconsolata/400.css";
+@import "@fontsource/source-serif-4/400.css";
+
+/* Tokens from the validated Paper mockups (file "Cloak", page 03 Design system). */
+@theme {
+  --color-surface: #ffffff;
+  --color-surface-2: #f6f7f5;
+  --color-surface-3: #e4ebe6;
+  --color-canvas: #eef2ef;
+  --color-rule: #e3e8e4;
+  --color-rule-strong: #d5ded8;
+  --color-ink: #13261f;
+  --color-ink-2: #3e4b46;
+  --color-ink-3: #5e6b66;
+  --color-accent: #1f6b4f;
+  --color-accent-soft: #e4ebe6;
+  --color-review: #9a6410;
+  --color-review-soft: #fbf3e4;
+  --color-ok: #2f7a55;
+  --color-ok-soft: #e7f2ec;
+  --color-block: #b23a2b;
+  --color-block-soft: #fbebe8;
+  --color-ent-person: #5b78c7;
+  --color-ent-org: #8a6cc0;
+  --color-ent-project: #3e8d69;
+  --color-ent-contact: #b9852f;
+  --color-ent-finance: #b8605a;
+  --color-ent-id: #8c8a84;
+  /* Questa when installed locally, otherwise the bundled Source Serif 4. Never remote. */
+  --font-doc: "Questa", "Source Serif 4", Georgia, serif;
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-mono: "Inconsolata", ui-monospace, monospace;
+  --radius-md: 10px;
+}
+
+body {
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}

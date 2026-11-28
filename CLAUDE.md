@@ -17,7 +17,7 @@ Passerelle locale de pseudonymisation réversible de documents. Spécification :
 ## Commandes
 
 ```bash
-cd backend && uv sync --all-groups      # installation
+cd backend && uv sync --all-groups --extra ner      # installation (GLiNER compris)
 uv run pytest                           # tests (réseau sortant bloqué)
 uv run cloak demo generate ../demo/out  # corpus fictif
 ```
@@ -25,6 +25,25 @@ uv run cloak demo generate ../demo/out  # corpus fictif
 ## Structure
 
 `backend/cloak/<module>/` : un module par responsabilité (voir `ARCHITECTURE.md`). Fichiers courts, commentaires en anglais pour la technique, en français pour le domaine. Textes destinés à l'utilisateur en français.
+
+## Positionnement
+
+Cloak est un produit autonome. Il pourra être consommé comme **service privé** par d'autres applications (Mission OS en premier) : dépôts, cycles et déploiements séparés, jamais de code Cloak embarqué ailleurs. L'application cliente est la source de vérité des entités métier ; Cloak, celle des pseudonymes, correspondances, politiques et du journal. Toute fonction métier doit être accessible par l'API, le frontend n'étant qu'un client. Ne pas commencer d'intégration ni de refonte majeure sans validation : voir `docs/INTEROP_AUDIT.md`, `docs/API_CONTRACTS.md`.
+
+## Détection
+
+- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`cloak models download`), chargé une fois, hub forcé hors ligne. Safetensors uniquement.
+- Jamais de bascule silencieuse : si la politique exige GLiNER et qu'il manque, documents en exception et export refusé.
+- Les motifs structurels et validés gardent la priorité sur le modèle (`consolidate.py`).
+- Tests : un moteur NER factice est injecté par défaut (`conftest.py`) ; `@pytest.mark.real_ner` pour le vrai chemin. `CLOAK_TEST_MODELS_DIR` pointe vers les modèles installés.
+
+## Interface
+
+`frontend/` (React, Vite, Tailwind) : `npm run build`, servi par l'API. Développement : `npm run dev` avec `CLOAK_ALLOWED_ORIGINS='["http://127.0.0.1:5173"]'` côté API. Jetons de couleur repris du fichier Paper.
+
+## Benchmark
+
+`uv run cloak demo benchmark ../demo/nova --model gliner_multi-v2.1`. Les jeux réservés B, C et D (`cloak/demo/holdout*.py`) ont déjà servi à une mesure : ne jamais régler les détecteurs dessus, écrire un nouveau jeu.
 
 ## Avant de modifier
 

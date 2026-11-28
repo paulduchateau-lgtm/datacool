@@ -44,6 +44,10 @@ class MappingVersion(Base):
 
 
 class Mapping(Base):
+    """pseudonym → original value, append-only. A pseudonym is never reused
+    for another entity; restoring with version N reads the newest row whose
+    version is <= N."""
+
     __tablename__ = "mappings"
     __table_args__ = (UniqueConstraint("project_id", "pseudonym", "mapping_version"),)
 
@@ -52,6 +56,9 @@ class Mapping(Base):
     entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id", ondelete="CASCADE"), index=True)
     pseudonym: Mapped[str] = mapped_column(String(64))
     strategy: Mapped[str] = mapped_column(String(16))  # token, fake, range, shift, delete, keep
+    # The original value as of this version. Kept on the mapping row (not only
+    # on the entity) so that later corrections never change an old export.
+    encrypted_original_value: Mapped[bytes] = mapped_column(LargeBinary)
     encrypted_transformation_parameters: Mapped[bytes | None] = mapped_column(LargeBinary)
     mapping_version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

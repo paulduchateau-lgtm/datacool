@@ -1,11 +1,15 @@
 # Architecture
 
-Phase 2 (fondations), 28 nov. 2026. Décisions détaillées dans `docs/adr/`.
+Fin de phase 3, 28 nov. 2026. Évolutions prévues : `docs/INTEROP_AUDIT.md`. Décisions détaillées dans `docs/adr/`.
+
+## Principe
+
+Cloak est un service autonome. Le moteur (API FastAPI) ne dépend pas de son interface : le frontend React n'est qu'un client de l'API, servi par elle s'il est construit. Une application tierce (Mission OS, plus tard) consomme Cloak comme un service privé sur le réseau, sans en embarquer le code. Cloak reste la source de vérité des pseudonymes, des correspondances, des politiques et du journal.
 
 ## Vue d'ensemble
 
 ```
-Navigateur (frontend, phase 3)
+Navigateur (frontend React servi par l'API)
       │ HTTP localhost (Mac) / HTTPS via Caddy (serveur)
       ▼
 FastAPI ── api/ ── projects · documents · jobs · audit
@@ -22,30 +26,31 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 
 | Module | Rôle | État |
 |---|---|---|
-| `projects` | Projets, copie de politique par projet, suppression avec effacement cryptographique | fait |
-| `documents` | Import, stockage chiffré, doublons (HMAC), suppression | fait |
-| `ingestion` | Identification par signature, refus des archives piégées ; interface `Connector` | identification faite, connecteurs phase 3 |
-| `vault` | Clé maîtresse (trousseau, fichier), clés de projet, chiffrement des valeurs ; tables `mappings`, `mapping_versions` | clés faites, correspondances phase 3 |
-| `storage` | Fichiers chiffrés, noms aléatoires, 0600 | fait |
-| `jobs` | Tâches persistantes, annulation, reprise, SSE ; tâche `vault.verify` | fait |
-| `audit` | Journal chaîné SHA-256, liste blanche de métadonnées | fait |
-| `policies` | Modèles de politique (taxonomie PER…DATE) | modèles faits, édition phase 3 |
-| `entity_resolution` | Tables entités, occurrences, alias | schéma fait, logique phase 3 |
-| `recognizers` | Interface `Recognizer` | phase 3 |
-| `ocr`, `extraction` | — | phase 3 |
-| `transformations` | — | phase 3/4 |
-| `validation` | Table des résultats de contrôle | schéma fait, contrôles phase 3/5 |
-| `exports`, `restoration` | Table des exports | phase 3 |
+| `projects` | Projets, copie de politique par projet, effacement cryptographique | fait |
+| `documents` | Import, stockage chiffré, doublons (HMAC), extraction chiffrée | fait |
+| `ingestion` | Identification par contenu ; représentation normalisée (fragments, éléments non traités) | fait |
+| `extraction` | Connecteurs PDF (texte et scan), DOCX, TXT, Markdown, images | fait ; XLSX, CSV, JSON en phase 4 |
+| `ocr` | Apple Vision (Mac), Tesseract (Docker) | fait |
+| `recognizers` | Interface `EntityRecognizer` ; règles et validateurs, GLiNER (fenêtres avec chevauchement), heuristiques, dictionnaire, consolidation | fait ; LLM local à faire |
+| `ner` | Catalogue des modèles (révisions épinglées), téléchargement à l'installation, chargement unique hors ligne, mode dégradé | fait |
+| `processing` | Tâche `project.process` : extraction, détection, propagation, résolution, contrôles ; bilan | fait |
+| `entity_resolution` | Entités, occurrences, alias, suggestions ; rattacher, séparer, laisser en clair ; dictionnaire alimenté par API (`DictionarySource`) | fait ; identifiants externes sur les entités en 3.1 |
+| `vault` | Clés, chiffrement, pseudonymes et correspondances versionnées | fait |
+| `transformations` | Jeton, tranche, suppression, conservation, décalage de dates | fait ; valeurs fictives en phase 4 |
+| `validation` | Problèmes par document, bloquants ou signalés, résolutions | fait |
+| `exports` | Rendu, Markdown/TXT, contrôle avant export, archive | fait |
+| `restoration` | Texte, Markdown, DOCX, par version du référentiel | fait ; CSV, JSON en phase 4 |
+| `jobs`, `audit`, `storage` | Tâches persistantes, journal chaîné, fichiers chiffrés | fait |
 
 ## Modèle de données
 
-Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `mapping_versions`, `mappings`, `exports`, `validation_results`, `jobs`, `audit_events`.
+Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `mapping_versions`, `mappings`, `exports`, `validation_results`, `jobs`, `audit_events`.
 
 Colonnes chiffrées (suffixe `_enc` ou préfixe `encrypted_`) : nom et description de projet, nom de fichier, valeur canonique d'entité, alias, nom de feuille, chemin JSON, paramètres de transformation.
 
 Colonnes d'empreinte (HMAC, clé de recherche du projet) : `content_digest`, `canonical_lookup_digest`, `alias_lookup_digest`.
 
-## API (phase 2)
+## API
 
 Documentation interactive : `GET /api/docs` (OpenAPI : `/api/openapi.json`).
 
@@ -61,6 +66,26 @@ Documentation interactive : `GET /api/docs` (OpenAPI : `/api/openapi.json`).
 | GET | `/api/jobs/{id}`, `/api/jobs/{id}/events` | État, flux SSE |
 | POST | `/api/jobs/{id}/cancel`, `/resume` | Annuler, reprendre |
 | GET | `/api/audit/verify` | Vérifier la chaîne du journal |
+| POST | `/api/projects/{id}/process` | Traiter le lot (tâche) |
+| GET | `/api/projects/{id}/summary`, `/issues` | Bilan, problèmes |
+| POST | `/api/projects/{id}/issues/{issue}/resolve` | Résoudre un problème |
+| GET | `/api/projects/{id}/entities` | Référentiel |
+| POST | `.../entities/{e}/merge`, `/keep`, `.../suggestions/{s}/reject`, `.../occurrences/{o}/decision`, `/split` | Décisions |
+| GET, POST | `/api/projects/{id}/dictionary` | Dictionnaire métier (lot, source, identifiant externe) |
+| POST, GET | `/api/projects/{id}/exports`, `.../exports/{e}/download` | Exporter, télécharger |
+| POST | `/api/projects/{id}/restore`, `/restore/file` | Restaurer |
+
+Toute requête d'écriture porte l'en-tête `X-Cloak-Request: 1` (protection CSRF). `GET /api/health` indique l'état du moteur NER.
+
+Contrats prévus pour les applications clientes (`/api/v1`, transmissions de texte, identifiants externes, comptes de service) : `docs/API_CONTRACTS.md`.
+
+## Détection (ordre de priorité)
+
+1. Motifs structurels et identifiants validés (e-mail, téléphone, IP, URL, clés, IBAN, SIREN…), toujours prioritaires.
+2. Dictionnaire du projet.
+3. GLiNER, valeurs déjà connues du projet, heuristiques : par confiance puis longueur.
+
+Le modèle et ses étiquettes sont propres à chaque projet (`policy.ner`). Si la politique exige le modèle et qu'il manque : mode dégradé, aucun export des documents concernés.
 
 ## Déploiement
 

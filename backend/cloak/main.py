@@ -1,23 +1,32 @@
 import logging
+import threading
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from cloak import __version__
+from cloak.api import exports as exports_api
 from cloak.api import jobs as jobs_api
 from cloak.api import projects as projects_api
+from cloak.api import review as review_api
 from cloak.config import Mode, Settings, get_settings
 from cloak.context import AppContext, set_context
 from cloak.db import init_engine, session_factory
 from cloak.jobs import integrity  # noqa: F401  registers the vault.verify job
+from cloak.processing import pipeline  # noqa: F401  registers the project.process job
 from cloak.jobs.runner import JobRunner
-from cloak.policies.templates import seed_templates
+from cloak.ner.engine import status as ner_status
+from cloak.policies.templates import DEFAULT_NER, seed_templates
 from cloak.storage.blobs import BlobStore
 from cloak.vault.master_key import load_master_key
 from cloak.vault.service import Vault
 
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+CSRF_HEADER = "x-cloak-request"
 NO_TELEMETRY = {"tracing": False, "metrics": False, "logs": False, "operation_spans": False, "auto_configure": False}
 
 SECURITY_HEADERS = {
@@ -53,6 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if interrupted:
             logging.getLogger("cloak").warning("%d tâche(s) interrompue(s) à reprendre", interrupted)
         app.state.runner = runner
+        # Load the NER model once, in the background, so the first job does not wait.
+        threading.Thread(target=ner_status, args=(settings.model_root, DEFAULT_NER["model"]),
+                         kwargs={"load": True}, daemon=True, name="cloak-ner-load").start()
         yield
         runner.shutdown()
 
@@ -66,16 +78,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allowed = [f"127.0.0.1:{settings.port}", f"localhost:{settings.port}", "127.0.0.1", "localhost"]
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed)
 
+    origins = {f"http://127.0.0.1:{settings.port}", f"http://localhost:{settings.port}", *settings.allowed_origins}
+
     @app.middleware("http")
     async def headers(request: Request, call_next):
+        if request.method not in SAFE_METHODS and request.url.path.startswith("/api/"):
+            # Cross-site request forgery: a page on another site can send a
+            # "simple" POST to the local API. Requiring a custom header forces a
+            # CORS preflight, which Cloak never answers, and foreign origins are refused.
+            origin = request.headers.get("origin")
+            if (origin and origin not in origins) or request.headers.get(CSRF_HEADER) != "1":
+                return JSONResponse({"detail": "Requête refusée (origine)."}, status_code=403,
+                                    headers=SECURITY_HEADERS)
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
         return response
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "version": __version__, "mode": settings.mode}
+        ner = ner_status(settings.model_root, DEFAULT_NER["model"])
+        return {"status": "ok", "version": __version__, "mode": settings.mode,
+                "ner": {"model": ner.model, "available": ner.available, "reason": ner.reason}}
 
     app.include_router(projects_api.router)
     app.include_router(jobs_api.router)
+    app.include_router(review_api.router)
+    app.include_router(exports_api.router)
+    if (settings.frontend_dir / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app

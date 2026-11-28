@@ -6,12 +6,12 @@ La pseudonymisation réversible n'est pas une anonymisation, et Cloak ne garanti
 
 ## État
 
-Phase 2 (fondations techniques) livrée le 28 nov. 2026 : API, stockage chiffré, projets, import de documents, tâches persistantes, journal, installation Mac et Docker, corpus de démonstration fictif. L'analyse des documents (extraction, OCR, détection, export, restauration) commence en phase 3. Détails : `ROADMAP.md`, `docs/LIMITATIONS.md`.
+Phase 3 terminée le 28 nov. 2026, sous réserves : parcours complet (import, OCR, détection avec GLiNER, référentiel, export contrôlé, restauration, interface). Mesures sur des jeux fictifs : `docs/BENCHMARK.md`. Phase 3.1 (interopérabilité) proposée : `docs/INTEROP_AUDIT.md`. Détails : `ROADMAP.md`, `docs/LIMITATIONS.md`.
 
 ## Démarrer
 
 ```bash
-scripts/install-mac.sh && scripts/start-mac.sh     # Mac, http://127.0.0.1:8765/api/docs
+scripts/install-mac.sh && scripts/start-mac.sh     # Mac, interface sur http://127.0.0.1:8765
 ```
 
 Serveur : `docs/INSTALL_SERVER.md`.
@@ -39,4 +39,7 @@ Les tests s'exécutent sans accès réseau sortant.
 | `docs/INSTALL_MAC.md`, `docs/INSTALL_SERVER.md` | Installation |
 | `docs/DEPENDENCIES.md` | Dépendances et licences |
 | `docs/LIMITATIONS.md` | Limitations connues |
+| `docs/BENCHMARK.md` | Mesures de détection |
+| `docs/INTEROP_AUDIT.md`, `docs/API_CONTRACTS.md` | Audit d'interopérabilité, contrats d'API futurs |
+| `frontend/` | Interface (React, Vite, Tailwind) |
 | `demo/nova/` | Corpus fictif Nova Industrie et ses pièges (`TRAPS.md`) |

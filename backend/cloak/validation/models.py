@@ -21,4 +21,6 @@ class ValidationResult(Base):
     check_code: Mapped[str] = mapped_column(String(48))
     severity: Mapped[str] = mapped_column(String(16))  # blocking | warning | info
     details: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open | resolved
+    resolution: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

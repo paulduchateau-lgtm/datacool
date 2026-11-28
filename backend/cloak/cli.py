@@ -1,4 +1,4 @@
-"""Command line: ``cloak serve``, ``cloak demo generate``, ``cloak demo load``."""
+"""Command line: ``cloak serve``, ``cloak demo generate|load|benchmark``."""
 
 import argparse
 import logging
@@ -16,6 +16,15 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("out", type=Path)
     load = demo_sub.add_parser("load", help="Crée le projet et importe les fichiers générés.")
     load.add_argument("src", type=Path)
+    bench = demo_sub.add_parser("benchmark", help="Mesure la détection sur les jeux annotés.")
+    bench.add_argument("src", type=Path)
+    bench.add_argument("--model", default=None, help="Modèle GLiNER (par défaut : aucun)")
+    bench.add_argument("--models-dir", type=Path, default=None)
+    models = sub.add_parser("models", help="Modèles de détection locaux.")
+    models_sub = models.add_subparsers(dest="models_cmd", required=True)
+    dl = models_sub.add_parser("download", help="Télécharge un modèle (installation uniquement).")
+    dl.add_argument("name", nargs="?", default="gliner_multi-v2.1")
+    models_sub.add_parser("list", help="Modèles connus et installés.")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
@@ -28,13 +37,33 @@ def main(argv: list[str] | None = None) -> int:
         s = get_settings()
         uvicorn.run(create_app(s), host=s.host, port=s.port, log_level="info", access_log=False)
         return 0
-    if args.demo_cmd == "generate":
+    if getattr(args, "demo_cmd", None) == "generate":
         from cloak.demo.generate import generate
 
         for path in generate(args.out):
             print(path)
         return 0
-    if args.demo_cmd == "load":
+    if args.cmd == "models":
+        from cloak.config import get_settings
+        from cloak.ner.catalog import MODELS
+        from cloak.ner.download import download, is_installed
+
+        root = get_settings().model_root
+        if args.models_cmd == "download":
+            print(download(root, args.name))
+        else:
+            for name, spec in MODELS.items():
+                state = "installé" if is_installed(root, name) else "absent"
+                print(f"{name}\t{spec.licence}\t{spec.revision[:12]}\t{state}")
+        return 0
+    if getattr(args, "demo_cmd", None) == "benchmark":
+        import json
+
+        from cloak.demo.benchmark import run
+
+        print(json.dumps(run(args.src, args.model, args.models_dir), ensure_ascii=False, indent=2))
+        return 0
+    if getattr(args, "demo_cmd", None) == "load":
         from cloak.demo.load import load_demo
 
         project_id = load_demo(args.src)

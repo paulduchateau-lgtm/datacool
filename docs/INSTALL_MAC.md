@@ -1,13 +1,13 @@
 # Installation sur Mac
 
-Prérequis : macOS sur Apple Silicon, [uv](https://docs.astral.sh/uv/) (`brew install uv`). Une connexion Internet est nécessaire pour l'installation seulement.
+Prérequis : macOS sur Apple Silicon, [uv](https://docs.astral.sh/uv/) et Node.js (`brew install uv node`). Une connexion Internet est nécessaire pour l'installation seulement (dont le modèle GLiNER, environ 1,2 Go). Prévoir 8 Go de mémoire.
 
 ```bash
 scripts/install-mac.sh
 scripts/start-mac.sh
 ```
 
-L'API écoute sur `http://127.0.0.1:8765` (documentation : `/api/docs`). Elle refuse toute autre adresse.
+L'interface et l'API sont sur `http://127.0.0.1:8765` (documentation de l'API : `/api/docs`). Cloak refuse toute autre adresse. L'OCR utilise le moteur Apple Vision du système : le premier document scanné prend environ 30 s (chargement du modèle).
 
 ## Clé maîtresse
 
@@ -27,7 +27,7 @@ uv run cloak demo generate ../demo/nova
 uv run cloak demo load ../demo/nova
 ```
 
-En phase 2, les fichiers sont importés et chiffrés ; ils ne sont pas encore analysés.
+Puis ouvrir le projet dans l'interface et lancer le traitement. Exports : `~/Cloak/Exports/`.
 
 ## Vérifié / non vérifié
 
