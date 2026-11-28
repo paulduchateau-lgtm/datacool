@@ -62,7 +62,7 @@ def test_mappings_never_in_export(client, project):
 
 def test_partial_name_gets_distinct_token_and_suggestion(client, project):
     pid, _ = _setup(client, project)
-    entities = client.get(f"/api/projects/{pid}/entities", params={"category": "PER"}).json()
+    entities = client.get(f"/api/v1/projects/{pid}/entities", params={"category": "PER"}).json()
     partial = next(e for e in entities if e["value"] == "Dupont")
     full = next(e for e in entities if e["value"] == "Jean Dupont")
     assert partial["partial"] and partial["pseudonym"] != full["pseudonym"]
@@ -72,16 +72,16 @@ def test_partial_name_gets_distinct_token_and_suggestion(client, project):
 def test_merge_is_kept_and_old_export_stays_restorable(client, project):
     pid, _ = _setup(client, project)
     first = export(client, pid)
-    entities = client.get(f"/api/projects/{pid}/entities", params={"category": "PER"}).json()
+    entities = client.get(f"/api/v1/projects/{pid}/entities", params={"category": "PER"}).json()
     partial = next(e for e in entities if e["value"] == "Dupont")
     full = next(e for e in entities if e["value"] == "Jean Dupont")
-    r = client.post(f"/api/projects/{pid}/entities/{partial['id']}/merge", json={"target_id": full["id"]})
+    r = client.post(f"/api/v1/projects/{pid}/entities/{partial['id']}/merge", json={"target_id": full["id"]})
     assert r.status_code == 204
     second = export(client, pid)
     cr2 = next(v for k, v in export_files(client, pid, second["id"]).items() if k.startswith("01"))
     assert f"M. {full['pseudonym']}" in cr2
     # The old pseudonym of "Dupont" still restores with the first export's version.
-    r = client.post(f"/api/projects/{pid}/restore",
+    r = client.post(f"/api/v1/projects/{pid}/restore",
                     json={"text": f"Selon {partial['pseudonym']}, voir {full['pseudonym']}.", "export_id": first["id"]})
     assert r.json()["text"] == "Selon Dupont, voir Jean Dupont."
 
@@ -89,14 +89,14 @@ def test_merge_is_kept_and_old_export_stays_restorable(client, project):
 def test_restoration_reports_unknown_altered_and_ranges(client, project, other_project):
     pid, _ = _setup(client, project)
     exp = export(client, pid)
-    full = next(e for e in client.get(f"/api/projects/{pid}/entities").json() if e["value"] == "Jean Dupont")
+    full = next(e for e in client.get(f"/api/v1/projects/{pid}/entities").json() if e["value"] == "Jean Dupont")
     hexa = full["pseudonym"][6:12]
     upload(client, other_project, "x.txt", b"Contact Karim Benali.")
     process(client, other_project)
-    foreign = client.get(f"/api/projects/{other_project}/entities").json()[0]["pseudonym"]
+    foreign = client.get(f"/api/v1/projects/{other_project}/entities").json()[0]["pseudonym"]
     answer = (f"{full['pseudonym']} doit valider. [PER_{hexa}] aussi. [[PER_000000]] inconnu. "
               f"{foreign} vient d'ailleurs. Budget [montant : entre 100 k€ et 500 k€].")
-    body = client.post(f"/api/projects/{pid}/restore", json={"text": answer, "export_id": exp["id"]}).json()
+    body = client.post(f"/api/v1/projects/{pid}/restore", json={"text": answer, "export_id": exp["id"]}).json()
     assert body["text"].startswith("Jean Dupont doit valider.")
     codes = sorted(i["code"] for i in body["issues"])
     assert codes == ["altered_token", "non_restorable_amount", "other_project_token", "unknown_token"]
@@ -107,28 +107,28 @@ def test_projects_do_not_share_pseudonyms(client, project, other_project):
     for pid in (project["id"], other_project):
         upload(client, pid, "n.txt", NOTE.encode())
         process(client, pid)
-    a = {e["value"]: e["pseudonym"] for e in client.get(f"/api/projects/{project['id']}/entities").json()}
-    b = {e["value"]: e["pseudonym"] for e in client.get(f"/api/projects/{other_project}/entities").json()}
+    a = {e["value"]: e["pseudonym"] for e in client.get(f"/api/v1/projects/{project['id']}/entities").json()}
+    b = {e["value"]: e["pseudonym"] for e in client.get(f"/api/v1/projects/{other_project}/entities").json()}
     assert a["Jean Dupont"] != b["Jean Dupont"]
 
 
 def test_homonym_split_gets_its_own_pseudonym(client, project):
     pid, _ = _setup(client, project)
-    full = next(e for e in client.get(f"/api/projects/{pid}/entities").json() if e["value"] == "Jean Dupont")
+    full = next(e for e in client.get(f"/api/v1/projects/{pid}/entities").json() if e["value"] == "Jean Dupont")
     from cloak.db import session_factory
     from cloak.entity_resolution.models import EntityOccurrence
 
     with session_factory()() as s:
         occ = s.query(EntityOccurrence).filter_by(entity_id=full["id"]).first()
-    r = client.post(f"/api/projects/{pid}/occurrences/{occ.id}/split")
+    r = client.post(f"/api/v1/projects/{pid}/occurrences/{occ.id}/split")
     assert r.status_code == 200
-    names = [e for e in client.get(f"/api/projects/{pid}/entities").json() if e["value"] == "Jean Dupont"]
+    names = [e for e in client.get(f"/api/v1/projects/{pid}/entities").json() if e["value"] == "Jean Dupont"]
     assert len({e["pseudonym"] for e in names}) == 2
 
 
 def test_dictionary_is_fed_programmatically_and_used(client, project):
     pid = project["id"]
-    r = client.post(f"/api/projects/{pid}/dictionary", json={"source": "crm-export", "terms": [
+    r = client.post(f"/api/v1/projects/{pid}/dictionary", json={"source": "crm-export", "terms": [
         {"category": "ORG", "value": "Logidis", "external_id": "org-42"},
         {"category": "ORG", "value": "logidis"},  # duplicate (case)
         {"category": "PRJ", "value": "Pelican"}]})
@@ -137,16 +137,16 @@ def test_dictionary_is_fed_programmatically_and_used(client, project):
     process(client, pid)
     out = next(iter(export_files(client, pid, export(client, pid)["id"]).values()))
     assert "Logidis" not in out and "Pelican" not in out
-    terms = client.get(f"/api/projects/{pid}/dictionary").json()
+    terms = client.get(f"/api/v1/projects/{pid}/dictionary").json()
     assert {t["source"] for t in terms} == {"crm-export"}
 
 
 def test_manual_merge_survives_new_imports(client, project):
     pid, _ = _setup(client, project)
-    entities = client.get(f"/api/projects/{pid}/entities", params={"category": "PER"}).json()
+    entities = client.get(f"/api/v1/projects/{pid}/entities", params={"category": "PER"}).json()
     partial = next(e for e in entities if e["value"] == "Dupont")
     full = next(e for e in entities if e["value"] == "Jean Dupont")
-    client.post(f"/api/projects/{pid}/entities/{partial['id']}/merge", json={"target_id": full["id"]})
+    client.post(f"/api/v1/projects/{pid}/entities/{partial['id']}/merge", json={"target_id": full["id"]})
     upload(client, pid, "suite.txt", "Relance : M. Dupont attend la réponse.".encode())
     process(client, pid)
     files = export_files(client, pid, export(client, pid)["id"])

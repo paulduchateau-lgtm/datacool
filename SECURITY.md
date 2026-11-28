@@ -31,6 +31,8 @@
 | Modèle NER : révision épinglée, safetensors uniquement (pickle converti avec `weights_only=True`), hub forcé hors ligne au chargement | `test_real_gliner_detects_unknown_names_offline` (réseau bloqué) ; vérifié dans l'image Docker sans réseau |
 | Mode dégradé : sans le moteur exigé, documents en exception, aucune action « accepter », export refusé | `test_missing_model_blocks_documents_and_export` |
 | Motifs structurels (e-mail, téléphone, clés) prioritaires sur le modèle | benchmark jeu A ; `consolidate.py` |
+| Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
+| Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |
 
 ## Ce qui reste en clair dans la base

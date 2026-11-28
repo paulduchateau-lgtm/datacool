@@ -36,6 +36,13 @@ class Vault:
     def open_meta(self, blob: bytes, *, project_id: str, field: str) -> str:
         return crypto.decrypt(self._master, blob, _aad(project_id, "project", project_id, field)).decode()
 
+    # -- service records (idempotency...), not tied to a project -------------
+    def seal_internal(self, data: bytes, *, kind: str, object_id: str) -> bytes:
+        return crypto.encrypt(self._master, data, f"internal:{kind}:{object_id}".encode())
+
+    def open_internal(self, blob: bytes, *, kind: str, object_id: str) -> bytes:
+        return crypto.decrypt(self._master, blob, f"internal:{kind}:{object_id}".encode())
+
     # -- project keys ---------------------------------------------------------
     def create_project_keys(self, session: Session, project_id: str) -> ProjectKeys:
         keys = {DATA: crypto.new_key(), LOOKUP: crypto.new_key()}

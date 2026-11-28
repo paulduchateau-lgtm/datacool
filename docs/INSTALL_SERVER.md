@@ -24,12 +24,12 @@ Sans `CLOAK_DOMAIN`, Caddy sert `localhost` avec un certificat auto-signé.
 ## 3. Appels
 
 ```bash
-curl https://cloak.mondomaine.fr/api/projects -H "Authorization: Bearer <jeton>"
+curl https://cloak.mondomaine.fr/api/v1/projects -H "Authorization: Bearer <jeton>"
 ```
 
 ## Ressources
 
-L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et quelques secondes de chargement au démarrage. Si le modèle ne se charge pas, Cloak démarre en mode dégradé et refuse d'exporter (`GET /api/health` → `ner.available: false`).
+L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et quelques secondes de chargement au démarrage. Si le modèle ne se charge pas, Cloak démarre en mode dégradé et refuse d'exporter (`GET /api/v1/health` → `ner.available: false`).
 
 ## Isolement
 

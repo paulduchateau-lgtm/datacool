@@ -5,7 +5,6 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from cloak import migrate
-from cloak.db import Base
 
 
 def _engine(path):
@@ -21,11 +20,14 @@ def test_fresh_database_is_at_head_and_matches_models(tmp_path):
 
 
 def test_pre_migration_database_is_adopted_with_its_data(tmp_path):
-    from cloak import models  # noqa: F401
+    from alembic import command
 
     path = tmp_path / "legacy.db"
     engine = _engine(path)
-    Base.metadata.create_all(engine)  # how phases 2 and 3 created databases
+    # What phase 3's create_all produced: the 0001 schema, without Alembic's table.
+    with engine.begin() as conn:
+        command.upgrade(migrate._config(conn), migrate.INITIAL)
+        conn.execute(text("DROP TABLE alembic_version"))
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO mapping_versions (id, project_id, version, created_at) "
                           "VALUES ('a', 'p', 1, '2026-11-28')"))
@@ -61,5 +63,5 @@ def test_app_starts_on_migrated_database_twice(settings):
 
     for _ in range(2):  # second start: nothing to migrate, no backup
         with TestClient(create_app(settings), base_url="http://127.0.0.1:8765") as c:
-            assert c.get("/api/health").status_code == 200
+            assert c.get("/api/v1/health").status_code == 200
     assert not list(settings.data_dir.glob("*.avant-*"))

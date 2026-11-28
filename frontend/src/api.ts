@@ -1,4 +1,12 @@
-// Thin client for the local Cloak API. Every write carries the anti-CSRF header.
+// Thin client for the Cloak API v1. Every write carries the anti-CSRF header.
+
+export const API = "/api/v1";
+
+export class ApiError extends Error {
+  constructor(public code: string, message: string) {
+    super(message);
+  }
+}
 
 export type Project = { id: string; name: string; description: string | null; document_count: number };
 export type Doc = { id: string; filename: string; status: string; rejection_reason: string | null; duplicate_of: string | null };
@@ -37,7 +45,7 @@ async function call<T>(path: string, init: RequestInit = {}, retry = true): Prom
   if (t) headers.set("Authorization", `Bearer ${t}`);
   if (init.method && init.method !== "GET") headers.set("X-Cloak-Request", "1");
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
-  const res = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
+  const res = await fetch(`${API}${path}`, { ...init, headers, credentials: "same-origin" });
   if (res.status === 401 && retry) {
     const given = window.prompt("Jeton d'accès au serveur Cloak");
     if (given) {
@@ -47,7 +55,8 @@ async function call<T>(path: string, init: RequestInit = {}, retry = true): Prom
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(typeof body.detail === "string" ? body.detail : `Erreur ${res.status}`);
+    // API v1 error envelope: {"error": {"code", "message", "details"}}.
+    throw new ApiError(body.error?.code ?? "unknown", body.error?.message ?? `Erreur ${res.status}`);
   }
   if (res.status === 204) return undefined as T;
   return res.headers.get("content-type")?.includes("json") ? res.json() : (res.blob() as Promise<T>);
@@ -76,6 +85,7 @@ export const api = {
   keep: (pid: string, id: string, kept: boolean) => post<void>(`/projects/${pid}/entities/${id}/keep`, { kept }),
   exports: (pid: string) => call<Export[]>(`/projects/${pid}/exports`),
   createExport: (pid: string, body: { format: string; destination?: string | null }) => post<Export>(`/projects/${pid}/exports`, body),
+  health: () => call<{ mode: string; version: string; ner: { available: boolean; reason: string | null } }>("/health"),
   download: (pid: string, eid: string) => call<Blob>(`/projects/${pid}/exports/${eid}/download`),
   auditChain: () => call<{ intact: boolean; events: number }>("/audit/verify"),
   restore: (pid: string, exportId: string, text: string, acceptAltered = false) =>

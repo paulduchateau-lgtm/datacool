@@ -1,8 +1,11 @@
 # Contrats d'API pour les applications clientes (projet, phase 3.1)
 
-Statut : **proposition, non implémentée**, sauf mention « existe ». À valider avant développement. Cloak est consommé comme un service privé (réseau privé ou VPN, HTTPS), jamais embarqué dans le code d'un client.
+Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le reste est une **proposition** à valider. À valider avant développement. Cloak est consommé comme un service privé (réseau privé ou VPN, HTTPS), jamais embarqué dans le code d'un client.
 
 ## Principes
+
+État au 28 nov. 2026 : préfixe `/api/v1`, enveloppe d'erreur et `Idempotency-Key` **existent** ; comptes de service et portées restent à faire (le jeton unique actuel a tous les droits).
+
 
 - Préfixe `/api/v1`. Toute évolution incompatible ouvre `/api/v2`.
 - Authentification : `Authorization: Bearer <jeton de compte de service>`. Chaque compte a des portées : `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write`, `admin`.
@@ -16,7 +19,7 @@ Statut : **proposition, non implémentée**, sauf mention « existe ». À valid
 
 | Méthode | Chemin | Portée | État |
 |---|---|---|---|
-| POST | `/projects` | admin | existe (`/api/projects`) |
+| POST | `/projects` | admin | existe |
 | GET | `/projects/{p}` | registry:read | existe |
 | GET | `/projects/{p}/policy` | registry:read | à faire |
 | PUT | `/projects/{p}/policy` | policy:write | à faire |

@@ -1,10 +1,11 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from cloak.api.errors import ApiError
 from cloak.api.deps import ctx, require_auth
 from cloak.context import AppContext
 from cloak.db import get_session
@@ -12,7 +13,7 @@ from cloak.documents import service as documents
 from cloak.policies.models import Policy
 from cloak.projects import service as projects
 
-router = APIRouter(prefix="/api", dependencies=[Depends(require_auth)])
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_auth)])
 
 
 class ProjectIn(BaseModel):
@@ -65,7 +66,7 @@ def create(body: ProjectIn, s: Session = Depends(get_session), app: AppContext =
                                     language=body.language, policy_slug=body.policy,
                                     retention_days=body.retention_days)
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+        raise ApiError("unknown_policy") from exc
     return projects.view(s, app, p)
 
 
@@ -93,7 +94,7 @@ async def upload(project_id: str, file: UploadFile, s: Session = Depends(get_ses
     try:
         doc = documents.import_document(s, app, project_id, file.filename or "sans-nom", data)
     except documents.UploadTooLarge as exc:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Fichier trop volumineux.") from exc
+        raise ApiError("upload_too_large") from exc
     return next(v for v in documents.list_documents(s, app, project_id) if v.id == doc.id)
 
 
@@ -108,7 +109,7 @@ def delete_doc(project_id: str, document_id: str, s: Session = Depends(get_sessi
     try:
         documents.delete_document(s, app, project_id, document_id)
     except LookupError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document introuvable.") from exc
+        raise ApiError("document_not_found") from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -116,4 +117,4 @@ def _project(s: Session, project_id: str):
     try:
         return projects.get_project(s, project_id)
     except projects.ProjectNotFound as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Projet introuvable.") from exc
+        raise ApiError("project_not_found") from exc

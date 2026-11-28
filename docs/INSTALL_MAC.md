@@ -7,7 +7,7 @@ scripts/install-mac.sh
 scripts/start-mac.sh
 ```
 
-L'interface et l'API sont sur `http://127.0.0.1:8765` (documentation de l'API : `/api/docs`). Cloak refuse toute autre adresse. L'OCR utilise le moteur Apple Vision du système : le premier document scanné prend environ 30 s (chargement du modèle).
+L'interface et l'API sont sur `http://127.0.0.1:8765` (documentation de l'API : `/api/v1/docs`). Cloak refuse toute autre adresse. L'OCR utilise le moteur Apple Vision du système : le premier document scanné prend environ 30 s (chargement du modèle).
 
 ## Clé maîtresse
 

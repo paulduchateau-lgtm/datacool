@@ -21,17 +21,17 @@ def test_missing_model_blocks_documents_and_export(client, project):
     assert summary["detection"]["degraded"] is True
     assert summary["detection"]["ner_reason"] == "model_not_installed"
     assert summary["documents"]["ready"] == 0 and summary["documents"]["exception"] == 1
-    issue = client.get(f"/api/projects/{pid}/issues").json()[0]
+    issue = client.get(f"/api/v1/projects/{pid}/issues").json()[0]
     assert issue["code"] == "ner_unavailable"
     assert "accept_as_is" not in issue["actions"]  # no bypass
     assert export(client, pid)["file_count"] == 0
-    health = client.get("/api/health").json()
+    health = client.get("/api/v1/health").json()
     assert health["ner"]["available"] is False
 
 
 def test_default_policies_require_ner(client):
-    pid = client.post("/api/projects", json={"name": "x"}).json()["id"]
-    assert client.get(f"/api/projects/{pid}/summary").json()["detection"]["ner_required"] is True
+    pid = client.post("/api/v1/projects", json={"name": "x"}).json()["id"]
+    assert client.get(f"/api/v1/projects/{pid}/summary").json()["detection"]["ner_required"] is True
 
 
 def test_windows_cover_long_text_with_overlap_and_offsets():
@@ -75,7 +75,7 @@ def test_real_gliner_detects_unknown_names_offline(client, project, settings, mo
     upload(client, pid, "a.txt", TEXT.encode())
     summary = process(client, pid)
     assert summary["detection"] == {**summary["detection"], "degraded": False, "ner_available": True}
-    values = {e["value"] for e in client.get(f"/api/projects/{pid}/entities").json()}
+    values = {e["value"] for e in client.get(f"/api/v1/projects/{pid}/entities").json()}
     assert {"Siobhan", "Wojciech Kowalczyk"} <= values  # missed by the heuristics alone
     exp = export(client, pid)
     assert exp["file_count"] == 1

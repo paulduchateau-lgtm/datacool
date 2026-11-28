@@ -42,19 +42,19 @@ def test_blocked_document_goes_to_exception_others_export(client, project, monke
     assert exp["validation_status"] == "partial" and exp["file_count"] == 1
     files = export_files(client, pid, exp["id"])
     assert "FR7630006000011234567890189" not in "".join(files.values())
-    summary = client.get(f"/api/projects/{pid}/summary").json()
+    summary = client.get(f"/api/v1/projects/{pid}/summary").json()
     assert summary["documents"]["exception"] == 1
 
 
 def test_cross_site_write_is_refused(client, project):
     pid = project["id"]
-    r = client.delete(f"/api/projects/{pid}", headers={"X-Cloak-Request": "", "Origin": "https://evil.example"})
+    r = client.delete(f"/api/v1/projects/{pid}", headers={"X-Cloak-Request": "", "Origin": "https://evil.example"})
     assert r.status_code == 403
-    r = client.delete(f"/api/projects/{pid}", headers={"Origin": "https://evil.example"})
+    r = client.delete(f"/api/v1/projects/{pid}", headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
-    r = client.post("/api/projects", json={"name": "x"}, headers={"X-Cloak-Request": "0"})
+    r = client.post("/api/v1/projects", json={"name": "x"}, headers={"X-Cloak-Request": "0"})
     assert r.status_code == 403
-    assert client.get(f"/api/projects/{pid}").status_code == 200  # reads stay possible (CORS blocks foreign reads)
+    assert client.get(f"/api/v1/projects/{pid}").status_code == 200  # reads stay possible (CORS blocks foreign reads)
 
 
 def test_export_to_folder_stays_under_export_root(client, project, settings):
@@ -65,12 +65,12 @@ def test_export_to_folder_stays_under_export_root(client, project, settings):
     written = list((settings.export_root / "Nova").iterdir())
     assert len(written) == exp["file_count"] == 1
     assert "Jean Dupont" not in written[0].read_text()
-    r = client.post(f"/api/projects/{pid}/exports", json={"format": "md", "destination": ".."})
+    r = client.post(f"/api/v1/projects/{pid}/exports", json={"format": "md", "destination": ".."})
     assert r.status_code == 422
 
 
 def test_date_shift_policy_and_restoration(client):
-    r = client.post("/api/projects", json={"name": "RH", "policy": "ressources-humaines"})
+    r = client.post("/api/v1/projects", json={"name": "RH", "policy": "ressources-humaines"})
     pid = r.json()["id"]
     upload(client, pid, "a.txt", TEXT.encode())
     process(client, pid)
@@ -79,7 +79,7 @@ def test_date_shift_policy_and_restoration(client):
     assert "12 mars 2026" not in out
     shifted = re.search(r"le (\d{1,2} \w+ \d{4})", out).group(1)
     person = re.search(r"\[\[PER_[0-9A-F]{6}\]\]", out).group()
-    body = client.post(f"/api/projects/{pid}/restore",
+    body = client.post(f"/api/v1/projects/{pid}/restore",
                        json={"text": f"{person} est convoqué le {shifted}.", "export_id": exp["id"]}).json()
     assert body["text"] == "Jean Dupont est convoqué le 12 mars 2026."
     assert [i["code"] for i in body["issues"]] == ["date_unshifted"]
@@ -95,7 +95,7 @@ def test_docx_answer_is_restored(client, project):
     d.add_paragraph(f"Synthèse : {person} doit relire le contrat.")
     buf = io.BytesIO()
     d.save(buf)
-    r = client.post(f"/api/projects/{pid}/restore/file", data={"export_id": exp["id"]},
+    r = client.post(f"/api/v1/projects/{pid}/restore/file", data={"export_id": exp["id"]},
                     files={"file": ("reponse.docx", buf.getvalue())})
     assert r.status_code == 200 and r.headers["x-cloak-replaced"] == "1"
     restored = docx.Document(io.BytesIO(r.content))
@@ -107,7 +107,7 @@ def test_audit_log_holds_no_document_values(client, project, settings):
     upload(client, pid, "Dossier Jean Dupont.txt", TEXT.encode())
     process(client, pid)
     exp = export(client, pid)
-    client.post(f"/api/projects/{pid}/restore", json={"text": "x", "export_id": exp["id"]})
+    client.post(f"/api/v1/projects/{pid}/restore", json={"text": "x", "export_id": exp["id"]})
     from cloak.audit.models import AuditEvent
     from cloak.db import session_factory
 

@@ -7,7 +7,7 @@ export function StatusPill() {
   const [health, setHealth] = useState<{ mode: string; version: string } | null>(null);
   const [chain, setChain] = useState<{ intact: boolean; events: number } | null>(null);
   useEffect(() => {
-    fetch("/api/health").then((r) => r.json()).then(setHealth).catch(() => setHealth(null));
+    api.health().then(setHealth).catch(() => setHealth(null));
   }, []);
   useEffect(() => {
     if (open) api.auditChain().then(setChain).catch(() => setChain(null));

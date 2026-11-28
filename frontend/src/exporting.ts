@@ -23,7 +23,7 @@ export const exportFolder = (pid: string) => `~/Cloak/Exports/${folderName(pid)}
 
 let mode: string | null = null;
 async function isMac(): Promise<boolean> {
-  if (mode === null) mode = (await fetch("/api/health").then((r) => r.json())).mode;
+  if (mode === null) mode = (await api.health()).mode;
   return mode === "mac";
 }
 

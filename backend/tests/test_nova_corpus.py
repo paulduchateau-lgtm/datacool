@@ -27,9 +27,9 @@ def ocr(monkeypatch):
 
 
 def _issues_by_doc(client, pid):
-    docs = {d["id"]: d["filename"] for d in client.get(f"/api/projects/{pid}/documents").json()}
+    docs = {d["id"]: d["filename"] for d in client.get(f"/api/v1/projects/{pid}/documents").json()}
     out: dict[str, set[str]] = {}
-    for i in client.get(f"/api/projects/{pid}/issues").json():
+    for i in client.get(f"/api/v1/projects/{pid}/issues").json():
         out.setdefault(docs[i["document_id"]], set()).add(i["code"])
     return out
 
@@ -73,13 +73,13 @@ def test_without_ocr_a_scanned_page_blocks_the_document(client, project, corpus)
     upload(client, pid, "01_Contrat_fourniture.pdf", (corpus / "01_Contrat_fourniture.pdf").read_bytes())
     summary = process(client, pid)
     assert summary["documents"] == {**summary["documents"], "ready": 1, "exception": 1}
-    issue = next(i for i in client.get(f"/api/projects/{pid}/issues").json() if i["code"] == "page_not_processed")
+    issue = next(i for i in client.get(f"/api/v1/projects/{pid}/issues").json() if i["code"] == "page_not_processed")
     assert "exclude_document" in issue["actions"]
     # Ready files export without waiting for the exception.
     assert export(client, pid)["file_count"] == 1
-    r = client.post(f"/api/projects/{pid}/issues/{issue['id']}/resolve", json={"action": "exclude_document"})
+    r = client.post(f"/api/v1/projects/{pid}/issues/{issue['id']}/resolve", json={"action": "exclude_document"})
     assert r.status_code == 204
-    assert client.get(f"/api/projects/{pid}/summary").json()["documents"]["excluded"] == 1
+    assert client.get(f"/api/v1/projects/{pid}/summary").json()["documents"]["excluded"] == 1
 
 
 def _mixed_pdf() -> bytes:
@@ -109,8 +109,8 @@ def test_mixed_pdf_native_and_scanned_pages(client, project, ocr):
     pid = project["id"]
     upload(client, pid, "mixte.pdf", _mixed_pdf())
     summary = process(client, pid)
-    assert summary["documents"]["ready"] == 1, client.get(f"/api/projects/{pid}/issues").json()
-    values = {e["value"] for e in client.get(f"/api/projects/{pid}/entities").json()}
+    assert summary["documents"]["ready"] == 1, client.get(f"/api/v1/projects/{pid}/issues").json()
+    values = {e["value"] for e in client.get(f"/api/v1/projects/{pid}/entities").json()}
     assert "Sophie Morel" in values  # native text layer
     assert "Hugo Faure" in values  # page read by OCR
     out = next(iter(export_files(client, pid, export(client, pid)["id"]).values()))

@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Form, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from cloak.api.errors import ApiError
 from cloak.api.deps import ctx, require_auth
 from cloak.api.projects import _project
 from cloak.audit import service as audit
@@ -20,7 +21,7 @@ from cloak.restoration.files import restore_file
 from cloak.restoration.service import restore_text
 from cloak.transformations.dates import offset_days
 
-router = APIRouter(prefix="/api/projects/{project_id}", dependencies=[Depends(require_auth)])
+router = APIRouter(prefix="/api/v1/projects/{project_id}", dependencies=[Depends(require_auth)])
 
 
 class ExportIn(BaseModel):
@@ -39,7 +40,7 @@ class RestoreIn(BaseModel):
 def _export(s: Session, project_id: str, export_id: str) -> Export:
     export = s.get(Export, export_id)
     if export is None or export.project_id != project_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Export introuvable.")
+        raise ApiError("export_not_found")
     return export
 
 
@@ -54,10 +55,10 @@ def create(project_id: str, body: ExportIn, s: Session = Depends(get_session), a
     destination = None
     if body.destination:
         if app.settings.mode is not Mode.MAC:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Destination locale réservée au mode Mac.")
+            raise ApiError("destination_mac_only")
         destination = (app.settings.export_root / body.destination).resolve()
         if app.settings.export_root.resolve() not in (destination, *destination.parents):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Destination hors du dossier d'export.")
+            raise ApiError("destination_outside_root")
     return _view(exports.create_export(s, app, project_id, body.format, body.document_ids, destination))
 
 
@@ -74,7 +75,7 @@ def download(project_id: str, export_id: str, s: Session = Depends(get_session),
     try:
         data = exports.archive(s, app, export)
     except LookupError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Export vide.") from exc
+        raise ApiError("export_empty") from exc
     audit.record(s, "export.downloaded", project_id=project_id, object_type="export", object_id=export.id)
     s.commit()
     return Response(data, media_type="application/zip",
@@ -105,7 +106,7 @@ async def restore_upload(project_id: str, file: UploadFile, export_id: str = For
         out, result = restore_file(mime, data, lambda t: restore_text(s, keys, t, export.mapping_version,
                                                                      shift_days=shift))
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Format non pris en charge.") from exc
+        raise ApiError("unsupported_format") from exc
     _audit_restore(s, project_id, export.id, result)
     suffix = {"text/markdown": ".md", "text/plain": ".txt"}.get(mime, ".docx")
     return Response(out, media_type=mime, headers={

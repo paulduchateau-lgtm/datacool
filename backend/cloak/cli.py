@@ -26,6 +26,9 @@ def main(argv: list[str] | None = None) -> int:
     db_sub.add_parser("upgrade", help="Applique les migrations (sauvegarde avant).")
     rev = db_sub.add_parser("revision", help="Développement : crée une migration depuis les modèles.")
     rev.add_argument("-m", "--message", required=True)
+    api = sub.add_parser("api", help="Contrat de l'API.")
+    api_sub = api.add_subparsers(dest="api_cmd", required=True)
+    api_sub.add_parser("openapi", help="Écrit le contrat OpenAPI v1 (docs/openapi-v1.json).")
     models = sub.add_parser("models", help="Modèles de détection locaux.")
     models_sub = models.add_subparsers(dest="models_cmd", required=True)
     dl = models_sub.add_parser("download", help="Télécharge un modèle (installation uniquement).")
@@ -48,6 +51,11 @@ def main(argv: list[str] | None = None) -> int:
 
         for path in generate(args.out):
             print(path)
+        return 0
+    if args.cmd == "api":
+        from cloak.contract import write_openapi
+
+        print(write_openapi())
         return 0
     if args.cmd == "db":
         from sqlalchemy import create_engine

@@ -4,11 +4,12 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from cloak import __version__
+from cloak.api import errors
+from cloak.idempotency import service as idempotency
 from cloak.api import exports as exports_api
 from cloak.api import jobs as jobs_api
 from cloak.api import projects as projects_api
@@ -69,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runner.shutdown()
 
     app = FastAPI(title="Cloak", version=__version__, lifespan=lifespan,
-                  docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
+                  docs_url="/api/v1/docs", openapi_url="/api/v1/openapi.json", redoc_url=None,
                   # No telemetry, even if FASTAPI_OTEL_AUTO_CONFIGURE is set in the environment:
                   # error logs could quote document content.
                   telemetry=NO_TELEMETRY)
@@ -88,13 +89,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # CORS preflight, which Cloak never answers, and foreign origins are refused.
             origin = request.headers.get("origin")
             if (origin and origin not in origins) or request.headers.get(CSRF_HEADER) != "1":
-                return JSONResponse({"detail": "Requête refusée (origine)."}, status_code=403,
-                                    headers=SECURITY_HEADERS)
-        response = await call_next(request)
+                return errors.response("origin_refused", headers=SECURITY_HEADERS)
+        if idempotency.applies(request):
+            response = await idempotency.handle(request, call_next, ctx)
+        else:
+            response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
         return response
 
-    @app.get("/api/health")
+    errors.install(app)
+
+    @app.get("/api/v1/health")
     def health():
         ner = ner_status(settings.model_root, DEFAULT_NER["model"])
         return {"status": "ok", "version": __version__, "mode": settings.mode,

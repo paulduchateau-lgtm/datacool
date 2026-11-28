@@ -19,7 +19,7 @@ def test_audit_refuses_free_text(client):
 
 
 def test_audit_never_contains_filenames(client, project):
-    client.post(f"/api/projects/{project['id']}/documents",
+    client.post(f"/api/v1/projects/{project['id']}/documents",
                 files={"file": ("Dupont_licenciement.pdf", b"%PDF-1.4 x")})
     with session_factory()() as s:
         dump = repr([(e.action, e.sanitized_metadata) for e in s.query(AuditEvent)])
@@ -27,27 +27,27 @@ def test_audit_never_contains_filenames(client, project):
 
 
 def test_audit_chain_detects_tampering(client, project):
-    assert client.get("/api/audit/verify").json()["intact"] is True
+    assert client.get("/api/v1/audit/verify").json()["intact"] is True
     with session_factory()() as s:
         first = s.query(AuditEvent).order_by(AuditEvent.seq).first()
         first.action = "project.renamed"
         s.commit()
-    assert client.get("/api/audit/verify").json()["intact"] is False
+    assert client.get("/api/v1/audit/verify").json()["intact"] is False
 
 
 def test_data_files_are_owner_only(client, project, settings):
-    client.post(f"/api/projects/{project['id']}/documents", files={"file": ("a.pdf", b"%PDF-1.4 x")})
+    client.post(f"/api/v1/projects/{project['id']}/documents", files={"file": ("a.pdf", b"%PDF-1.4 x")})
     for path in settings.data_dir.rglob("*"):
         assert path.stat().st_mode & 0o077 == 0, path
 
 
 def test_dns_rebinding_host_is_refused(client):
-    r = client.get("/api/health", headers={"host": "evil.example"})
+    r = client.get("/api/v1/health", headers={"host": "evil.example"})
     assert r.status_code == 400
 
 
 def test_security_headers(client):
-    r = client.get("/api/health")
+    r = client.get("/api/v1/health")
     assert "default-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["cache-control"] == "no-store"
 
@@ -67,9 +67,9 @@ def test_server_mode_requires_token(tmp_path):
     from cloak.main import create_app
 
     with TestClient(create_app(settings)) as c:
-        assert c.get("/api/projects").status_code == 401
-        assert c.get("/api/projects", headers={"Authorization": "Bearer faux"}).status_code == 401
-        assert c.get("/api/projects", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+        assert c.get("/api/v1/projects").status_code == 401
+        assert c.get("/api/v1/projects", headers={"Authorization": "Bearer faux"}).status_code == 401
+        assert c.get("/api/v1/projects", headers={"Authorization": f"Bearer {token}"}).status_code == 200
 
 
 def test_fastapi_telemetry_disabled_even_if_env_requests_it(settings, monkeypatch):

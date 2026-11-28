@@ -27,14 +27,16 @@ export function App() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   const pid = route.project;
+  // key={pid}: a page is rebuilt from scratch when the project changes, so no
+  // state (errors, lists) leaks from one project to another.
   return (
     <Shell route={route}>
       {!pid && <Projects />}
-      {pid && route.section === "lot" && <Batch pid={pid} />}
-      {pid && route.section === "problemes" && <Problems pid={pid} />}
-      {pid && route.section === "entites" && <Entities pid={pid} />}
-      {pid && route.section === "export" && <ExportPage pid={pid} />}
-      {pid && route.section === "restauration" && <Restore pid={pid} />}
+      {pid && route.section === "lot" && <Batch key={pid} pid={pid} />}
+      {pid && route.section === "problemes" && <Problems key={pid} pid={pid} />}
+      {pid && route.section === "entites" && <Entities key={pid} pid={pid} />}
+      {pid && route.section === "export" && <ExportPage key={pid} pid={pid} />}
+      {pid && route.section === "restauration" && <Restore key={pid} pid={pid} />}
     </Shell>
   );
 }

@@ -1,10 +1,11 @@
 """Processing, batch summary, issues and entity registry."""
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from cloak.api.errors import ApiError
 from cloak.api.deps import ctx, require_auth
 from cloak.api.projects import _project
 from cloak.context import AppContext
@@ -18,7 +19,7 @@ from cloak.processing.summary import summary
 from cloak.validation import service as issues
 from cloak.vault.service import Vault
 
-router = APIRouter(prefix="/api/projects/{project_id}", dependencies=[Depends(require_auth)])
+router = APIRouter(prefix="/api/v1/projects/{project_id}", dependencies=[Depends(require_auth)])
 
 
 class Decision(BaseModel):
@@ -74,9 +75,9 @@ def resolve(project_id: str, issue_id: str, body: Decision, s: Session = Depends
     try:
         issues.resolve_issue(s, project_id, issue_id, body.action)
     except LookupError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Problème introuvable.") from exc
+        raise ApiError("issue_not_found") from exc
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Action non permise.") from exc
+        raise ApiError("action_not_allowed") from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -139,6 +140,6 @@ def _decide(fn):  # type: ignore[no-untyped-def]
     try:
         return fn()
     except LookupError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Élément introuvable.") from exc
+        raise ApiError("entity_not_found") from exc
     except actions.DecisionError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+        raise ApiError("invalid_decision", details={"reason": str(exc)}) from exc

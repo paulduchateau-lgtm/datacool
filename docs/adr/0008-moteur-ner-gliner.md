@@ -22,7 +22,7 @@ Si la politique exige le modèle et qu'il est absent ou ne se charge pas :
 - aucune bascule silencieuse vers les heuristiques ;
 - chaque document détecté sans le modèle passe en exception (`ner_unavailable`), avec pour seules actions « relancer la détection » ou « exclure le fichier » ;
 - l'export écarte ces documents même si le problème a été masqué (défense en profondeur) ;
-- `/api/health` et le bilan signalent le mode dégradé et sa raison.
+- `/api/v1/health` et le bilan signalent le mode dégradé et sa raison.
 
 ## Coûts mesurés (Mac Apple Silicon, 28 nov. 2026)
 

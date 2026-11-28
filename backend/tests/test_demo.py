@@ -25,7 +25,7 @@ def corpus(tmp_path_factory):
 
 def test_demo_corpus_imports_without_rejection(client, project, corpus):
     for name, _ in FILES:
-        r = client.post(f"/api/projects/{project['id']}/documents",
+        r = client.post(f"/api/v1/projects/{project['id']}/documents",
                         files={"file": (name, (corpus / name).read_bytes())})
         doc = r.json()
         assert doc["status"] == "imported", (name, doc)

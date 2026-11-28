@@ -58,14 +58,14 @@ def client(settings):
 
 @pytest.fixture
 def project(client) -> dict:
-    r = client.post("/api/projects", json={"name": "Cession site de Lyon", "description": "Due diligence Nova"})
+    r = client.post("/api/v1/projects", json={"name": "Cession site de Lyon", "description": "Due diligence Nova"})
     assert r.status_code == 201, r.text
     return r.json()
 
 
 @pytest.fixture
 def other_project(client) -> str:
-    r = client.post("/api/projects", json={"name": "Autre dossier"})
+    r = client.post("/api/v1/projects", json={"name": "Autre dossier"})
     assert r.status_code == 201, r.text
     return r.json()["id"]
 

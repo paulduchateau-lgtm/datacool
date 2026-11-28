@@ -1,8 +1,9 @@
 import hashlib
 import hmac
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header
 
+from cloak.api.errors import ApiError
 from cloak.config import Mode
 from cloak.context import AppContext, get_context
 
@@ -17,8 +18,8 @@ def require_auth(app: AppContext = Depends(ctx), authorization: str | None = Hea
     if app.settings.mode is Mode.MAC:
         return None
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentification requise.")
+        raise ApiError("unauthorized")
     given = hashlib.sha256(authorization.removeprefix("Bearer ").encode()).hexdigest()
     if not hmac.compare_digest(given, app.settings.api_token_sha256 or ""):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Jeton invalide.")
+        raise ApiError("invalid_token")
     return "api-token"

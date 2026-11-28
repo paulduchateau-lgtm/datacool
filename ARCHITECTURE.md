@@ -52,32 +52,37 @@ Colonnes chiffrées (suffixe `_enc` ou préfixe `encrypted_`) : nom et descripti
 
 Colonnes d'empreinte (HMAC, clé de recherche du projet) : `content_digest`, `canonical_lookup_digest`, `alias_lookup_digest`.
 
-## API
+## API v1
 
-Documentation interactive : `GET /api/docs` (OpenAPI : `/api/openapi.json`).
+Toutes les routes sont sous `/api/v1` ; une évolution incompatible ouvrira `/api/v2`. Le document OpenAPI est un contrat versionné dans le dépôt (`docs/openapi-v1.json`, ADR 0010) : un test échoue si l'API s'en écarte.
+
+- Erreurs : `{"error": {"code", "message", "details"}}`, codes stables listés dans `backend/cloak/api/errors.py`. Aucune erreur ne renvoie le contenu envoyé.
+- `Idempotency-Key` sur les écritures : la première réponse est rejouée pendant 24 h (chiffrée en base), une autre requête avec la même clé est refusée. Les routes de restauration l'ignorent.
+
+Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`).
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| GET | `/api/health` | État |
-| GET | `/api/policies/templates` | Modèles de politique |
-| POST, GET | `/api/projects` | Créer, lister |
-| GET, DELETE | `/api/projects/{id}` | Lire, supprimer (effacement cryptographique) |
-| POST, GET | `/api/projects/{id}/documents` | Importer, lister |
-| DELETE | `/api/projects/{id}/documents/{doc}` | Supprimer |
-| POST | `/api/jobs` | Lancer une tâche (`vault.verify`) |
-| GET | `/api/jobs/{id}`, `/api/jobs/{id}/events` | État, flux SSE |
-| POST | `/api/jobs/{id}/cancel`, `/resume` | Annuler, reprendre |
-| GET | `/api/audit/verify` | Vérifier la chaîne du journal |
-| POST | `/api/projects/{id}/process` | Traiter le lot (tâche) |
-| GET | `/api/projects/{id}/summary`, `/issues` | Bilan, problèmes |
-| POST | `/api/projects/{id}/issues/{issue}/resolve` | Résoudre un problème |
-| GET | `/api/projects/{id}/entities` | Référentiel |
+| GET | `/api/v1/health` | État |
+| GET | `/api/v1/policies/templates` | Modèles de politique |
+| POST, GET | `/api/v1/projects` | Créer, lister |
+| GET, DELETE | `/api/v1/projects/{id}` | Lire, supprimer (effacement cryptographique) |
+| POST, GET | `/api/v1/projects/{id}/documents` | Importer, lister |
+| DELETE | `/api/v1/projects/{id}/documents/{doc}` | Supprimer |
+| POST | `/api/v1/jobs` | Lancer une tâche (`vault.verify`) |
+| GET | `/api/v1/jobs/{id}`, `/api/v1/jobs/{id}/events` | État, flux SSE |
+| POST | `/api/v1/jobs/{id}/cancel`, `/resume` | Annuler, reprendre |
+| GET | `/api/v1/audit/verify` | Vérifier la chaîne du journal |
+| POST | `/api/v1/projects/{id}/process` | Traiter le lot (tâche) |
+| GET | `/api/v1/projects/{id}/summary`, `/issues` | Bilan, problèmes |
+| POST | `/api/v1/projects/{id}/issues/{issue}/resolve` | Résoudre un problème |
+| GET | `/api/v1/projects/{id}/entities` | Référentiel |
 | POST | `.../entities/{e}/merge`, `/keep`, `.../suggestions/{s}/reject`, `.../occurrences/{o}/decision`, `/split` | Décisions |
-| GET, POST | `/api/projects/{id}/dictionary` | Dictionnaire métier (lot, source, identifiant externe) |
-| POST, GET | `/api/projects/{id}/exports`, `.../exports/{e}/download` | Exporter, télécharger |
-| POST | `/api/projects/{id}/restore`, `/restore/file` | Restaurer |
+| GET, POST | `/api/v1/projects/{id}/dictionary` | Dictionnaire métier (lot, source, identifiant externe) |
+| POST, GET | `/api/v1/projects/{id}/exports`, `.../exports/{e}/download` | Exporter, télécharger |
+| POST | `/api/v1/projects/{id}/restore`, `/restore/file` | Restaurer |
 
-Toute requête d'écriture porte l'en-tête `X-Cloak-Request: 1` (protection CSRF). `GET /api/health` indique l'état du moteur NER.
+Toute requête d'écriture porte l'en-tête `X-Cloak-Request: 1` (protection CSRF). `GET /api/v1/health` indique l'état du moteur NER.
 
 Contrats prévus pour les applications clientes (`/api/v1`, transmissions de texte, identifiants externes, comptes de service) : `docs/API_CONTRACTS.md`.
 

@@ -45,6 +45,10 @@ Cloak est un produit autonome. Il pourra être consommé comme **service privé*
 
 `uv run cloak demo benchmark ../demo/nova --model gliner_multi-v2.1`. Les jeux réservés B, C et D (`cloak/demo/holdout*.py`) ont déjà servi à une mesure : ne jamais régler les détecteurs dessus, écrire un nouveau jeu.
 
+## API
+
+Toutes les routes sous `/api/v1`. Erreurs uniquement par `ApiError("code")` (catalogue `cloak/api/errors.py`), jamais `HTTPException` ni texte d'exception. Toute modification de l'API : `uv run cloak api openapi`, puis relire la différence de `docs/openapi-v1.json` (`test_api_v1.py` échoue sinon). Une évolution incompatible ouvre `/api/v2` (ADR 0010).
+
 ## Base de données
 
 Toute modification d'un modèle SQLAlchemy s'accompagne d'une migration : `uv run cloak db revision -m "…"`, puis relire le fichier généré dans `cloak/migrations/versions/`. `test_migrations.py` échoue sinon. Jamais de `create_all` sur une vraie base (ADR 0009).

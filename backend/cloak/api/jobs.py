@@ -2,17 +2,18 @@ import asyncio
 import json
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from cloak.api.errors import ApiError
 from cloak.api.deps import require_auth
 from cloak.audit import service as audit
 from cloak.db import get_session, session_factory
 from cloak.jobs.models import TERMINAL, Job
 
-router = APIRouter(prefix="/api", dependencies=[Depends(require_auth)])
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_auth)])
 
 
 class JobOut(BaseModel):
@@ -43,7 +44,7 @@ def submit(body: JobIn, request: Request, s: Session = Depends(get_session)):
         job_id = _runner(request).submit(body.kind, project_id=body.project_id,
                                          payload={"project_id": body.project_id})
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+        raise ApiError("unknown_job_kind") from exc
     return s.get(Job, job_id)
 
 
@@ -51,7 +52,7 @@ def submit(body: JobIn, request: Request, s: Session = Depends(get_session)):
 def show(job_id: str, s: Session = Depends(get_session)):
     job = s.get(Job, job_id)
     if job is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tâche introuvable.")
+        raise ApiError("job_not_found")
     return job
 
 
@@ -66,7 +67,7 @@ def resume(job_id: str, request: Request):
     try:
         _runner(request).resume(job_id)
     except ValueError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+        raise ApiError("job_not_resumable") from exc
     return {"ok": True}
 
 
