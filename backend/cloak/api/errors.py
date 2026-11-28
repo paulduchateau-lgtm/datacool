@@ -19,6 +19,7 @@ CODES: dict[str, tuple[int, str]] = {
     "forbidden_scope": (403, "Ce compte n'a pas le droit requis pour cette opération."),
     "account_not_found": (404, "Compte de service introuvable."),
     "account_exists": (409, "Un compte de service porte déjà ce nom."),
+    "category_mismatch": (409, "Cet identifiant externe désigne déjà une entité d'une autre catégorie."),
     "not_found": (404, "Ressource introuvable."),
     "project_not_found": (404, "Projet introuvable."),
     "document_not_found": (404, "Document introuvable."),

@@ -43,6 +43,14 @@ class Resolver:
             select(EntityAlias.alias_lookup_digest, EntityAlias.entity_id).join(Entity)
             .where(Entity.project_id == keys.project_id, EntityAlias.validation_status == "validated")).all())
 
+    def find(self, category: str, raw_value: str) -> Entity | None:
+        """Existing entity for a value (validated aliases first), or None."""
+        value = normalise_spaces(raw_value)
+        if not resolution_key(category, value):
+            return None
+        digest = digest_for(self.keys, category, value)
+        return self.session.get(Entity, self.aliases[digest]) if digest in self.aliases else self.index.get(digest)
+
     def entity_for(self, category: str, raw_value: str, confidence: float | None) -> Entity | None:
         value = normalise_spaces(raw_value)
         if not resolution_key(category, value):
@@ -111,3 +119,17 @@ def suggest(session: Session, keys: ProjectKeys) -> None:
 def open_candidates(session: Session, entity_id: str) -> list[str]:
     return list(session.scalars(select(EntitySuggestion.candidate_id).where(
         EntitySuggestion.entity_id == entity_id, EntitySuggestion.status == "open")))
+
+
+def known_terms(session: Session, keys: ProjectKeys, categories: set[str]) -> list[tuple[str, str]]:
+    """Values the project already knows, to search in new texts: entity
+    values and validated aliases (including those pushed by a client)."""
+    entities = session.scalars(select(Entity).where(Entity.project_id == keys.project_id,
+                                                    Entity.entity_type.in_(categories))).all()
+    terms = {(e.entity_type, canonical(keys, e)) for e in entities}
+    by_id = {e.id: e for e in entities}
+    for alias in session.scalars(select(EntityAlias).where(EntityAlias.entity_id.in_(list(by_id)),
+                                                           EntityAlias.validation_status == "validated")):
+        value = Vault.open(keys, alias.encrypted_alias_value, kind="alias", object_id=alias.id, field="value")
+        terms.add((by_id[alias.entity_id].entity_type, value))
+    return sorted(terms)

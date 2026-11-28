@@ -34,7 +34,7 @@ Objectif : que Cloak puisse être consommé comme service privé par des applica
 3. Comptes de service avec portées et identité du client dans le journal : **fait le 28 nov. 2026** (ADR 0011).
 4. Transmissions de texte (sans import de fichier, texte d'origine non conservé, échec fermé) : **fait le 28 nov. 2026** (ADR 0012).
 5. Restauration par transmission ou par version : **fait le 28 nov. 2026** (ADR 0012).
-6. Identifiants externes sur les entités (upsert idempotent poussé par le client).
+6. Identifiants externes sur les entités (upsert idempotent poussé par le client) : **fait le 28 nov. 2026** (ADR 0013).
 7. API de politique versionnée.
 8. Journal par API, annulation des décisions.
 9. Déploiement Scaleway documenté (aucune ressource créée sans autorisation).

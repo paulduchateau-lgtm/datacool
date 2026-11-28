@@ -39,4 +39,4 @@
 
 ## Interopérabilité
 
-Transmissions de texte synchrones seulement (200 000 caractères). Pas encore d'identifiants externes sur les entités ni d'API de politique : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).
+Transmissions de texte synchrones seulement (200 000 caractères). Pas encore d'API de politique ni de journal par API ; homonymes poussés par un client non départagés dans le texte : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).

@@ -19,7 +19,7 @@ from cloak.accounts.actor import current as current_actor
 from cloak.audit import service as audit
 from cloak.context import AppContext
 from cloak.entity_resolution.models import Entity
-from cloak.entity_resolution.service import Resolver, canonical, suggest, token_categories
+from cloak.entity_resolution.service import Resolver, canonical, known_terms, suggest, token_categories
 from cloak.exports import control
 from cloak.ner import service as ner_service
 from cloak.policies.models import Policy
@@ -84,7 +84,7 @@ def transmit(session: Session, app: AppContext, project_id: str, text: str, *, l
         strategies[rep.strategy] += 1
         (kept.add(value) if rep.strategy == "keep" else protected.add((span.category, value)))
         if rep.strategy == "token" and pseudonym:
-            used[pseudonym] = span.category
+            used[pseudonym] = (span.category, entity.id)
         parts += [text[cursor:span.start], rep.text]
         cursor = span.end
     parts.append(text[cursor:])
@@ -100,16 +100,16 @@ def transmit(session: Session, app: AppContext, project_id: str, text: str, *, l
         raise TransmissionRefused("transmission_blocked", record.id, {"checks": checks})
     record.mapping_version = mappings.freeze(session, project_id)
     _close(session, record, "passed", {"checks": checks, "strategies": dict(strategies)}, len(text))
-    return Result(record, output, [{"pseudonym": p, "category": c} for p, c in used.items()], checks)
+    entities = [{"pseudonym": p, "category": c, "external_refs": _visible_refs(session, keys, entity_id)}
+                for p, (c, entity_id) in used.items()]
+    return Result(record, output, entities, checks)
 
 
 def _detect(session: Session, keys, text: str, language: str, ner, rules: dict) -> list:  # type: ignore[no-untyped-def]
     """Paragraph by paragraph (NER windows stay small), offsets mapped back
     to the whole text. Values already known in the project are searched too."""
-    known = TermRecognizer(
-        [(e.entity_type, canonical(keys, e)) for e in session.scalars(
-            select(Entity).where(Entity.project_id == keys.project_id, Entity.merged_into_id.is_(None)))],
-        name="known_value", confidence=0.9, min_length=3, capitalised_single_words=True)
+    known = TermRecognizer(known_terms(session, keys, token_categories(rules)), name="known_value",
+                           confidence=0.9, min_length=3, capitalised_single_words=True)
     extra = (dictionary_recognizer(session, keys), known)
     paragraphs = [(m.start(), m.group()) for m in _PARAGRAPH.finditer(text)]
     model = ner.analyze_batch([p for _, p in paragraphs], language) if ner else [[] for _ in paragraphs]
@@ -130,6 +130,17 @@ def _close(session: Session, record: Transmission, status: str, report: dict, ch
                  object_id=record.id, characters=characters,
                  tokens=int(report.get("strategies", {}).get("token", 0)), mapping_version=record.mapping_version)
     session.commit()
+
+
+def _visible_refs(session: Session, keys, entity_id: str) -> list[dict]:  # type: ignore[no-untyped-def]
+    """A client sees its own identifiers (source = its account name); all of
+    them only with registry:read. An id can itself be revealing."""
+    from cloak.entity_resolution.views import external_refs
+
+    actor = current_actor.get()
+    if actor is None or actor.allows("registry:read"):
+        return external_refs(session, keys, [entity_id]).get(entity_id, [])
+    return external_refs(session, keys, [entity_id], only_source=actor.name).get(entity_id, [])
 
 
 def _actor_id() -> str | None:

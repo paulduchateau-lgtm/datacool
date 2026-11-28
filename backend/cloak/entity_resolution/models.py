@@ -6,7 +6,7 @@ correspondence, and kept or generalised values (amounts, dates) need none.
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cloak.db import Base, new_id, utcnow
@@ -97,4 +97,22 @@ class DictionaryTerm(Base):
     # name) and, encrypted, the identifier it has there.
     source: Mapped[str] = mapped_column(String(32), default="manual")
     encrypted_external_id: Mapped[bytes | None] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class EntityExternalRef(Base):
+    """Identifier of an entity in a client application (e.g. Mission OS's
+    person "per-104"). The client is the source of truth for its entities;
+    Cloak for their pseudonyms. The identifier is encrypted (it can itself be
+    revealing, e.g. an e-mail) and found through a keyed digest."""
+
+    __tablename__ = "entity_external_refs"
+    __table_args__ = (UniqueConstraint("project_id", "source", "external_id_digest"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id", ondelete="CASCADE"), index=True)
+    source: Mapped[str] = mapped_column(String(32))  # client code, e.g. "mission-os"
+    external_id_digest: Mapped[str] = mapped_column(String(64))
+    encrypted_external_id: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

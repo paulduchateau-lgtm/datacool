@@ -7,6 +7,7 @@ from cloak.entity_resolution.models import (  # noqa: F401
     DictionaryTerm,
     Entity,
     EntityAlias,
+    EntityExternalRef,
     EntityOccurrence,
     EntitySuggestion,
 )

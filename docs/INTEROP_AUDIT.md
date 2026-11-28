@@ -16,7 +16,7 @@ Aucun développement d'intégration n'est fait à ce stade.
 | 1 | Moteur indépendant du frontend | **Oui** | Le frontend est un client de l'API comme un autre. L'API le sert seulement si `frontend/dist` existe ; un déploiement « service » peut s'en passer. |
 | 2 | Toutes les fonctions métier par API | **Partiel** | Projets, documents, traitement, référentiel, dictionnaire, export, restauration : oui. Manquent la lecture et la modification de la politique, la lecture du journal, l'annulation d'une décision. |
 | 3 | Traiter du texte sans import de fichier | **Oui** (ADR 0012) | Le texte doit être importé comme fichier `.txt`, donc stocké. Il faut une opération « transmission » sur du texte, synchrone, sans conserver le texte d'origine. |
-| 4 | Entités liées à des identifiants externes | **Partiel** | Les termes du dictionnaire portent un identifiant externe chiffré et une source. Les entités du référentiel n'en ont pas. |
+| 4 | Entités liées à des identifiants externes | **Oui** (ADR 0013) | Les termes du dictionnaire portent un identifiant externe chiffré et une source. Les entités du référentiel n'en ont pas. |
 | 5 | Dictionnaire alimenté par programme | **Oui** | `POST /api/v1/projects/{id}/dictionary` (lot, source, identifiant externe, dédoublonnage) et l'interface `DictionarySource`. |
 | 6 | Correspondances réutilisées entre traitements et conversations | **Oui, au niveau projet** | Le référentiel est propre au projet et persistant. Une conversation = des transmissions dans un même projet. |
 | 7 | Politiques configurables par projet | **Partiel** | Chaque projet a sa copie de politique (règles et moteur NER), sans API pour la lire ni la modifier. |
@@ -52,7 +52,7 @@ Aucune refonte majeure n'est nécessaire : la séparation en modules (`recognize
 3. **Comptes de service** : un jeton par application cliente, droits par portée, identité du client dans le journal. Le jeton actuel devient le compte « admin ». Fait le 28 nov. 2026.
 4. **Transmissions de texte** (fait le 28 nov. 2026) : `POST /transmissions` (texte → texte pseudonymisé), synchrone pour un texte court, job au-delà d'un seuil. Le texte d'origine n'est pas conservé ; les entités et correspondances le sont. Échec fermé (503 `privacy_engine_unavailable`, 422 `transmission_blocked`) : jamais de texte en clair renvoyé.
 5. **Restauration par transmission** et par version, en plus de l'export. Fait le 28 nov. 2026.
-6. **Identifiants externes sur les entités** : `external_source` + identifiant externe chiffré, création ou rattachement par l'API (upsert idempotent). L'application cliente pousse ses entités ; Cloak ne la lit jamais.
+6. **Identifiants externes sur les entités** (fait le 28 nov. 2026) : `external_source` + identifiant externe chiffré, création ou rattachement par l'API (upsert idempotent). L'application cliente pousse ses entités ; Cloak ne la lit jamais.
 7. **API de politique** : lecture, modification versionnée (`version` incrémentée, exports et transmissions liés à leur version).
 8. **Journal par API** (lecture filtrée par projet) et annulation des décisions.
 9. **Déploiement Scaleway documenté** : instance, volume chiffré, réseau privé entre applications, sauvegardes chiffrées, rotation des jetons. Aucune ressource créée sans autorisation.

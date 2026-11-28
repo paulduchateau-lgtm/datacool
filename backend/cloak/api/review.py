@@ -82,10 +82,10 @@ def resolve(project_id: str, issue_id: str, body: Decision, s: Session = Depends
 
 
 @router.get("/entities")
-def entities(project_id: str, category: str | None = None, s: Session = Depends(get_session),
-             app: AppContext = Depends(ctx)):
+def entities(project_id: str, category: str | None = None, external_source: str | None = None,
+             s: Session = Depends(get_session), app: AppContext = Depends(ctx)):
     _project(s, project_id)
-    return views.list_entities(s, app.vault.project_keys(s, project_id), category)
+    return views.list_entities(s, app.vault.project_keys(s, project_id), category, external_source)
 
 
 @router.post("/entities/{entity_id}/merge", status_code=status.HTTP_204_NO_CONTENT)

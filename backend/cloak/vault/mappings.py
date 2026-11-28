@@ -92,3 +92,23 @@ def lookup(session: Session, keys: ProjectKeys, pseudonym: str, version: int) ->
 def belongs_to_other_project(session: Session, project_id: str, pseudonym: str) -> bool:
     return session.scalar(select(Mapping.id).where(Mapping.pseudonym == pseudonym,
                                                    Mapping.project_id != project_id).limit(1)) is not None
+
+
+def revalue(session: Session, keys: ProjectKeys, entity: Entity, value: str) -> None:
+    """The entity's value changed (renamed by its source of truth): same
+    pseudonym, new value from the current version on. Older versions keep
+    restoring the old value."""
+    pseudonym = session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id).limit(1))
+    if pseudonym is None:
+        assign(session, keys, entity, value)
+        return
+    version = current_version(session, entity.project_id)
+    row = session.scalars(select(Mapping).where(Mapping.project_id == entity.project_id,
+                                                Mapping.pseudonym == pseudonym,
+                                                Mapping.mapping_version == version)).first()
+    if row is None:
+        row = Mapping(id=new_id(), project_id=entity.project_id, entity_id=entity.id, pseudonym=pseudonym,
+                      strategy="token", encrypted_original_value=b"", mapping_version=version)
+        session.add(row)
+    row.encrypted_original_value = Vault.seal(keys, value, kind="mapping", object_id=row.id, field="value")
+    session.flush()

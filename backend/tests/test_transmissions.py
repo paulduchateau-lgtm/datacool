@@ -22,7 +22,8 @@ def test_text_is_pseudonymised_without_storing_it(client, project, settings):
         assert original not in out and original not in r.text
     assert "[supprimé]" in out and "[montant : entre 100 k€ et 500 k€]" in out
     assert {e["category"] for e in body["entities"]} >= {"PER", "MAIL", "PRJ"}
-    assert all(set(e) == {"pseudonym", "category"} for e in body["entities"])  # no original value
+    assert all(set(e) == {"pseudonym", "category", "external_refs"} for e in body["entities"])  # no value
+    assert all(e["external_refs"] == [] for e in body["entities"])
     meta = client.get(f"{V1}/projects/{pid}/transmissions/{body['transmission_id']}").json()
     assert meta["status"] == "passed" and meta["context"] == {"client": "mission-os", "conversation": "c-981"}
     assert "text" not in meta

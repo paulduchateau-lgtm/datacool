@@ -92,7 +92,9 @@ def _propagate(ctx: JobContext) -> None:
         project, keys = s.get(Project, pid), ctx.app.vault.project_keys(s, pid)
         cache = extraction_store.ExtractionCache(ctx.app, keys)
         categories = resolution.token_categories(project_rules(s, project))
-        terms = detection.known_values(s, pid, categories, _value_reader(s, cache))
+        # Values seen in documents, plus entities and validated aliases (some pushed by a client).
+        terms = sorted(set(detection.known_values(s, pid, categories, _value_reader(s, cache)))
+                       | set(resolution.known_terms(s, keys, categories)))
         known = TermRecognizer(terms, name="known_value", confidence=0.9, capitalised_single_words=True)
         added = 0
         for doc in _docs(s, pid, *ANALYSED):

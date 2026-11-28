@@ -34,7 +34,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `recognizers` | Interface `EntityRecognizer` ; règles et validateurs, GLiNER (fenêtres avec chevauchement), heuristiques, dictionnaire, consolidation | fait ; LLM local à faire |
 | `ner` | Catalogue des modèles (révisions épinglées), téléchargement à l'installation, chargement unique hors ligne, mode dégradé | fait |
 | `processing` | Tâche `project.process` : extraction, détection, propagation, résolution, contrôles ; bilan | fait |
-| `entity_resolution` | Entités, occurrences, alias, suggestions ; rattacher, séparer, laisser en clair ; dictionnaire alimenté par API (`DictionarySource`) | fait ; identifiants externes sur les entités en 3.1 |
+| `entity_resolution` | Entités, occurrences, alias, suggestions ; rattacher, séparer, laisser en clair ; dictionnaire alimenté par API (`DictionarySource`) ; entités poussées par un client sous ses identifiants (ADR 0013) | fait |
 | `vault` | Clés, chiffrement, pseudonymes et correspondances versionnées | fait |
 | `transformations` | Jeton, tranche, suppression, conservation, décalage de dates | fait ; valeurs fictives en phase 4 |
 | `validation` | Problèmes par document, bloquants ou signalés, résolutions | fait |
@@ -87,6 +87,7 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | POST, GET | `/api/v1/projects/{id}/transmissions`, `/{t}` | Transmettre du texte, lire ses métadonnées |
 | POST | `/api/v1/projects/{id}/transmissions/{t}/restore` | Restaurer une réponse |
 | POST, GET, DELETE | `/api/v1/service-accounts` | Comptes de service (admin) |
+| PUT, GET, DELETE | `/api/v1/projects/{id}/entities/external/{source}/{external_id}` | Entité poussée par un client |
 
 Toute requête d'écriture porte l'en-tête `X-Cloak-Request: 1` (protection CSRF). `GET /api/v1/health` indique l'état du moteur NER.
 

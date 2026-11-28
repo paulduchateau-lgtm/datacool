@@ -48,7 +48,7 @@ Chaque modification incrémente `version`. Transmissions et exports enregistrent
 
 ## Transmissions de texte (existe, ADR 0012)
 
-Implémenté tel que décrit, sauf le mode asynchrone (`"async": true`), pas encore fait. Le champ `entities[].external_ref` viendra avec les identifiants externes (étape 6). Réponse actuelle : `transmission_id`, `text`, `mapping_version`, `policy_version`, `engines` (liste), `checks`, `entities` (`pseudonym`, `category`).
+Implémenté tel que décrit, sauf le mode asynchrone (`"async": true`), pas encore fait. Réponse : `transmission_id`, `text`, `mapping_version`, `policy_version`, `engines` (liste), `checks`, `entities` (`pseudonym`, `category`, `external_refs`). Un client ne voit dans `external_refs` que ses propres identifiants, sauf portée `registry:read`.
 
 ```json
 POST /projects/{p}/transmissions                          portée : transmit
@@ -98,14 +98,15 @@ POST /projects/{p}/transmissions/{t}/restore
 
 Codes d'anomalie (existent) : `unknown_token`, `altered_token`, `other_project_token`, `token_after_export`, `non_restorable_amount`, `deleted_value`, `date_unshifted`. Aucune correspondance n'est inventée.
 
-## Référentiel et identifiants externes
+## Référentiel et identifiants externes (existe, ADR 0013)
 
 L'application cliente est la source de vérité de ses entités ; elle les pousse, Cloak ne la lit jamais.
 
 ```json
 PUT /projects/{p}/entities/external/{source}/{external_id}     portée : registry:write
 {"category": "PER", "value": "Jean Dupont", "aliases": ["J. Dupont", "Monsieur Dupont"]}
-→ 200 {"entity_id": "…", "pseudonym": "[[PER_7F2A91]]", "created": false}
+→ 200 {"entity_id": "…", "pseudonym": "[[PER_7F2A91]]", "created": false, "renamed": false,
+       "homonym_of": null, "aliases_added": 2, "alias_conflicts": 0}
 ```
 
 - Idempotent : la même paire (`source`, `external_id`) désigne toujours la même entité et le même pseudonyme.
@@ -115,9 +116,10 @@ PUT /projects/{p}/entities/external/{source}/{external_id}     portée : registr
 
 | Méthode | Chemin | Portée | État |
 |---|---|---|---|
-| GET | `/projects/{p}/entities` | registry:read | existe (sans `external_ref`) |
+| GET | `/projects/{p}/entities` | registry:read | existe (avec `external_refs`) |
 | POST | `.../entities/{e}/merge`, `/keep`, `.../occurrences/{o}/split` | registry:write | existe |
-| GET | `/projects/{p}/entities?external_source=…` | registry:read | à faire |
+| GET | `/projects/{p}/entities?external_source=…` | registry:read | existe |
+| GET, DELETE | `/projects/{p}/entities/external/{source}/{id}` | registry:read, registry:write | existe |
 
 ## Dictionnaire (existe)
 
