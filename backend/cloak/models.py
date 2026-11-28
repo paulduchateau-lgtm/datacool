@@ -14,7 +14,7 @@ from cloak.entity_resolution.models import (  # noqa: F401
 from cloak.exports.models import Export  # noqa: F401
 from cloak.idempotency.models import IdempotencyRecord  # noqa: F401
 from cloak.jobs.models import Job  # noqa: F401
-from cloak.policies.models import Policy  # noqa: F401
+from cloak.policies.models import Policy, PolicyVersion  # noqa: F401
 from cloak.projects.models import Project  # noqa: F401
 from cloak.transmissions.models import Transmission  # noqa: F401
 from cloak.validation.models import ValidationResult  # noqa: F401

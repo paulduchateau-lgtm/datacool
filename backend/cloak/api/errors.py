@@ -40,6 +40,7 @@ CODES: dict[str, tuple[int, str]] = {
     "upload_too_large": (413, "Fichier trop volumineux."),
     "validation_error": (422, "Requête invalide."),
     "unknown_policy": (422, "Politique inconnue."),
+    "invalid_policy": (422, "Politique invalide : voir details.problems."),
     "unknown_job_kind": (422, "Type de tâche inconnu."),
     "unsupported_format": (422, "Format non pris en charge."),
     "action_not_allowed": (422, "Action non permise pour ce problème."),

@@ -4,7 +4,7 @@ Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwri
 
 Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `CLOAK_TEST_MODELS_DIR`).
 
-## Couverts — 93 tests (28 nov. 2026)
+## Couverts — 98 tests (28 nov. 2026)
 
 | Fichier | Couvre |
 |---|---|
@@ -16,6 +16,7 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 | `test_nova_corpus.py` | PDF mixte (page native et page scannée), corpus Nova complet avec OCR : PDF scanné traité, formats de phase 4 retenus, métadonnées et images signalées, homonyme « M. Dupont » non fusionné, aucun nom connu dans l'export ; sans OCR, page scannée bloquante et fichiers prêts exportés quand même |
 | `test_export_security.py` | Contrôle avant export bloquant, fichier retenu sans bloquer les autres, CSRF, dossier d'export borné, décalage de dates et restauration, restauration DOCX, journal et fichiers sans valeur en clair |
 | `test_ner.py` | Mode dégradé bloquant sans modèle, fenêtres avec chevauchement et positions, fusion des doublons, GLiNER réel hors ligne (si installé) |
+| `test_policy.py` | Changement versionné appliqué aux exports et transmissions, historique, refus motivés, catégorie laissée en clair signalée, étiquettes métier et re-détection, portée `policy:write` |
 | `test_external.py` | Entités poussées : idempotence, détection de valeurs et d'alias jamais vus, pseudonyme conservé si déjà connu, homonymes séparés, renommage versionné, conflits, détachement, chiffrement, visibilité par client |
 | `test_transmissions.py` | Texte pseudonymisé sans stockage, mêmes jetons entre conversations et documents, restauration par transmission et par version, échec fermé (moteur absent, contrôle bloquant), limites et contexte, idempotence |
 | `test_accounts.py` | Portée déclarée pour chaque route, portées appliquées, révocation, jetons non stockés, noms et portées validés, acteur dans le journal (requêtes et tâches), acteur local en mode Mac |
@@ -25,7 +26,7 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 
 ## À couvrir (spécification, section 12)
 
-Phase 3 (reporté) : parcours Playwright. Phase 3.1 : API de politique, journal par API.
+Phase 3 (reporté) : parcours Playwright. Phase 3.1 : journal par API, annulation des décisions.
 
 Phase 4 : relations entre tables, injection de formules neutralisée.
 

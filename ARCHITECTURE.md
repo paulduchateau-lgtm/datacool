@@ -40,6 +40,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `validation` | Problèmes par document, bloquants ou signalés, résolutions | fait |
 | `exports` | Rendu, Markdown/TXT, contrôle avant export, archive | fait |
 | `restoration` | Texte, Markdown, DOCX, par version du référentiel | fait ; CSV, JSON en phase 4 |
+| `policies` | Modèles, politique par projet, validation, versions et instantanés (ADR 0014) | fait |
 | `transmissions` | Texte → texte pseudonymisé, sans conserver le texte, échec fermé ; restauration par transmission | fait (synchrone) |
 | `accounts` | Comptes de service, portées par route, acteur courant | fait ; restriction par projet à faire |
 | `jobs`, `audit`, `storage` | Tâches persistantes, journal chaîné, fichiers chiffrés | fait |
@@ -48,7 +49,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 
 Schéma géré par migrations Alembic (`backend/cloak/migrations/`, ADR 0009), appliquées au démarrage avec sauvegarde préalable.
 
-Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `mapping_versions`, `mappings`, `exports`, `validation_results`, `jobs`, `audit_events`.
+Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `entity_external_refs`, `mapping_versions`, `mappings`, `exports`, `transmissions`, `policy_versions`, `validation_results`, `jobs`, `audit_events`, `service_accounts`, `idempotency_records`.
 
 Colonnes chiffrées (suffixe `_enc` ou préfixe `encrypted_`) : nom et description de projet, nom de fichier, valeur canonique d'entité, alias, nom de feuille, chemin JSON, paramètres de transformation.
 
@@ -76,7 +77,7 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | GET | `/api/v1/jobs/{id}`, `/api/v1/jobs/{id}/events` | État, flux SSE |
 | POST | `/api/v1/jobs/{id}/cancel`, `/resume` | Annuler, reprendre |
 | GET | `/api/v1/audit/verify` | Vérifier la chaîne du journal |
-| POST | `/api/v1/projects/{id}/process` | Traiter le lot (tâche) |
+| POST | `/api/v1/projects/{id}/process` | Traiter le lot (tâche) ; `?redetect=true` après un changement de politique |
 | GET | `/api/v1/projects/{id}/summary`, `/issues` | Bilan, problèmes |
 | POST | `/api/v1/projects/{id}/issues/{issue}/resolve` | Résoudre un problème |
 | GET | `/api/v1/projects/{id}/entities` | Référentiel |
@@ -86,6 +87,7 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | POST | `/api/v1/projects/{id}/restore`, `/restore/file` | Restaurer (par export ou par version) |
 | POST, GET | `/api/v1/projects/{id}/transmissions`, `/{t}` | Transmettre du texte, lire ses métadonnées |
 | POST | `/api/v1/projects/{id}/transmissions/{t}/restore` | Restaurer une réponse |
+| GET, PUT | `/api/v1/projects/{id}/policy`, `/policy/versions` | Politique du projet, versionnée |
 | POST, GET, DELETE | `/api/v1/service-accounts` | Comptes de service (admin) |
 | PUT, GET, DELETE | `/api/v1/projects/{id}/entities/external/{source}/{external_id}` | Entité poussée par un client |
 

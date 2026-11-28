@@ -35,6 +35,7 @@
 | Acteur inscrit dans le journal, y compris dans les tâches | `test_audit_log_records_the_acting_client_including_jobs` |
 | Transmissions : aucun texte conservé ; échec fermé (moteur indisponible, contrôle bloquant), aucun texte renvoyé en cas de refus ; réponse sans valeur d'origine | `test_text_is_pseudonymised_without_storing_it`, `test_engine_unavailable_fails_closed`, `test_blocking_check_refuses_without_returning_text` |
 | Identifiants externes chiffrés ; un client ne voit que ses propres identifiants ; homonymes jamais fusionnés ; alias en conflit refusés | `test_conflicts_detach_and_encryption`, `test_clients_only_see_their_own_identifiers`, `test_homonyms_are_never_merged` |
+| Politique versionnée avec instantanés ; affaiblissement (catégorie laissée en clair) signalé et journalisé ; modification réservée à `policy:write` | `test_versioned_change_applies_to_exports_and_transmissions`, `test_leaving_a_category_in_clear_is_reported`, `test_changing_the_policy_needs_policy_write` |
 | Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
 | Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |

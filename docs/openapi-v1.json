@@ -531,38 +531,114 @@
         "title": "OccurrenceDecision",
         "type": "object"
       },
-      "PolicyOut": {
+      "PolicyIn": {
         "properties": {
+          "human_review_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Human Review Required"
+          },
+          "ner": {
+            "additionalProperties": true,
+            "title": "Ner",
+            "type": "object"
+          },
+          "rules": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rules",
+            "type": "object"
+          }
+        },
+        "required": [
+          "rules",
+          "ner"
+        ],
+        "title": "PolicyIn",
+        "type": "object"
+      },
+      "PolicyUpdated": {
+        "properties": {
+          "categories_left_in_clear": {
+            "description": "Categories that were protected and are now kept.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories Left In Clear",
+            "type": "array"
+          },
+          "redetection_needed": {
+            "description": "Detection changed: re-run it with POST /process?redetect=true.",
+            "title": "Redetection Needed",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "redetection_needed",
+          "categories_left_in_clear"
+        ],
+        "title": "PolicyUpdated",
+        "type": "object"
+      },
+      "PolicyVersionOut": {
+        "properties": {
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
           "human_review_required": {
             "title": "Human Review Required",
             "type": "boolean"
           },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
+          "ner": {
+            "additionalProperties": true,
+            "title": "Ner",
+            "type": "object"
           },
           "rules": {
             "additionalProperties": true,
             "title": "Rules",
             "type": "object"
           },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
-          "id",
-          "slug",
-          "name",
+          "version",
           "human_review_required",
-          "rules"
+          "rules",
+          "ner",
+          "actor_id",
+          "created_at"
         ],
-        "title": "PolicyOut",
+        "title": "PolicyVersionOut",
         "type": "object"
       },
       "ProjectIn": {
@@ -974,6 +1050,80 @@
         "title": "RestoreIn",
         "type": "object"
       },
+      "cloak__api__policy__PolicyOut": {
+        "properties": {
+          "human_review_required": {
+            "title": "Human Review Required",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ner": {
+            "additionalProperties": true,
+            "title": "Ner",
+            "type": "object"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "version",
+          "human_review_required",
+          "rules",
+          "ner"
+        ],
+        "title": "PolicyOut",
+        "type": "object"
+      },
+      "cloak__api__projects__PolicyOut": {
+        "properties": {
+          "human_review_required": {
+            "title": "Human Review Required",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "human_review_required",
+          "rules"
+        ],
+        "title": "PolicyOut",
+        "type": "object"
+      },
       "cloak__api__transmissions__RestoreIn": {
         "properties": {
           "accept_altered": {
@@ -1359,7 +1509,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/PolicyOut"
+                    "$ref": "#/components/schemas/cloak__api__projects__PolicyOut"
                   },
                   "title": "Response List Templates Api V1 Policies Templates Get",
                   "type": "array"
@@ -2747,8 +2897,186 @@
         "summary": "Split"
       }
     },
+    "/api/v1/projects/{project_id}/policy": {
+      "get": {
+        "operationId": "show_api_v1_projects__project_id__policy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/cloak__api__policy__PolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Show"
+      },
+      "put": {
+        "operationId": "update_api_v1_projects__project_id__policy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyUpdated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update"
+      }
+    },
+    "/api/v1/projects/{project_id}/policy/versions": {
+      "get": {
+        "operationId": "versions_api_v1_projects__project_id__policy_versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyVersionOut"
+                  },
+                  "title": "Response Versions Api V1 Projects  Project Id  Policy Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Versions"
+      }
+    },
     "/api/v1/projects/{project_id}/process": {
       "post": {
+        "description": "``redetect=true`` (after a policy change): detection reruns; merges kept, mention decisions lost.",
         "operationId": "process_api_v1_projects__project_id__process_post",
         "parameters": [
           {
@@ -2758,6 +3086,16 @@
             "schema": {
               "title": "Project Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "redetect",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Redetect",
+              "type": "boolean"
             }
           },
           {

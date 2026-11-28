@@ -31,8 +31,9 @@ POST /service-accounts
 |---|---|---|---|
 | POST | `/projects` | admin | existe |
 | GET | `/projects/{p}` | registry:read | existe |
-| GET | `/projects/{p}/policy` | registry:read | à faire |
-| PUT | `/projects/{p}/policy` | policy:write | à faire |
+| GET | `/projects/{p}/policy` | registry:read | existe |
+| PUT | `/projects/{p}/policy` | policy:write | existe |
+| GET | `/projects/{p}/policy/versions` | registry:read | existe |
 
 ```json
 PUT /projects/{p}/policy
@@ -41,10 +42,11 @@ PUT /projects/{p}/policy
   "ner": {"model": "gliner_multi-v2.1", "threshold": 0.5,
           "labels": {"person": "PER", "organization": "ORG", "project": "PRJ", "site industriel": "LOC"}}
 }
-→ 200 {"version": 4, ...}
+→ 200 {"version": 4, "redetection_needed": true, "categories_left_in_clear": []}
+→ 422 {"error": {"code": "invalid_policy", "details": {"problems": [{"field": "rules.PER.transformation", "code": "transformation_not_allowed"}]}}}
 ```
 
-Chaque modification incrémente `version`. Transmissions et exports enregistrent la version utilisée.
+Chaque modification incrémente `version` et garde un instantané (ADR 0014). Transmissions et exports enregistrent la version utilisée. Après un changement de détection : `POST /projects/{p}/process?redetect=true`.
 
 ## Transmissions de texte (existe, ADR 0012)
 

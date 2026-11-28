@@ -50,8 +50,13 @@ class TermsIn(BaseModel):
 
 
 @router.post("/process", status_code=status.HTTP_202_ACCEPTED)
-def process(project_id: str, request: Request, s: Session = Depends(get_session)):
+def process(project_id: str, request: Request, redetect: bool = False, s: Session = Depends(get_session)):
+    """``redetect=true`` (after a policy change): detection reruns; merges kept, mention decisions lost."""
     _project(s, project_id)
+    if redetect:
+        from cloak.processing.redetect import mark_for_redetection
+
+        mark_for_redetection(s, project_id)
     job_id = request.app.state.runner.submit("project.process", project_id=project_id,
                                              payload={"project_id": project_id})
     return {"job_id": job_id}

@@ -58,6 +58,9 @@ def create_project(
     session.add(own)
     session.flush()
     project.default_policy_id = own.id
+    from cloak.policies.service import snapshot
+
+    snapshot(session, own)
     ctx.vault.create_project_keys(session, project.id)
     audit.record(session, "project.created", project_id=project.id, object_type="project",
                  object_id=project.id, policy=policy.slug, language=language)

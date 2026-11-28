@@ -20,7 +20,7 @@
 
 ## Interface
 
-- Pas d'« Annuler » après une décision, pas de relecture document par document ni de comparaison avant/après, pas d'édition de la politique ni du dictionnaire, pas de journal d'activité à l'écran (le dictionnaire est alimentable par API).
+- Pas d'« Annuler » après une décision, pas de relecture document par document ni de comparaison avant/après, pas d'édition de la politique (API seulement) ni du dictionnaire, pas de journal d'activité à l'écran (le dictionnaire est alimentable par API).
 - Mode serveur : le jeton est demandé par une fenêtre du navigateur et gardé pour l'onglet.
 
 ## Sécurité
@@ -39,4 +39,4 @@
 
 ## Interopérabilité
 
-Transmissions de texte synchrones seulement (200 000 caractères). Pas encore d'API de politique ni de journal par API ; homonymes poussés par un client non départagés dans le texte : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).
+Transmissions de texte synchrones seulement (200 000 caractères). Pas encore de journal par API ; politique modifiable par API mais pas dans l'interface ; homonymes poussés par un client non départagés dans le texte : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).
