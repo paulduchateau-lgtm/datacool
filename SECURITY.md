@@ -33,6 +33,7 @@
 | Motifs structurels (e-mail, téléphone, clés) prioritaires sur le modèle | benchmark jeu A ; `consolidate.py` |
 | Comptes de service à portées, route par route, échec fermé ; jetons stockés en SHA-256 seulement ; révocation | `test_scopes_are_enforced_per_route`, `test_every_route_declares_its_scope`, `test_revoked_token_is_refused_and_tokens_are_not_stored` |
 | Acteur inscrit dans le journal, y compris dans les tâches | `test_audit_log_records_the_acting_client_including_jobs` |
+| Transmissions : aucun texte conservé ; échec fermé (moteur indisponible, contrôle bloquant), aucun texte renvoyé en cas de refus ; réponse sans valeur d'origine | `test_text_is_pseudonymised_without_storing_it`, `test_engine_unavailable_fails_closed`, `test_blocking_check_refuses_without_returning_text` |
 | Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
 | Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |

@@ -35,6 +35,10 @@ ROUTES: dict[tuple[str, str], str] = {
     ("POST", f"{P}/suggestions/{{suggestion_id}}/reject"): "registry:write",
     ("POST", f"{P}/occurrences/{{occurrence_id}}/decision"): "registry:write",
     ("POST", f"{P}/occurrences/{{occurrence_id}}/split"): "registry:write",
+    # Transmissions: pseudonymised text only, never original values.
+    ("POST", f"{P}/transmissions"): "transmit",
+    ("GET", f"{P}/transmissions/{{transmission_id}}"): "transmit",
+    ("POST", f"{P}/transmissions/{{transmission_id}}/restore"): "restore",
     ("POST", f"{P}/restore"): "restore",
     ("POST", f"{P}/restore/file"): "restore",
     ("GET", "/api/v1/audit/verify"): "admin",

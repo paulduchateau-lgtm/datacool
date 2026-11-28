@@ -19,6 +19,8 @@ from cloak.exports.models import Export
 from cloak.ingestion.sniff import sniff
 from cloak.restoration.files import restore_file
 from cloak.restoration.service import restore_text
+from cloak.processing.pipeline import project_rules
+from cloak.projects import service as projects_service
 from cloak.transformations.dates import offset_days
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}", dependencies=[Depends(require_auth)])
@@ -32,8 +34,12 @@ class ExportIn(BaseModel):
 
 
 class RestoreIn(BaseModel):
+    """Exactly one reference: an export, or a mapping version (e.g. the one
+    returned by a transmission)."""
+
     text: str = Field(max_length=2_000_000)
-    export_id: str = Field(pattern="^[0-9a-f]{32}$")
+    export_id: str | None = Field(default=None, pattern="^[0-9a-f]{32}$")
+    mapping_version: int | None = Field(default=None, ge=1)
     accept_altered: bool = False
 
 
@@ -84,12 +90,19 @@ def download(project_id: str, export_id: str, s: Session = Depends(get_session),
 
 @router.post("/restore")
 def restore(project_id: str, body: RestoreIn, s: Session = Depends(get_session), app: AppContext = Depends(ctx)):
-    export = _export(s, project_id, body.export_id)
+    if (body.export_id is None) == (body.mapping_version is None):
+        raise ApiError("restore_reference_required")
     keys = app.vault.project_keys(s, project_id)
-    shift = offset_days(keys.lookup) if export.report.get("date_shift") else None
-    result = restore_text(s, keys, body.text, export.mapping_version, shift_days=shift,
+    if body.export_id:
+        export = _export(s, project_id, body.export_id)
+        version, shift, ref = export.mapping_version, bool(export.report.get("date_shift")), export.id
+    else:
+        _project(s, project_id)
+        version, ref = body.mapping_version, None
+        shift = project_rules(s, projects_service.get_project(s, project_id)).get("DATE", {}).get("transformation") == "shift"
+    result = restore_text(s, keys, body.text, version, shift_days=offset_days(keys.lookup) if shift else None,
                           accept_altered=body.accept_altered)
-    _audit_restore(s, project_id, export.id, result)
+    _audit_restore(s, project_id, ref, result)
     return {"text": result.text, "replaced": result.replaced,
             "issues": [vars(i) for i in result.issues]}
 
@@ -114,7 +127,7 @@ async def restore_upload(project_id: str, file: UploadFile, export_id: str = For
         "X-Cloak-Replaced": str(result.replaced), "X-Cloak-Issues": str(len(result.issues))})
 
 
-def _audit_restore(s: Session, project_id: str, export_id: str, result) -> None:  # type: ignore[no-untyped-def]
-    audit.record(s, "restoration.performed", project_id=project_id, object_type="export", object_id=export_id,
+def _audit_restore(s: Session, project_id: str, ref_id: str | None, result) -> None:  # type: ignore[no-untyped-def]
+    audit.record(s, "restoration.performed", project_id=project_id, object_type="reference", object_id=ref_id,
                  replaced=result.replaced, issues=len(result.issues))
     s.commit()

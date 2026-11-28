@@ -30,34 +30,46 @@ def digest_for(keys: ProjectKeys, category: str, value: str) -> str:
     return Vault.digest(keys, f"{category}:{resolution_key(category, value)}")
 
 
-def resolve(session: Session, keys: ProjectKeys, rules: dict, value_of: Callable[[EntityOccurrence], str]) -> int:
-    project_id = keys.project_id
-    categories = token_categories(rules)
-    entities = session.scalars(select(Entity).where(Entity.project_id == project_id)).all()
-    index = {e.canonical_lookup_digest: e for e in entities}
-    aliases = dict(session.execute(
-        select(EntityAlias.alias_lookup_digest, EntityAlias.entity_id).join(Entity)
-        .where(Entity.project_id == project_id, EntityAlias.validation_status == "validated")).all())
-    pending = session.scalars(select(EntityOccurrence).where(
-        EntityOccurrence.project_id == project_id, EntityOccurrence.entity_id.is_(None),
-        EntityOccurrence.secret.is_(False))).all()
-    created = 0
-    for occ in pending:
-        if occ.category not in categories:
-            continue
-        value = normalise_spaces(value_of(occ))
-        if not resolution_key(occ.category, value):
-            continue
-        digest = digest_for(keys, occ.category, value)
-        entity = session.get(Entity, aliases[digest]) if digest in aliases else index.get(digest)
+class Resolver:
+    """Finds or creates the entity of a value, project-wide. Used for
+    document occurrences and for text transmissions alike, so a person gets
+    the same pseudonym wherever they appear."""
+
+    def __init__(self, session: Session, keys: ProjectKeys) -> None:
+        self.session, self.keys, self.created = session, keys, 0
+        entities = session.scalars(select(Entity).where(Entity.project_id == keys.project_id)).all()
+        self.index = {e.canonical_lookup_digest: e for e in entities}
+        self.aliases = dict(session.execute(
+            select(EntityAlias.alias_lookup_digest, EntityAlias.entity_id).join(Entity)
+            .where(Entity.project_id == keys.project_id, EntityAlias.validation_status == "validated")).all())
+
+    def entity_for(self, category: str, raw_value: str, confidence: float | None) -> Entity | None:
+        value = normalise_spaces(raw_value)
+        if not resolution_key(category, value):
+            return None
+        digest = digest_for(self.keys, category, value)
+        entity = self.session.get(Entity, self.aliases[digest]) if digest in self.aliases else self.index.get(digest)
         if entity is None:
-            entity = create_entity(session, keys, occ.category, value, digest, occ.confidence)
-            index[digest] = entity
-            created += 1
-        occ.entity_id = entity.id
+            entity = create_entity(self.session, self.keys, category, value, digest, confidence)
+            self.index[digest] = entity
+            self.created += 1
+        return entity
+
+
+def resolve(session: Session, keys: ProjectKeys, rules: dict, value_of: Callable[[EntityOccurrence], str]) -> int:
+    categories = token_categories(rules)
+    resolver = Resolver(session, keys)
+    pending = session.scalars(select(EntityOccurrence).where(
+        EntityOccurrence.project_id == keys.project_id, EntityOccurrence.entity_id.is_(None),
+        EntityOccurrence.secret.is_(False))).all()
+    for occ in pending:
+        if occ.category in categories:
+            entity = resolver.entity_for(occ.category, value_of(occ), occ.confidence)
+            if entity is not None:
+                occ.entity_id = entity.id
     session.flush()
     suggest(session, keys)
-    return created
+    return resolver.created
 
 
 def create_entity(session: Session, keys: ProjectKeys, category: str, value: str, digest: str,

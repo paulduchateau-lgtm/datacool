@@ -79,3 +79,16 @@ def test_real_gliner_detects_unknown_names_offline(client, project, settings, mo
     assert {"Siobhan", "Wojciech Kowalczyk"} <= values  # missed by the heuristics alone
     exp = export(client, pid)
     assert exp["file_count"] == 1
+
+
+@pytest.mark.real_ner
+@needs_model
+def test_real_gliner_protects_a_transmission(client, project, settings, monkeypatch):
+    monkeypatch.setattr(settings, "models_dir", MODELS)
+    r = client.post(f"/api/v1/projects/{project['id']}/transmissions",
+                    json={"text": "Peux-tu résumer l'échange entre Siobhan et Wojciech Kowalczyk au sujet de Logidis ?"})
+    assert r.status_code == 201, r.text
+    out = r.json()["text"]
+    for name in ("Siobhan", "Wojciech", "Kowalczyk", "Logidis"):
+        assert name not in out
+    assert "gliner_multi-v2.1" in r.json()["engines"]

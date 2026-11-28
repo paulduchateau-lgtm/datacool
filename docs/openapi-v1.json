@@ -606,31 +606,6 @@
         "title": "ProjectOut",
         "type": "object"
       },
-      "RestoreIn": {
-        "properties": {
-          "accept_altered": {
-            "default": false,
-            "title": "Accept Altered",
-            "type": "boolean"
-          },
-          "export_id": {
-            "pattern": "^[0-9a-f]{32}$",
-            "title": "Export Id",
-            "type": "string"
-          },
-          "text": {
-            "maxLength": 2000000,
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text",
-          "export_id"
-        ],
-        "title": "RestoreIn",
-        "type": "object"
-      },
       "TermIn": {
         "properties": {
           "category": {
@@ -688,6 +663,153 @@
         "title": "TermsIn",
         "type": "object"
       },
+      "TransmissionIn": {
+        "properties": {
+          "context": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 8,
+            "title": "Context",
+            "type": "object"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "pattern": "^(fr|en)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "text": {
+            "maxLength": 2000000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TransmissionIn",
+        "type": "object"
+      },
+      "TransmissionMeta": {
+        "properties": {
+          "context": {
+            "additionalProperties": true,
+            "title": "Context",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engines": {
+            "title": "Engines",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mapping_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Version"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "report": {
+            "additionalProperties": true,
+            "title": "Report",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "policy_version",
+          "mapping_version",
+          "engines",
+          "report",
+          "context",
+          "created_at"
+        ],
+        "title": "TransmissionMeta",
+        "type": "object"
+      },
+      "TransmissionOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "engines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Engines",
+            "type": "array"
+          },
+          "entities": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Entities",
+            "type": "array"
+          },
+          "mapping_version": {
+            "title": "Mapping Version",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "transmission_id": {
+            "title": "Transmission Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transmission_id",
+          "text",
+          "mapping_version",
+          "policy_version",
+          "engines",
+          "checks",
+          "entities"
+        ],
+        "title": "TransmissionOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -726,6 +848,69 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "cloak__api__exports__RestoreIn": {
+        "description": "Exactly one reference: an export, or a mapping version (e.g. the one\nreturned by a transmission).",
+        "properties": {
+          "accept_altered": {
+            "default": false,
+            "title": "Accept Altered",
+            "type": "boolean"
+          },
+          "export_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Id"
+          },
+          "mapping_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mapping Version"
+          },
+          "text": {
+            "maxLength": 2000000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "RestoreIn",
+        "type": "object"
+      },
+      "cloak__api__transmissions__RestoreIn": {
+        "properties": {
+          "accept_altered": {
+            "default": false,
+            "title": "Accept Altered",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 2000000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "RestoreIn",
         "type": "object"
       }
     }
@@ -2331,7 +2516,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RestoreIn"
+                "$ref": "#/components/schemas/cloak__api__exports__RestoreIn"
               }
             }
           },
@@ -2531,6 +2716,207 @@
           }
         },
         "summary": "Get Summary"
+      }
+    },
+    "/api/v1/projects/{project_id}/transmissions": {
+      "post": {
+        "operationId": "transmit_api_v1_projects__project_id__transmissions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransmissionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transmit"
+      }
+    },
+    "/api/v1/projects/{project_id}/transmissions/{transmission_id}": {
+      "get": {
+        "operationId": "show_api_v1_projects__project_id__transmissions__transmission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "transmission_id",
+            "required": true,
+            "schema": {
+              "title": "Transmission Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissionMeta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Show"
+      }
+    },
+    "/api/v1/projects/{project_id}/transmissions/{transmission_id}/restore": {
+      "post": {
+        "operationId": "restore_api_v1_projects__project_id__transmissions__transmission_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "transmission_id",
+            "required": true,
+            "schema": {
+              "title": "Transmission Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/cloak__api__transmissions__RestoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore"
       }
     },
     "/api/v1/service-accounts": {

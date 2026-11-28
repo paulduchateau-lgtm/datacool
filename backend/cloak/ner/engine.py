@@ -18,8 +18,9 @@ os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 _lock = threading.Lock()
-_loaded: dict[str, object] = {}
-_errors: dict[str, str] = {}
+# Keyed by (folder, model): the same model name in two folders is two models.
+_loaded: dict[tuple[str, str], object] = {}
+_errors: dict[tuple[str, str], str] = {}
 
 
 class NerUnavailable(RuntimeError):
@@ -36,16 +37,21 @@ class NerStatus:
     load_seconds: float | None = None
 
 
-_load_times: dict[str, float] = {}
+_load_times: dict[tuple[str, str], float] = {}
+
+
+def _key(models_dir: Path, name: str) -> tuple[str, str]:
+    return str(Path(models_dir).resolve()), name
 
 
 def get_model(models_dir: Path, name: str):  # type: ignore[no-untyped-def]
     """The loaded model, or NerUnavailable with a stable code."""
     if os.environ.get("CLOAK_NER", "").lower() == "off":
         raise NerUnavailable("ner_disabled")
+    key = _key(models_dir, name)
     with _lock:
-        if name in _loaded:
-            return _loaded[name]
+        if key in _loaded:
+            return _loaded[key]
         if not is_installed(models_dir, name):
             raise NerUnavailable("model_not_installed")
         try:
@@ -65,10 +71,10 @@ def get_model(models_dir: Path, name: str):  # type: ignore[no-untyped-def]
                                            map_location="cpu")
             model.eval()
         except Exception as exc:  # corrupt or incompatible files: a code, never the message
-            _errors[name] = "model_load_failed"
+            _errors[key] = "model_load_failed"
             raise NerUnavailable("model_load_failed") from exc
-        _load_times[name] = round(time.monotonic() - started, 1)
-        _loaded[name] = model
+        _load_times[key] = round(time.monotonic() - started, 1)
+        _loaded[key] = model
         return model
 
 
@@ -78,10 +84,11 @@ def status(models_dir: Path, name: str, *, load: bool = False) -> NerStatus:
             get_model(models_dir, name)
         except NerUnavailable as exc:
             return NerStatus(False, name, exc.code)
-    if name in _loaded:
-        return NerStatus(True, name, None, _load_times.get(name))
+    key = _key(models_dir, name)
+    if key in _loaded:
+        return NerStatus(True, name, None, _load_times.get(key))
     if os.environ.get("CLOAK_NER", "").lower() == "off":
         return NerStatus(False, name, "ner_disabled")
     if not is_installed(models_dir, name):
         return NerStatus(False, name, "model_not_installed")
-    return NerStatus(True, name, _errors.get(name))
+    return NerStatus(key not in _errors, name, _errors.get(key))

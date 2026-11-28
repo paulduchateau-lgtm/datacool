@@ -15,5 +15,6 @@ from cloak.idempotency.models import IdempotencyRecord  # noqa: F401
 from cloak.jobs.models import Job  # noqa: F401
 from cloak.policies.models import Policy  # noqa: F401
 from cloak.projects.models import Project  # noqa: F401
+from cloak.transmissions.models import Transmission  # noqa: F401
 from cloak.validation.models import ValidationResult  # noqa: F401
 from cloak.vault.models import Mapping, MappingVersion, ProjectKey  # noqa: F401

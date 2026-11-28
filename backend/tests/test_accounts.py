@@ -119,3 +119,14 @@ class _Authed:
 
     def get(self, url):
         return self.client.get(url, headers=_as(self.token))
+
+
+def test_transmit_only_account_cannot_restore_or_read_values(server):
+    pid = server.post(f"{V1}/projects", json={"name": "x"}, headers=_as(ADMIN)).json()["id"]
+    app_token = _account(server, "llm-gateway", ["transmit"])
+    r = server.post(f"{V1}/projects/{pid}/transmissions", json={"text": "Note sur Jean Dupont."}, headers=_as(app_token))
+    assert r.status_code == 201 and "Jean Dupont" not in r.text
+    tid = r.json()["transmission_id"]
+    r = server.post(f"{V1}/projects/{pid}/transmissions/{tid}/restore", json={"text": "x"}, headers=_as(app_token))
+    assert r.status_code == 403 and r.json()["error"]["details"]["required"] == "restore"
+    assert server.get(f"{V1}/projects/{pid}/entities", headers=_as(app_token)).status_code == 403

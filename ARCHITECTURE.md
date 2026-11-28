@@ -40,6 +40,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `validation` | Problèmes par document, bloquants ou signalés, résolutions | fait |
 | `exports` | Rendu, Markdown/TXT, contrôle avant export, archive | fait |
 | `restoration` | Texte, Markdown, DOCX, par version du référentiel | fait ; CSV, JSON en phase 4 |
+| `transmissions` | Texte → texte pseudonymisé, sans conserver le texte, échec fermé ; restauration par transmission | fait (synchrone) |
 | `accounts` | Comptes de service, portées par route, acteur courant | fait ; restriction par projet à faire |
 | `jobs`, `audit`, `storage` | Tâches persistantes, journal chaîné, fichiers chiffrés | fait |
 
@@ -82,7 +83,10 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | POST | `.../entities/{e}/merge`, `/keep`, `.../suggestions/{s}/reject`, `.../occurrences/{o}/decision`, `/split` | Décisions |
 | GET, POST | `/api/v1/projects/{id}/dictionary` | Dictionnaire métier (lot, source, identifiant externe) |
 | POST, GET | `/api/v1/projects/{id}/exports`, `.../exports/{e}/download` | Exporter, télécharger |
-| POST | `/api/v1/projects/{id}/restore`, `/restore/file` | Restaurer |
+| POST | `/api/v1/projects/{id}/restore`, `/restore/file` | Restaurer (par export ou par version) |
+| POST, GET | `/api/v1/projects/{id}/transmissions`, `/{t}` | Transmettre du texte, lire ses métadonnées |
+| POST | `/api/v1/projects/{id}/transmissions/{t}/restore` | Restaurer une réponse |
+| POST, GET, DELETE | `/api/v1/service-accounts` | Comptes de service (admin) |
 
 Toute requête d'écriture porte l'en-tête `X-Cloak-Request: 1` (protection CSRF). `GET /api/v1/health` indique l'état du moteur NER.
 

@@ -39,4 +39,4 @@
 
 ## Interopérabilité
 
-Pas de transmission de texte sans import, pas d'identifiant externe sur les entités, pas d'API de politique, pas de comptes de service, pas de versionnement d'API : voir `docs/INTEROP_AUDIT.md` (phase 3.1 proposée).
+Transmissions de texte synchrones seulement (200 000 caractères). Pas encore d'identifiants externes sur les entités ni d'API de politique : voir `docs/INTEROP_AUDIT.md` (phase 3.1 en cours).

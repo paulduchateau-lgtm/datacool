@@ -46,7 +46,9 @@ PUT /projects/{p}/policy
 
 Chaque modification incrémente `version`. Transmissions et exports enregistrent la version utilisée.
 
-## Transmissions de texte
+## Transmissions de texte (existe, ADR 0012)
+
+Implémenté tel que décrit, sauf le mode asynchrone (`"async": true`), pas encore fait. Le champ `entities[].external_ref` viendra avec les identifiants externes (étape 6). Réponse actuelle : `transmission_id`, `text`, `mapping_version`, `policy_version`, `engines` (liste), `checks`, `entities` (`pseudonym`, `category`).
 
 ```json
 POST /projects/{p}/transmissions                          portée : transmit
@@ -83,8 +85,8 @@ Le texte d'origine n'est pas conservé. Les entités et correspondances le sont 
 | Méthode | Chemin | Portée | État |
 |---|---|---|---|
 | POST | `/projects/{p}/restore` avec `export_id` | restore | existe |
-| POST | `/projects/{p}/transmissions/{t}/restore` | restore | à faire |
-| POST | `/projects/{p}/restore` avec `mapping_version` | restore | à faire |
+| POST | `/projects/{p}/transmissions/{t}/restore` | restore | existe |
+| POST | `/projects/{p}/restore` avec `mapping_version` | restore | existe |
 
 ```json
 POST /projects/{p}/transmissions/{t}/restore
