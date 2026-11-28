@@ -18,6 +18,7 @@ Relevé le 28 nov. 2026 depuis les métadonnées des paquets installés (`uv.loc
 | pypdfium2 (inclut PDFium) | 5.15.2 | Apache-2.0 ou BSD-3-Clause |
 | python-docx (et lxml) | 1.2.0 | MIT (lxml : BSD-3-Clause) |
 | pillow | 13.0.0 | MIT-CMU |
+| alembic (et mako) | 1.20.1 (1.4.3) | MIT |
 | pyobjc-framework-Vision (macOS uniquement) | 13.1 | MIT |
 | opentelemetry-api (tiré par FastAPI, désactivé) | 1.45.2 | Apache-2.0 |
 | certifi (dépendance transitive) | 2026.11.20 | MPL-2.0 |

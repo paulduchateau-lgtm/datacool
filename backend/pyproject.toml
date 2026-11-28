@@ -19,6 +19,7 @@ dependencies = [
     "pyobjc-framework-vision>=13.1 ; sys_platform == 'darwin'",
     "pyobjc-framework-quartz>=13.1 ; sys_platform == 'darwin'",
     "pillow>=13.0.0",
+    "alembic>=1.14",
 ]
 
 [dependency-groups]

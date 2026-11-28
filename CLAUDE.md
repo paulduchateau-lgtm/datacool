@@ -45,6 +45,10 @@ Cloak est un produit autonome. Il pourra être consommé comme **service privé*
 
 `uv run cloak demo benchmark ../demo/nova --model gliner_multi-v2.1`. Les jeux réservés B, C et D (`cloak/demo/holdout*.py`) ont déjà servi à une mesure : ne jamais régler les détecteurs dessus, écrire un nouveau jeu.
 
+## Base de données
+
+Toute modification d'un modèle SQLAlchemy s'accompagne d'une migration : `uv run cloak db revision -m "…"`, puis relire le fichier généré dans `cloak/migrations/versions/`. `test_migrations.py` échoue sinon. Jamais de `create_all` sur une vraie base (ADR 0009).
+
 ## Avant de modifier
 
 Lire l'ADR concerné dans `docs/adr/`. Toute décision structurante ajoute un ADR.

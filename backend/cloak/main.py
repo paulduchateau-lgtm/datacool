@@ -44,7 +44,7 @@ def build_context(settings: Settings) -> AppContext:
     os.umask(0o077)  # database, WAL and temporary files: owner only
     settings.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     settings.tmp_dir.mkdir(exist_ok=True, mode=0o700)
-    init_engine(f"sqlite:///{settings.db_path}")
+    init_engine(f"sqlite:///{settings.db_path}", settings.db_path)
     with session_factory()() as s:
         seed_templates(s)
     return AppContext(settings=settings, vault=Vault(load_master_key(settings)), blobs=BlobStore(settings.blob_dir))

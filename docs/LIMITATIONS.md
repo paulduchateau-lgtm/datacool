@@ -29,7 +29,6 @@
 - Mode serveur : un jeton unique, sans comptes ni rôles.
 - Le texte des exceptions peut apparaître dans les journaux applicatifs locaux (stderr), pas en base.
 - Le chaînage du journal détecte une modification isolée, pas une réécriture complète par quelqu'un qui a l'accès en écriture.
-- Pas de migration de schéma : une base créée en phase 2 doit être recréée (aucune donnée réelle n'existe).
 
 ## Vérification
 
@@ -40,4 +39,4 @@
 
 ## Interopérabilité
 
-Pas de transmission de texte sans import, pas d'identifiant externe sur les entités, pas d'API de politique, pas de comptes de service, pas de versionnement d'API ni de migrations : voir `docs/INTEROP_AUDIT.md` (phase 3.1 proposée).
+Pas de transmission de texte sans import, pas d'identifiant externe sur les entités, pas d'API de politique, pas de comptes de service, pas de versionnement d'API : voir `docs/INTEROP_AUDIT.md` (phase 3.1 proposée).

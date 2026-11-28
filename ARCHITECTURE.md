@@ -44,6 +44,8 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 
 ## Modèle de données
 
+Schéma géré par migrations Alembic (`backend/cloak/migrations/`, ADR 0009), appliquées au démarrage avec sauvegarde préalable.
+
 Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `mapping_versions`, `mappings`, `exports`, `validation_results`, `jobs`, `audit_events`.
 
 Colonnes chiffrées (suffixe `_enc` ou préfixe `encrypted_`) : nom et description de projet, nom de fichier, valeur canonique d'entité, alias, nom de feuille, chemin JSON, paramètres de transformation.

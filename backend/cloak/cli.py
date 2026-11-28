@@ -20,6 +20,12 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("src", type=Path)
     bench.add_argument("--model", default=None, help="Modèle GLiNER (par défaut : aucun)")
     bench.add_argument("--models-dir", type=Path, default=None)
+    db = sub.add_parser("db", help="Schéma de la base (migrations).")
+    db_sub = db.add_subparsers(dest="db_cmd", required=True)
+    db_sub.add_parser("status", help="Révision actuelle, révision attendue, écarts.")
+    db_sub.add_parser("upgrade", help="Applique les migrations (sauvegarde avant).")
+    rev = db_sub.add_parser("revision", help="Développement : crée une migration depuis les modèles.")
+    rev.add_argument("-m", "--message", required=True)
     models = sub.add_parser("models", help="Modèles de détection locaux.")
     models_sub = models.add_subparsers(dest="models_cmd", required=True)
     dl = models_sub.add_parser("download", help="Télécharge un modèle (installation uniquement).")
@@ -42,6 +48,23 @@ def main(argv: list[str] | None = None) -> int:
 
         for path in generate(args.out):
             print(path)
+        return 0
+    if args.cmd == "db":
+        from sqlalchemy import create_engine
+
+        from cloak import migrate
+        from cloak.config import get_settings
+
+        if args.db_cmd == "revision":
+            migrate.new_revision(args.message)
+            return 0
+        settings = get_settings()
+        engine = create_engine(f"sqlite:///{settings.db_path}")
+        if args.db_cmd == "upgrade":
+            print(migrate.upgrade(engine, settings.db_path))
+        else:
+            print(f"actuelle : {migrate.current(engine) or 'aucune'}  attendue : {migrate.head()}")
+            print(f"écarts avec les modèles : {len(migrate.diff(engine))}")
         return 0
     if args.cmd == "models":
         from cloak.config import get_settings

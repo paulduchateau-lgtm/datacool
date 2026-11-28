@@ -25,11 +25,11 @@ Réserves (reportées, pas oubliées) :
 - Scripts Mac sur un Mac vierge avec la clé dans le trousseau.
 - Corpus réservé plus large ; règles anglaises (dates, montants, adresses).
 
-## Phase 3.1 : préparation de l'interopérabilité (proposée, à valider)
+## Phase 3.1 : préparation de l'interopérabilité (en cours)
 
 Objectif : que Cloak puisse être consommé comme service privé par des applications tierces (Mission OS en premier), sans les intégrer. Audit et justification : `docs/INTEROP_AUDIT.md`. Contrats : `docs/API_CONTRACTS.md`.
 
-1. Migrations Alembic.
+1. Migrations Alembic : **fait le 28 nov. 2026** (ADR 0009).
 2. API `/api/v1` : erreurs à codes stables, `Idempotency-Key`, OpenAPI comme contrat, tests de contrat.
 3. Comptes de service avec portées et identité du client dans le journal.
 4. Transmissions de texte (sans import de fichier, texte d'origine non conservé, échec fermé).

@@ -6,6 +6,7 @@ application-level encryption rather than SQLCipher.
 """
 
 import uuid
+from pathlib import Path
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -29,7 +30,8 @@ _engine: Engine | None = None
 _Session: sessionmaker[Session] | None = None
 
 
-def init_engine(url: str) -> Engine:
+def init_engine(url: str, db_path: Path | None = None) -> Engine:
+    """Opens the database and brings its schema to the latest migration."""
     global _engine, _Session
     engine = create_engine(url, connect_args={"check_same_thread": False})
 
@@ -41,9 +43,9 @@ def init_engine(url: str) -> Engine:
         cur.execute("PRAGMA secure_delete=ON")  # overwrite freed pages
         cur.close()
 
-    from cloak import models  # noqa: F401  register tables
+    from cloak import migrate, models  # noqa: F401  register tables
 
-    Base.metadata.create_all(engine)
+    migrate.upgrade(engine, db_path)
     _engine, _Session = engine, sessionmaker(engine, expire_on_commit=False)
     return engine
 

@@ -30,7 +30,7 @@ Aucun développement d'intégration n'est fait à ce stade.
 
 | Point | Gravité | Commentaire |
 |---|---|---|
-| Pas de migrations de schéma (`create_all`) | Haute | Bloquant pour des déploiements indépendants qui évoluent : Alembic nécessaire avant toute donnée réelle. |
+| ~~Pas de migrations de schéma~~ | Résolu | Alembic en place le 28 nov. 2026 (ADR 0009). |
 | Un seul jeton d'API, sans droits ni identité de client | Haute | Le journal ne sait pas quelle application a agi. Il faut des comptes de service avec des droits (`transmit`, `restore`, `registry:read`, `registry:write`, `admin`). |
 | Pas de version dans les chemins d'API (`/api/...`) | Moyenne | À figer en `/api/v1` avant le premier client externe ; l'interface actuelle peut migrer en même temps. |
 | Erreurs en français libre (`detail`) | Moyenne | Un client machine a besoin de codes stables : `{"error": {"code", "message"}}`. |
@@ -47,7 +47,7 @@ Aucune refonte majeure n'est nécessaire : la séparation en modules (`recognize
 
 À valider avant tout développement. Ordre proposé :
 
-1. **Migrations Alembic** et schéma de base figé (prérequis à tout le reste).
+1. **Migrations Alembic** et schéma de base figé (prérequis à tout le reste). Fait le 28 nov. 2026.
 2. **API v1** : préfixe `/api/v1`, erreurs à codes stables, `Idempotency-Key`, OpenAPI publié comme contrat avec tests de contrat.
 3. **Comptes de service** : un jeton par application cliente, droits par portée, identité du client dans le journal. Le jeton actuel devient le compte « admin ».
 4. **Transmissions de texte** : `POST /transmissions` (texte → texte pseudonymisé), synchrone pour un texte court, job au-delà d'un seuil. Le texte d'origine n'est pas conservé ; les entités et correspondances le sont. Échec fermé (503 `privacy_engine_unavailable`, 422 `transmission_blocked`) : jamais de texte en clair renvoyé.

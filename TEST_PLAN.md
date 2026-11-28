@@ -4,7 +4,7 @@ Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwri
 
 Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `CLOAK_TEST_MODELS_DIR`).
 
-## Couverts — 59 tests (28 nov. 2026)
+## Couverts — 64 tests (28 nov. 2026)
 
 | Fichier | Couvre |
 |---|---|
@@ -16,6 +16,7 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 | `test_nova_corpus.py` | PDF mixte (page native et page scannée), corpus Nova complet avec OCR : PDF scanné traité, formats de phase 4 retenus, métadonnées et images signalées, homonyme « M. Dupont » non fusionné, aucun nom connu dans l'export ; sans OCR, page scannée bloquante et fichiers prêts exportés quand même |
 | `test_export_security.py` | Contrôle avant export bloquant, fichier retenu sans bloquer les autres, CSRF, dossier d'export borné, décalage de dates et restauration, restauration DOCX, journal et fichiers sans valeur en clair |
 | `test_ner.py` | Mode dégradé bloquant sans modèle, fenêtres avec chevauchement et positions, fusion des doublons, GLiNER réel hors ligne (si installé) |
+| `test_migrations.py` | Base neuve au niveau attendu et sans écart avec les modèles, base ancienne adoptée avec ses données, schéma inconnu refusé, sauvegarde 0600 complète, double démarrage sans migration ni sauvegarde |
 | `test_demo.py` | Corpus Nova Industrie importable sans rejet, pièges présents (feuille masquée, commentaire, identifiants partagés, formule, scan sans texte) |
 
 ## À couvrir (spécification, section 12)
