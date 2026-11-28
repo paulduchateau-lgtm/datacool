@@ -4,7 +4,7 @@ Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwri
 
 Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `CLOAK_TEST_MODELS_DIR`).
 
-## Couverts — 107 tests (28 nov. 2026)
+## Couverts — 115 tests (28 nov. 2026)
 
 | Fichier | Couvre |
 |---|---|
@@ -16,6 +16,7 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 | `test_nova_corpus.py` | PDF mixte (page native et page scannée), corpus Nova complet avec OCR : PDF scanné traité, formats de phase 4 retenus, métadonnées et images signalées, homonyme « M. Dupont » non fusionné, aucun nom connu dans l'export ; sans OCR, page scannée bloquante et fichiers prêts exportés quand même |
 | `test_export_security.py` | Contrôle avant export bloquant, fichier retenu sans bloquer les autres, CSRF, dossier d'export borné, décalage de dates et restauration, restauration DOCX, journal et fichiers sans valeur en clair |
 | `test_ner.py` | Mode dégradé bloquant sans modèle, fenêtres avec chevauchement et positions, fusion des doublons, GLiNER réel hors ligne (si installé) |
+| `test_structured.py` | Jointures préservées sur trois fichiers, reconstruction propre, formule neutralisée, secret supprimé ; homonymes séparés par matricule ; valeurs fictives partagées par un groupe et restaurées ; arrondi et généralisation avec types conservés ; règles invalides refusées ; portée projet ; restauration JSON ; clé JSON bloquante |
 | `test_backup.py` | Archive 0600 sans clé maîtresse ni valeur en clair, vérification complète, mauvaise clé détectée, archive altérée refusée, restauration dans un dossier vide puis démarrage |
 | `test_undo_audit.py` | Annulation d'un rattachement, d'une suggestion rejetée, d'une exclusion de document, d'une séparation ; journal par API paginé, filtré, sans valeur, chaîné ; portée `audit:read` |
 | `test_policy.py` | Changement versionné appliqué aux exports et transmissions, historique, refus motivés, catégorie laissée en clair signalée, étiquettes métier et re-détection, portée `policy:write` |
@@ -30,6 +31,6 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 
 Phase 3 (reporté) : parcours Playwright. Phase 3.1 : terminée. Restent hors 3.1 : parcours Playwright, essai réel sur Scaleway.
 
-Phase 4 : relations entre tables, injection de formules neutralisée.
+Phase 4 : couverte par `test_structured.py` ; pas de jeu réservé de fichiers structurés.
 
 Phase 5 : non-divulgation des valeurs connues, métadonnées retirées, correspondances absentes des archives, fichiers temporaires nettoyés, accès non autorisés, documents malveillants, contenus distants embarqués, benchmark de performance. Mesures de détection : `docs/BENCHMARK.md` (`cloak demo benchmark`).

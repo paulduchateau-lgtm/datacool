@@ -25,7 +25,7 @@ _DATE = next(p for cat, _, p, _, _ in RULES if cat == "DATE")
 @dataclass
 class Issue:
     code: str  # unknown_token | altered_token | other_project_token | token_after_export
-    #            non_restorable_amount | deleted_value | date_unshifted
+    #            non_restorable_amount | deleted_value | date_unshifted | fake_value_restored
     start: int
     end: int
     token: str | None = None
@@ -42,6 +42,7 @@ class Restored:
 def restore_text(session: Session, keys: ProjectKeys, text: str, version: int, *, shift_days: int | None,
                  accept_altered: bool = False) -> Restored:
     result = Restored(text="")
+    text = _restore_fakes(session, keys, text, version, result)
     out, cursor, cache = [], 0, {}
 
     def value_of(token: str) -> tuple[str | None, str]:
@@ -88,5 +89,23 @@ def _unshift_dates(text: str, shift_days: int, result: Restored) -> str:
             parts += [text[cursor:m.start()], original]
             cursor = m.end()
             result.issues.append(Issue("date_unshifted", m.start(), m.end()))
+    parts.append(text[cursor:])
+    return "".join(parts)
+
+
+def _restore_fakes(session: Session, keys: ProjectKeys, text: str, version: int, result: Restored) -> str:
+    """Fictitious values written by an export (structured data) are restored
+    when they appear exactly. Flagged: an answer could quote a fictitious
+    value for another reason."""
+    fakes = mappings.fake_values(session, keys, version)
+    if not fakes:
+        return text
+    pattern = re.compile(r"(?<!\w)(" + "|".join(re.escape(f) for f in sorted(fakes, key=len, reverse=True)) + r")(?!\w)")
+    parts, cursor = [], 0
+    for m in pattern.finditer(text):
+        parts += [text[cursor:m.start()], fakes[m.group(1)]]
+        cursor = m.end()
+        result.replaced += 1
+        result.issues.append(Issue("fake_value_restored", m.start(), m.end(), m.group(1)))
     parts.append(text[cursor:])
     return "".join(parts)

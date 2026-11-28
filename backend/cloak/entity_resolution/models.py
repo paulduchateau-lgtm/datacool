@@ -52,6 +52,14 @@ class EntityOccurrence(Base):
     json_path_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     detector: Mapped[str] = mapped_column(String(32))
     confidence: Mapped[float | None] = mapped_column(Float)
+    # Structured data: value used for resolution when it differs from the cell
+    # (composite identity "Prénom Nom"), the row key that disambiguates
+    # homonyms (e.g. an employee number, as a keyed digest), and the column
+    # rule that decides the transformation.
+    encrypted_resolution_value: Mapped[bytes | None] = mapped_column(LargeBinary)
+    encrypted_row_key: Mapped[bytes | None] = mapped_column(LargeBinary)
+    column_rule_id: Mapped[str | None] = mapped_column(String(32))
+    role: Mapped[str | None] = mapped_column(String(16))
     # Mention-level decision by a person: None (policy applies) | keep | transform
     decision: Mapped[str | None] = mapped_column(String(16))
     review_status: Mapped[str] = mapped_column(String(16), default="auto")

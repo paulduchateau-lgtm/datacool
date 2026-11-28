@@ -5,7 +5,7 @@
 | 1. Product design | Directions, design system, maquettes, revue UX (Paper) | validée le 28 nov. 2026 |
 | 2. Fondations techniques | Architecture, modèle de données, projets, stockage chiffré, tâches, installation Mac et Docker, projet de démonstration | livrée le 28 nov. 2026 (voir limites) |
 | 3. MVP documentaire | Extraction PDF/DOCX/TXT/Markdown, OCR, détection hybride, résolution d'entités, référentiel, jetons, export Markdown/TXT, restauration, frontend du parcours par lot | terminée le 28 nov. 2026, sous réserves (voir ci-dessous) |
-| 4. Données structurées | Excel, CSV, JSON, règles par colonne, correspondances inter-fichiers, valeurs fictives, transformations numériques et temporelles | à faire |
+| 4. Données structurées | Excel, CSV, JSON, règles par colonne, correspondances inter-fichiers, valeurs fictives, transformations numériques et temporelles | terminée le 28 nov. 2026 (ADR 0016), sous réserves |
 | 5. Sécurisation avancée | Contrôles d'export, accès multi-utilisateurs, sauvegardes, rotation des clés, tests de non-divulgation, benchmarks, documentation de sécurité | à faire |
 | 6. Évolutions | Serveur MCP, extension navigateur, intégration Finder, proxy API LLM, RAG, connecteurs | maquettées, non développées |
 
@@ -40,6 +40,12 @@ Objectif : que Cloak puisse être consommé comme service privé par des applica
 9. Déploiement Scaleway documenté (aucune ressource créée sans autorisation) : **fait le 28 nov. 2026** (`docs/DEPLOY_SCALEWAY.md`, commandes `cloak backup`).
 
 L'intégration Mission OS elle-même ne commence qu'après validation, dans le dépôt de Mission OS.
+
+## Phase 4 : bilan au 28 nov. 2026
+
+Fait et testé : connecteurs CSV, XLSX, JSON ; éléments masqués exclus et signalés ; profil et règle par colonne (portée feuille, fichier, projet) ; identité composée Prénom + Nom avec matricule pour les homonymes ; jointures entre fichiers détectées, jointures cassées signalées, groupes ; valeurs fictives cohérentes entre fichiers ; arrondi, facteur, décalage, généralisation ; reconstruction CSV, XLSX propre, JSON ; injection de formules neutralisée ; restauration CSV et JSON ; écran « Données » (grille, règle, jointures). Classeur d'effectifs ajouté au corpus Nova.
+
+Réserves : pas de mesure chiffrée de la détection sur des fichiers structurés réservés (seulement les tests sur le corpus Nova) ; limites listées dans l'ADR 0016.
 
 ## Phase 5 : ajouts issus de la phase 3
 

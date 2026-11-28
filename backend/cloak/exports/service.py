@@ -17,7 +17,8 @@ from cloak.documents import extraction_store
 from cloak.documents.models import Document, DocumentStatus
 from cloak.entity_resolution.models import Entity
 from cloak.entity_resolution.service import canonical
-from cloak.exports import control, markdown
+from cloak.documents.service import read_original
+from cloak.exports import control, markdown, structured_out
 from cloak.exports.models import Export
 from cloak.exports.render import render_document
 from cloak.policies.models import Policy
@@ -59,11 +60,13 @@ def create_export(session: Session, ctx: AppContext, project_id: str, fmt: str,
     files, report_docs, versions = [], [], {}
     for n, doc in enumerate(docs, start=1):
         nd = extraction_store.load(ctx, keys, doc)
-        rendered = render_document(session, doc, nd, rules, shift_days)
-        output = markdown.assemble(nd.fragments, rendered.texts, fmt)
+        rendered = render_document(session, doc, nd, rules, shift_days, keys=keys, language=project.language)
+        structured = (nd.structure or {}).get("kind") in structured_out.EXTENSIONS
+        output = "\n".join(rendered.texts) if structured else markdown.assemble(nd.fragments, rendered.texts, fmt)
         accepted = {r.check_code for r in session.scalars(select(ValidationResult).where(
             ValidationResult.document_id == doc.id, ValidationResult.resolution == "accept_as_is"))}
-        issues = control.check(output, rendered.protected | entity_values, rendered.kept, rules, accepted)
+        issues = control.check(output, rendered.protected | entity_values, rendered.kept, rules, accepted,
+                               rendered.generated)
         blocking = [i for i in issues if i[1] == "blocking"]
         entry = {"document_id": doc.id, "included": not blocking, "strategies": dict(rendered.strategies),
                  "kept": dict(rendered.kept_categories), "checks": [{"code": c, "severity": s, **d} for c, s, d in issues]}
@@ -76,6 +79,12 @@ def create_export(session: Session, ctx: AppContext, project_id: str, fmt: str,
             refresh_status(session, doc)
             continue
         versions[doc.id] = doc.extraction_version or 0
+        if structured:
+            data, neutralised = structured_out.build(nd, rendered.texts, read_original(session, ctx, doc))
+            entry["formulas_neutralised"] = neutralised
+            name = _safe_name(n, _filename(session, ctx, keys, doc), structured_out.EXTENSIONS[nd.structure["kind"]])
+            files.append((name, data))
+            continue
         name = _safe_name(n, _filename(session, ctx, keys, doc), fmt)
         files.append((name, output.encode()))
     policy = session.get(Policy, project.default_policy_id)

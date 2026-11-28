@@ -13,6 +13,9 @@ export const ISSUE: Record<string, string> = {
   known_value_in_output: "Une valeur protégée est restée en clair",
   residual_identifier: "Un identifiant est resté en clair",
   ner_unavailable: "Détecté sans le moteur de reconnaissance des noms : export bloqué",
+  sensitive_json_keys: "Une clé JSON ressemble à un nom ou un identifiant (les clés ne sont pas transformées)",
+  rows_not_processed: "Fichier tronqué : des lignes n'ont pas été analysées",
+  cells_not_processed: "Fichier tronqué : des cellules n'ont pas été analysées",
 };
 
 export const NER_REASON: Record<string, string> = {
@@ -36,6 +39,11 @@ export const NOTE: Record<string, (n: number) => string> = {
   tracked_changes_removed: (n) => `Suivi des modifications retiré de ${n} fichier${n > 1 ? "s" : ""}`,
   embedded_object_removed: (n) => `Objets intégrés retirés de ${n} fichier${n > 1 ? "s" : ""}`,
   ocr_no_text: (n) => `Aucun texte lu sur ${n} image${n > 1 ? "s" : ""}`,
+  hidden_content_removed: (n) => `Feuilles, lignes ou colonnes masquées retirées (${n} fichier${n > 1 ? "s" : ""})`,
+  formulas_as_values: (n) => `Formules exportées comme valeurs (${n} fichier${n > 1 ? "s" : ""})`,
+  formula_without_value: (n) => `Formules sans valeur calculée, exportées vides (${n} fichier${n > 1 ? "s" : ""})`,
+  formula_injection_neutralised: (n) => `Cellules qui seraient exécutées comme formules neutralisées (${n} fichier${n > 1 ? "s" : ""})`,
+  external_links_removed: (n) => `Liens externes retirés (${n} fichier${n > 1 ? "s" : ""})`,
   identity_ambiguous: () => "",
   identity_suggestion: () => "",
 };
@@ -54,3 +62,10 @@ export const DOC_STATUS: Record<string, string> = {
   imported: "En attente", processing: "En traitement", detected: "En traitement",
   ready: "Traité automatiquement", exception: "Exception à résoudre", rejected: "Refusé",
 };
+
+export const TRANSFORMATION: Record<string, string> = {
+  keep: "en clair", token: "jeton", fake: "valeur fictive", range: "tranche", round: "arrondi",
+  scale: "facteur", shift: "décalage", generalize: "généralisation", delete: "supprimé",
+};
+
+export const STRUCTURED_MIME = ["text/csv", "application/json", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];

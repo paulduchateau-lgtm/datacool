@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Shell } from "./components/Shell";
 import { Batch } from "./pages/Batch";
+import { Data } from "./pages/Data";
 import { Entities } from "./pages/Entities";
 import { ExportPage } from "./pages/ExportPage";
 import { Problems } from "./pages/Problems";
@@ -35,6 +36,7 @@ export function App() {
       {pid && route.section === "lot" && <Batch key={pid} pid={pid} />}
       {pid && route.section === "problemes" && <Problems key={pid} pid={pid} />}
       {pid && route.section === "entites" && <Entities key={pid} pid={pid} />}
+      {pid && route.section === "donnees" && <Data key={pid} pid={pid} />}
       {pid && route.section === "export" && <ExportPage key={pid} pid={pid} />}
       {pid && route.section === "restauration" && <Restore key={pid} pid={pid} />}
     </Shell>

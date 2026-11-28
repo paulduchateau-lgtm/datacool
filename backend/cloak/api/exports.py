@@ -121,7 +121,7 @@ async def restore_upload(project_id: str, file: UploadFile, export_id: str = For
     except ValueError as exc:
         raise ApiError("unsupported_format") from exc
     _audit_restore(s, project_id, export.id, result)
-    suffix = {"text/markdown": ".md", "text/plain": ".txt"}.get(mime, ".docx")
+    suffix = {"text/markdown": ".md", "text/plain": ".txt", "text/csv": ".csv", "application/json": ".json"}.get(mime, ".docx")
     return Response(out, media_type=mime, headers={
         "Content-Disposition": f'attachment; filename="restaure{suffix}"',
         "X-Cloak-Replaced": str(result.replaced), "X-Cloak-Issues": str(len(result.issues))})

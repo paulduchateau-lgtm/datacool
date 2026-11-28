@@ -49,7 +49,7 @@ def test_rejected_suggestion_can_be_reopened(client, project):
 
 def test_excluded_document_comes_back_when_the_issue_is_reopened(client, project):
     pid = project["id"]
-    upload(client, pid, "data.csv", b"a,b\n1,2\n")  # phase 4 format: blocking issue
+    upload(client, pid, "data.json", '{"Jean Dupont": {"age": 41}}'.encode())  # a key that is a name: blocking
     process(client, pid)
     issue = client.get(f"{V1}/projects/{pid}/issues").json()[0]
     client.post(f"{V1}/projects/{pid}/issues/{issue['id']}/resolve", json={"action": "exclude_document"})

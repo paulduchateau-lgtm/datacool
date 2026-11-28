@@ -31,8 +31,8 @@ def test_blocked_document_goes_to_exception_others_export(client, project, monke
 
     real = service.render_document
 
-    def leaky(session, doc, nd, rules, shift):  # simulate a transformation bug on one file
-        rendered = real(session, doc, nd, rules, shift)
+    def leaky(session, doc, nd, rules, shift, **kw):  # simulate a transformation bug on one file
+        rendered = real(session, doc, nd, rules, shift, **kw)
         if "IBAN" in nd.fragments[0].text:
             return RenderedDocument(texts=[f.text for f in nd.fragments], protected=rendered.protected)
         return rendered

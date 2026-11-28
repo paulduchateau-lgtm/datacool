@@ -8,7 +8,7 @@ into a real response with valid, altered and unknown pseudonyms at that point.
 
 from pathlib import Path
 
-from cloak.demo import office, visual
+from cloak.demo import hr, office, visual
 
 FILES = [
     ("01_Contrat_fourniture.pdf", visual.contract_pdf),
@@ -19,6 +19,7 @@ FILES = [
     ("06_Scan_bail_commercial.pdf", visual.scanned_lease_pdf),
     ("07_Rapport_financier_2025.pdf", visual.financial_report_pdf),
     ("08_Export_ERP_fournisseurs.json", office.erp_json),
+    ("09_Effectifs_site.xlsx", hr.staff_xlsx),
 ]
 
 TRAPS = """# Pièges volontaires du corpus Nova Industrie (fictif)
@@ -33,6 +34,7 @@ TRAPS = """# Pièges volontaires du corpus Nova Industrie (fictif)
 | 06 Scan bail | PDF image sans couche texte, bruit et rotation, signature manuscrite, zone illisible, « C. Moreau » |
 | 07 Rapport | « AQUITAINE IND. », information indirectement identifiante (seul site, effectif), montant écrit en lettres |
 | 08 Export ERP | « MÉTALLERIE GARONNE SARL », doublon « J. Dupont », clé d'API à supprimer sans trace, `vendor_id` partagé |
+| 09 Effectifs | Matricule + Nom + Prénom = une personne ; deux « Jean Dupont » aux matricules différents (homonymes) ; « Responsable » en noms abrégés (« M. Dupont » ambigu) ; salaires ; dates d'entrée ; colonne masquée « Notes RH » ; créateur dans les propriétés |
 """
 
 AI_RESPONSE_TEMPLATE = """# Réponse d'IA fictive (gabarit)

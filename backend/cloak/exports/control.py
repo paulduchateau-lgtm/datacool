@@ -19,16 +19,20 @@ _STRICT = {"MAIL", "TEL"}
 _rules, _heuristics = RuleRecognizer(), HeuristicRecognizer()
 
 
-def _mask(text: str) -> str:
-    """Blank out pseudonyms and markers, keeping offsets."""
-    for pattern in (TOKEN_RE, RANGE_RE, re.compile(re.escape(DELETED))):
+def _mask(text: str, generated: set[str] = frozenset()) -> str:  # type: ignore[assignment]
+    """Blank out pseudonyms, markers and the fictitious values this export
+    produced (exact strings only), keeping offsets."""
+    patterns = [TOKEN_RE, RANGE_RE, re.compile(re.escape(DELETED))]
+    if generated:
+        patterns.append(re.compile("|".join(re.escape(g) for g in sorted(generated, key=len, reverse=True))))
+    for pattern in patterns:
         text = pattern.sub(lambda m: " " * len(m.group()), text)
     return text
 
 
 def check(output: str, protected: set[tuple[str, str]], kept: set[str], rules: dict,
-          accepted: set[str]) -> list[tuple[str, str, dict]]:
-    text = _mask(output)
+          accepted: set[str], generated: set[str] = frozenset()) -> list[tuple[str, str, dict]]:  # type: ignore[assignment]
+    text = _mask(output, generated)
     issues: list[tuple[str, str, dict]] = []
     terms = [(cat, v) for cat, v in protected if len(v.strip()) >= 3 and v not in kept]
     found = TermRecognizer(terms, name="control", confidence=1.0, capitalised_single_words=True).analyze(text, "fr")

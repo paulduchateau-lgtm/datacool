@@ -12,7 +12,7 @@ _FOLDED = {m.replace("é", "e").replace("û", "u"): i + 1 for i, m in enumerate(
 _TEXT = re.compile(r"(?i)^(\d{1,2})(?:er)?\s+([a-zéû]+)(?:\s+(\d{4}))?$")
 _MONTH_YEAR = re.compile(r"(?i)^([a-zéû]+)\s+(\d{4})$")
 _SLASH = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})$")
-_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(T[\d:.]+)?$")
 
 
 def offset_days(lookup_key: bytes) -> int:
@@ -25,7 +25,9 @@ def shift(value: str, days: int) -> str | None:
     """Shifted date in the same written format, or None if unparseable."""
     v = value.strip()
     if m := _ISO.match(v):
-        return (_d(int(m[1]), int(m[2]), int(m[3])) + timedelta(days)).isoformat() if _ok(m) else None
+        if not _ok(m):
+            return None
+        return (_d(int(m[1]), int(m[2]), int(m[3])) + timedelta(days)).isoformat() + (m[4] or "")
     if m := _SLASH.match(v):
         year = int(m[3]) + (2000 if len(m[3]) == 2 else 0)
         d = _safe(year, int(m[2]), int(m[1]))
@@ -57,3 +59,23 @@ def _safe(y: int, mo: int, d: int) -> date | None:
         return date(y, mo, d)
     except ValueError:
         return None
+
+
+def generalize(value: str, granularity: str = "month") -> str | None:
+    """Keep only the month ("03/2014") or the year ("2014")."""
+    v = value.strip()
+    found = None
+    if m := _ISO.match(v):
+        found = (int(m[1]), int(m[2]))
+    elif m := _SLASH.match(v):
+        found = (int(m[3]) + (2000 if len(m[3]) == 2 else 0), int(m[2]))
+    elif m := _TEXT.match(v):
+        month = _FOLDED.get(m[2].lower().replace("é", "e").replace("û", "u"))
+        found = (int(m[3]), month) if m[3] and month else None
+    elif m := _MONTH_YEAR.match(v):
+        month = _FOLDED.get(m[1].lower().replace("é", "e").replace("û", "u"))
+        found = (int(m[2]), month) if month else None
+    if not found:
+        return None
+    year, month = found
+    return str(year) if granularity == "year" else f"{month:02d}/{year}"

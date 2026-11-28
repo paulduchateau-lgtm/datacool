@@ -15,11 +15,13 @@ from cloak.documents.service import read_original
 from cloak.entity_resolution import service as resolution
 from cloak.entity_resolution.models import EntityOccurrence
 from cloak.extraction import FormatNotSupportedYet, extract
+from cloak.extraction.registry import STRUCTURED
 from cloak.jobs.runner import JobContext, register
 from cloak.ner import service as ner_service
 from cloak.policies.models import Policy
 from cloak.processing import detection
 from cloak.processing.assess import assess
+from cloak.structured.detect import detect_structured
 from cloak.projects.models import Project
 from cloak.recognizers.dictionary import TermRecognizer
 from cloak.validation.service import replace_auto_issues
@@ -78,8 +80,11 @@ def _detect(ctx: JobContext) -> None:
                             *([f"ner_missing:{missing}"] if missing else [])])
         for i, doc in enumerate(docs):
             ctx.check_cancelled()
-            detection.detect_document(s, doc, extraction_store.load(ctx.app, keys, doc), rules,
-                                      project.language, dictionary, ner)
+            nd = extraction_store.load(ctx.app, keys, doc)
+            if doc.mime_type in STRUCTURED:
+                detect_structured(s, keys, doc, nd, rules, project.language, dictionary, ner)
+            else:
+                detection.detect_document(s, doc, nd, rules, project.language, dictionary, ner)
             doc.detection_engines = engines[:160]
             doc.status = DocumentStatus.DETECTED
             s.commit()

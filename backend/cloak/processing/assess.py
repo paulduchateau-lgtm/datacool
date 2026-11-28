@@ -15,7 +15,10 @@ from cloak.validation.service import BLOCKING, replace_auto_issues
 # Elements removed from the export by construction: reported, not blocking.
 _REMOVED = {"image": "images_excluded", "metadata": "metadata_removed", "comments": "comments_removed",
             "tracked_changes": "tracked_changes_removed", "embedded_object": "embedded_object_removed",
-            "ocr_no_text": "ocr_no_text"}
+            "ocr_no_text": "ocr_no_text", "hidden_sheet": "hidden_content_removed",
+            "hidden_cells": "hidden_content_removed", "formulas_as_values": "formulas_as_values",
+            "formula_without_value": "formula_without_value", "formula_injection": "formula_injection_neutralised",
+            "external_links": "external_links_removed"}
 
 
 def assess(session: Session, doc: Document, nd: NormalisedDocument, ner_needed: str | None = None) -> None:

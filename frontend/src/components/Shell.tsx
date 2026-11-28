@@ -6,6 +6,7 @@ import { StatusPill } from "./StatusPill";
 const SECTIONS = [
   ["lot", "Lot en cours"],
   ["entites", "Entités"],
+  ["donnees", "Données"],
   ["export", "Export"],
   ["restauration", "Restauration"],
 ] as const;

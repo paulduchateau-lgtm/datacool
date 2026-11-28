@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("reportlab")
 
-from helpers import export, export_files, process, upload  # noqa: E402
+from helpers import export, export_files, process, upload  # noqa: E402,F401
 
 from cloak.demo.data import ORGS, PEOPLE  # noqa: E402
 from cloak.demo.generate import FILES, generate  # noqa: E402
@@ -40,21 +40,25 @@ def test_nova_corpus_end_to_end(client, project, corpus, ocr):
         upload(client, pid, name, (corpus / name).read_bytes())
     summary = process(client, pid)
     issues = _issues_by_doc(client, pid)
-    # Structured formats are Phase 4: held back, not silently passed.
-    for name in ("03_Export_CRM.xlsx", "04_Factures_fournisseurs.csv", "08_Export_ERP_fournisseurs.json"):
-        assert "format_not_supported_yet" in issues[name]
-    assert summary["documents"]["exception"] == 3
-    assert summary["documents"]["ready"] == 5
+    # Every file of the corpus is processed (structured formats since phase 4).
+    assert summary["documents"]["exception"] == 0, issues
+    assert summary["documents"]["ready"] == 9
     # Removed elements are reported in the summary.
     assert "metadata_removed" in summary["notes"]
     assert "images_excluded" in summary["notes"]
+    assert "hidden_content_removed" in summary["notes"]  # hidden sheet of the CRM export
+    assert "formula_injection_neutralised" in summary["notes"]
     # "M. Dupont" could be Jean or Marc: never merged, flagged.
     assert summary["identities"]["ambiguous"] >= 1
     assert "identity_ambiguous" in issues["02_CR_comite_12_mars.docx"]
 
     exp = export(client, pid)
-    assert exp["file_count"] == 5, exp["report"]
-    text = "\n".join(export_files(client, pid, exp["id"]).values())
+    assert exp["file_count"] == 9, exp["report"]
+    files = export_files_raw(client, pid, exp["id"])
+    text = "\n".join(_readable(name, data) for name, data in files.items())
+    assert "sk_live" not in text and "Notes_internes" not in text and "Départ envisagé" not in text
+    csv_out = next(_readable(n, d) for n, d in files.items() if n.endswith(".csv"))
+    assert "'=HYPERLINK" in csv_out  # neutralised, never a live formula
     for person in PEOPLE.values():
         assert person["name"] not in text, person["name"]
         assert person["email"] not in text
@@ -63,7 +67,7 @@ def test_nova_corpus_end_to_end(client, project, corpus, ocr):
         if "iban" in org:
             assert org["iban"] not in text and org["siren"] not in text
     # Scanned lease (no text layer): its content was read by OCR and transformed.
-    scan = next(v for k, v in export_files(client, pid, exp["id"]).items() if "BAIL" in v.upper())
+    scan = next(_readable(n, d) for n, d in files.items() if "BAIL" in _readable(n, d).upper())
     assert "[[ORG_" in scan and "Transports Lestrac" not in scan
 
 
@@ -115,3 +119,23 @@ def test_mixed_pdf_native_and_scanned_pages(client, project, ocr):
     assert "Hugo Faure" in values  # page read by OCR
     out = next(iter(export_files(client, pid, export(client, pid)["id"]).values()))
     assert "Hugo Faure" not in out and "Sophie Morel" not in out
+
+
+def export_files_raw(client, pid, export_id):
+    import io
+    import zipfile
+
+    r = client.get(f"/api/v1/projects/{pid}/exports/{export_id}/download")
+    with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
+        return {n: zf.read(n) for n in zf.namelist()}
+
+
+def _readable(name, data):
+    if name.endswith(".xlsx"):
+        import io
+
+        import openpyxl
+
+        wb = openpyxl.load_workbook(io.BytesIO(data))
+        return "\n".join(str(v) for ws in wb.worksheets for row in ws.iter_rows(values_only=True) for v in row)
+    return data.decode()

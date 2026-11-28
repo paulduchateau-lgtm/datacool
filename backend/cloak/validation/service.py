@@ -15,6 +15,7 @@ from cloak.validation.models import ValidationResult
 BLOCKING = {
     "page_not_processed", "ocr_low_confidence", "extraction_failed", "format_not_supported_yet",
     "known_value_in_output", "residual_identifier", "ner_unavailable",
+    "sensitive_json_keys", "rows_not_processed", "cells_not_processed",
 }
 # Resolution actions allowed per blocking code.
 ACTIONS = {
@@ -26,6 +27,10 @@ ACTIONS = {
     "residual_identifier": {"exclude_document", "accept_as_is"},
     # No "accept": a document detected without the required engine cannot be exported.
     "ner_unavailable": {"exclude_document", "reprocess"},
+    # JSON keys are structure: they are not transformed, so a sensitive-looking key blocks.
+    "sensitive_json_keys": {"exclude_document", "accept_as_is"},
+    "rows_not_processed": {"exclude_document"},
+    "cells_not_processed": {"exclude_document"},
 }
 
 

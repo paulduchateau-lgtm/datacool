@@ -15,7 +15,7 @@ from typing import Protocol
 class Fragment:
     text: str
     page: int | None = None
-    kind: str = "paragraph"  # title | paragraph | table_cell | ocr_line
+    kind: str = "paragraph"  # title | paragraph | table_cell | ocr_line | header | json_value
     bbox: tuple[float, float, float, float] | None = None
     table: int | None = None
     row: int | None = None
@@ -23,6 +23,9 @@ class Fragment:
     sheet: str | None = None
     json_path: str | None = None
     ocr_confidence: float | None = None
+    # Structured data (CSV, XLSX, JSON): column identity and original type.
+    column_key: str | None = None  # header text, or JSON path with [*] for indices
+    value_type: str | None = None  # string | number | date | bool | null | empty
 
 
 @dataclass
@@ -42,6 +45,8 @@ class NormalisedDocument:
     unprocessed: list[Unprocessed] = field(default_factory=list)
     page_count: int | None = None
     ocr_engine: str | None = None
+    # Structured files: how to rebuild them ({"kind": "csv", "delimiter": ";"}...).
+    structure: dict | None = None
 
     def to_json(self) -> bytes:
         return json.dumps(asdict(self), ensure_ascii=False).encode()
@@ -54,6 +59,7 @@ class NormalisedDocument:
             unprocessed=[Unprocessed(**u) for u in raw["unprocessed"]],
             page_count=raw.get("page_count"),
             ocr_engine=raw.get("ocr_engine"),
+            structure=raw.get("structure"),
         )
 
 

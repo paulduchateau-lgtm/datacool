@@ -70,11 +70,25 @@ def resolve(session: Session, keys: ProjectKeys, rules: dict, value_of: Callable
     pending = session.scalars(select(EntityOccurrence).where(
         EntityOccurrence.project_id == keys.project_id, EntityOccurrence.entity_id.is_(None),
         EntityOccurrence.secret.is_(False))).all()
+    from cloak.structured.rules import reversible_categories
+
+    structured_categories = categories | reversible_categories(session, keys.project_id)
     for occ in pending:
-        if occ.category in categories:
-            entity = resolver.entity_for(occ.category, value_of(occ), occ.confidence)
-            if entity is not None:
-                occ.entity_id = entity.id
+        if occ.category not in (structured_categories if occ.column_rule_id else categories):
+            continue
+        value = value_of(occ)
+        if occ.encrypted_resolution_value:  # composite identity ("Prénom Nom")
+            value = Vault.open(keys, occ.encrypted_resolution_value, kind="occurrence", object_id=occ.id,
+                               field="resolution_value")
+        if occ.encrypted_row_key:
+            from cloak.structured.identity import keyed_entity
+
+            row_key = Vault.open(keys, occ.encrypted_row_key, kind="occurrence", object_id=occ.id, field="row_key")
+            entity = keyed_entity(session, keys, resolver, occ.category, value, row_key)
+        else:
+            entity = resolver.entity_for(occ.category, value, occ.confidence)
+        if entity is not None:
+            occ.entity_id = entity.id
     session.flush()
     suggest(session, keys)
     return resolver.created
@@ -133,3 +147,4 @@ def known_terms(session: Session, keys: ProjectKeys, categories: set[str]) -> li
         value = Vault.open(keys, alias.encrypted_alias_value, kind="alias", object_id=alias.id, field="value")
         terms.add((by_id[alias.entity_id].entity_type, value))
     return sorted(terms)
+

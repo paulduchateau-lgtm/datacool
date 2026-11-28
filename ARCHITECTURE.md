@@ -29,17 +29,18 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `projects` | Projets, copie de politique par projet, effacement cryptographique | fait |
 | `documents` | Import, stockage chiffré, doublons (HMAC), extraction chiffrée | fait |
 | `ingestion` | Identification par contenu ; représentation normalisée (fragments, éléments non traités) | fait |
-| `extraction` | Connecteurs PDF (texte et scan), DOCX, TXT, Markdown, images | fait ; XLSX, CSV, JSON en phase 4 |
+| `extraction` | Connecteurs PDF (texte et scan), DOCX, TXT, Markdown, images, CSV, XLSX, JSON | fait |
+| `structured` | Profil et règles de colonnes, identité composée, jointures entre fichiers, aperçu (ADR 0016) | fait |
 | `ocr` | Apple Vision (Mac), Tesseract (Docker) | fait |
 | `recognizers` | Interface `EntityRecognizer` ; règles et validateurs, GLiNER (fenêtres avec chevauchement), heuristiques, dictionnaire, consolidation | fait ; LLM local à faire |
 | `ner` | Catalogue des modèles (révisions épinglées), téléchargement à l'installation, chargement unique hors ligne, mode dégradé | fait |
 | `processing` | Tâche `project.process` : extraction, détection, propagation, résolution, contrôles ; bilan | fait |
 | `entity_resolution` | Entités, occurrences, alias, suggestions ; rattacher, séparer, laisser en clair ; dictionnaire alimenté par API (`DictionarySource`) ; entités poussées par un client sous ses identifiants (ADR 0013) | fait |
 | `vault` | Clés, chiffrement, pseudonymes et correspondances versionnées | fait |
-| `transformations` | Jeton, tranche, suppression, conservation, décalage de dates | fait ; valeurs fictives en phase 4 |
+| `transformations` | Jeton, valeur fictive, tranche, arrondi, facteur, décalage, généralisation, suppression, conservation | fait |
 | `validation` | Problèmes par document, bloquants ou signalés, résolutions | fait |
 | `exports` | Rendu, Markdown/TXT, contrôle avant export, archive | fait |
-| `restoration` | Texte, Markdown, DOCX, par version du référentiel | fait ; CSV, JSON en phase 4 |
+| `restoration` | Texte, Markdown, DOCX, CSV, JSON, valeurs fictives, par version du référentiel | fait |
 | `policies` | Modèles, politique par projet, validation, versions et instantanés (ADR 0014) | fait |
 | `transmissions` | Texte → texte pseudonymisé, sans conserver le texte, échec fermé ; restauration par transmission | fait (synchrone) |
 | `accounts` | Comptes de service, portées par route, acteur courant | fait ; restriction par projet à faire |
@@ -49,7 +50,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 
 Schéma géré par migrations Alembic (`backend/cloak/migrations/`, ADR 0009), appliquées au démarrage avec sauvegarde préalable.
 
-Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `entity_external_refs`, `mapping_versions`, `mappings`, `exports`, `transmissions`, `policy_versions`, `validation_results`, `jobs`, `audit_events`, `service_accounts`, `idempotency_records`.
+Tables : `projects`, `policies`, `project_keys`, `documents`, `entities`, `entity_occurrences`, `entity_aliases`, `entity_suggestions`, `dictionary_terms`, `entity_external_refs`, `mapping_versions`, `mappings`, `exports`, `transmissions`, `policy_versions`, `validation_results`, `jobs`, `audit_events`, `service_accounts`, `idempotency_records`, `column_rules`, `column_groups`.
 
 Colonnes chiffrées (suffixe `_enc` ou préfixe `encrypted_`) : nom et description de projet, nom de fichier, valeur canonique d'entité, alias, nom de feuille, chemin JSON, paramètres de transformation.
 
@@ -89,6 +90,8 @@ Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`
 | POST | `/api/v1/projects/{id}/transmissions/{t}/restore` | Restaurer une réponse |
 | GET, PUT | `/api/v1/projects/{id}/policy`, `/policy/versions` | Politique du projet, versionnée |
 | GET | `/api/v1/audit/events`, `/api/v1/projects/{id}/audit/events` | Journal, paginé (portée `audit:read`) |
+| GET, PUT | `/api/v1/projects/{id}/documents/{d}/columns`, `/columns/{c}`, `/preview` | Colonnes d'un fichier structuré, règle, aperçu |
+| GET, POST | `/api/v1/projects/{id}/column-groups/suggestions`, `/column-groups` | Jointures entre fichiers |
 | POST | `…/entities/{e}/unmerge`, `…/suggestions/{s}/reopen`, `…/issues/{i}/reopen` | Annuler une décision |
 | POST, GET, DELETE | `/api/v1/service-accounts` | Comptes de service (admin) |
 | PUT, GET, DELETE | `/api/v1/projects/{id}/entities/external/{source}/{external_id}` | Entité poussée par un client |

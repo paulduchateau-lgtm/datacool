@@ -50,7 +50,8 @@ def _new_pseudonym(session: Session, project_id: str, category: str) -> str:
 
 def assign(session: Session, keys: ProjectKeys, entity: Entity, value: str) -> str:
     """Give an entity its pseudonym (idempotent)."""
-    existing = session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id).limit(1))
+    existing = session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id,
+                                                               Mapping.strategy == "token").limit(1))
     if existing:
         return existing
     mapping = Mapping(id=new_id(), project_id=entity.project_id, entity_id=entity.id,
@@ -72,7 +73,46 @@ def pseudonym_for(session: Session, entity: Entity) -> str | None:
         if target is None:
             break
         entity = target
-    return session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id).limit(1))
+    return session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id,
+                                                          Mapping.strategy == "token").limit(1))
+
+
+def fake_for(session: Session, keys: ProjectKeys, entity: Entity, original: str, language: str = "fr",
+             taken_values: set[str] | None = None) -> str:
+    """The entity's fictitious value (created once, then reused). Unique in
+    the project and different from every known real value."""
+    from cloak.transformations.fake import fake_value, seed
+
+    existing = session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id,
+                                                              Mapping.strategy == "fake").limit(1))
+    if existing:
+        return existing
+    for attempt in range(50):
+        candidate = fake_value(entity.entity_type, original, seed(keys.lookup, entity.id, attempt), language)[:64]
+        clash = session.scalar(select(Mapping.id).where(Mapping.project_id == entity.project_id,
+                                                        Mapping.pseudonym == candidate).limit(1))
+        if clash is None and (taken_values is None or candidate.casefold() not in taken_values):
+            break
+    else:
+        raise RuntimeError("fake_value_exhausted")
+    row = Mapping(id=new_id(), project_id=entity.project_id, entity_id=entity.id, pseudonym=candidate,
+                  strategy="fake", encrypted_original_value=b"",
+                  mapping_version=current_version(session, entity.project_id))
+    row.encrypted_original_value = Vault.seal(keys, original, kind="mapping", object_id=row.id, field="value")
+    session.add(row)
+    session.flush()
+    return candidate
+
+
+def fake_values(session: Session, keys: ProjectKeys, version: int) -> dict[str, str]:
+    """fake value → original, as of ``version`` (for restoration)."""
+    out: dict[str, str] = {}
+    rows = session.scalars(select(Mapping).where(Mapping.project_id == keys.project_id, Mapping.strategy == "fake",
+                                                 Mapping.mapping_version <= version))
+    for row in rows:
+        out[row.pseudonym] = Vault.open(keys, row.encrypted_original_value, kind="mapping", object_id=row.id,
+                                        field="value")
+    return out
 
 
 def lookup(session: Session, keys: ProjectKeys, pseudonym: str, version: int) -> tuple[str | None, str]:

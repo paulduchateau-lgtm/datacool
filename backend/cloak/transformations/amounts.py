@@ -10,11 +10,16 @@ RANGE_RE = re.compile(r"\[montant : [^\]]{1,40}\]")
 
 
 def parse(value: str) -> float | None:
-    m = re.match(r"\s*(\d{1,3}(?:[  .]\d{3})*|\d+)(?:,(\d+))?\s?(k€|K€|M€|Md€)?", value)
+    """Amount with optional unit (k€, M€, Md€). "120000", "312450.00",
+    "312 450 €", "1,24 M€ HT" all parse; the number is read by
+    ``numbers.parse`` (separators, decimal comma or point)."""
+    from cloak.transformations.numbers import parse as parse_number
+
+    m = re.match(r"\s*([\d  .,]*\d)\s?(k€|K€|M€|Md€)?", value)
     if not m:
         return None
-    number = float(re.sub(r"[  .]", "", m.group(1)) + ("." + m.group(2) if m.group(2) else ""))
-    return number * _UNITS.get(m.group(3) or "", 1)
+    number = parse_number(m.group(1))
+    return None if number is None else float(number) * _UNITS.get(m.group(2) or "", 1)
 
 
 def fmt(amount: float) -> str:

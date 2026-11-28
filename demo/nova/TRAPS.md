@@ -10,3 +10,4 @@
 | 06 Scan bail | PDF image sans couche texte, bruit et rotation, signature manuscrite, zone illisible, « C. Moreau » |
 | 07 Rapport | « AQUITAINE IND. », information indirectement identifiante (seul site, effectif), montant écrit en lettres |
 | 08 Export ERP | « MÉTALLERIE GARONNE SARL », doublon « J. Dupont », clé d'API à supprimer sans trace, `vendor_id` partagé |
+| 09 Effectifs | Matricule + Nom + Prénom = une personne ; deux « Jean Dupont » aux matricules différents (homonymes) ; « Responsable » en noms abrégés (« M. Dupont » ambigu) ; salaires ; dates d'entrée ; colonne masquée « Notes RH » ; créateur dans les propriétés |

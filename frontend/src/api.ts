@@ -9,7 +9,7 @@ export class ApiError extends Error {
 }
 
 export type Project = { id: string; name: string; description: string | null; document_count: number };
-export type Doc = { id: string; filename: string; status: string; rejection_reason: string | null; duplicate_of: string | null };
+export type Doc = { id: string; filename: string; mime_type: string | null; status: string; rejection_reason: string | null; duplicate_of: string | null };
 export type Summary = {
   documents: { total: number; ready: number; exception: number; in_progress: number; rejected: number; excluded: number };
   problems: { count: number; documents: number };
@@ -32,6 +32,16 @@ export type Export = {
   report: { documents: { document_id: string; included: boolean; checks: ExportCheck[]; kept: Record<string, number> }[] };
 };
 export type RestoreIssue = { code: string; start: number; end: number; token: string | null; suggestion: string | null };
+export type Column = {
+  column_id: string; sheet: string | null; header: string; types: Record<string, number>; cells: number; distinct: number;
+  category: string | null; role: string | null; transformation: string; params: Record<string, unknown>;
+  scope: string; group_id: string | null; impact: string | null; samples: { original: string; protected: string }[];
+};
+export type Preview = { kind: string; sheets: { name: string; headers: string[]; rows: { original: string[]; protected: string[] }[] }[] };
+export type JoinSuggestion = {
+  consistent: boolean; shared_values: number;
+  members: { document_id: string; filename: string; column_id: string; header: string; category: string | null; transformation: string }[];
+};
 export type Job = { id: string; status: string; progress: number; current_step: string | null; error_code: string | null };
 
 // Server mode only: the API token, kept for this tab (never in localStorage).
@@ -91,6 +101,13 @@ export const api = {
   health: () => call<{ mode: string; version: string; ner: { available: boolean; reason: string | null } }>("/health"),
   download: (pid: string, eid: string) => call<Blob>(`/projects/${pid}/exports/${eid}/download`),
   auditChain: () => call<{ intact: boolean; events: number }>("/audit/verify"),
+  columns: (pid: string, did: string) => call<Column[]>(`/projects/${pid}/documents/${did}/columns`),
+  preview: (pid: string, did: string) => call<Preview>(`/projects/${pid}/documents/${did}/preview`),
+  setColumnRule: (pid: string, did: string, cid: string, body: { category: string | null; role: string | null; transformation: string; params: Record<string, unknown>; scope: string }) =>
+    call<{ documents_to_process: number }>(`/projects/${pid}/documents/${did}/columns/${cid}`, { method: "PUT", body: JSON.stringify(body) }),
+  joinSuggestions: (pid: string) => call<JoinSuggestion[]>(`/projects/${pid}/column-groups/suggestions`),
+  createGroup: (pid: string, members: { document_id: string; column_id: string }[], category: string, transformation: string) =>
+    post<{ group_id: string }>(`/projects/${pid}/column-groups`, { members, category, transformation }),
   restore: (pid: string, exportId: string, text: string, acceptAltered = false) =>
     post<{ text: string; replaced: number; issues: RestoreIssue[] }>(`/projects/${pid}/restore`,
       { text, export_id: exportId, accept_altered: acceptAltered }),

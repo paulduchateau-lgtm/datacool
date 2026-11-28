@@ -139,6 +139,10 @@ POST /projects/{p}/dictionary                                 portée : registry
 
 `POST …/entities/{e}/unmerge`, `POST …/suggestions/{s}/reopen` (portée `registry:write`), `POST …/issues/{i}/reopen` (portée `documents`). 409 `nothing_to_undo` si rien à annuler. Séparation d'homonymes : la réponse donne `split_from`, à rattacher pour annuler.
 
+## Données structurées (existe, ADR 0016)
+
+`GET …/documents/{d}/columns` (portée `registry:read` : les exemples montrent des valeurs d'origine), `GET …/documents/{d}/preview`, `PUT …/documents/{d}/columns/{c}` (portée `documents`) avec `category`, `role`, `transformation`, `params` (`step`, `factor`, `offset`, `granularity`), `scope` (`column`, `document`, `project`) → `{"documents_to_process": n}` puis `POST /process`. `GET …/column-groups/suggestions`, `POST …/column-groups` (`members`, `category`, `transformation`). Refus : 422 `invalid_column_rule` (`details.reason`).
+
 ## Documents et jobs (existent)
 
 `POST /projects/{p}/documents`, `POST /projects/{p}/process` → `{"job_id"}`, `GET /jobs/{id}`, `GET /jobs/{id}/events` (SSE), `POST /jobs/{id}/cancel|resume`, `POST /projects/{p}/exports`, `GET .../exports/{e}/download`.

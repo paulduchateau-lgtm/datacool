@@ -474,6 +474,36 @@
         "title": "ExternalOut",
         "type": "object"
       },
+      "GroupIn": {
+        "properties": {
+          "category": {
+            "pattern": "^(PER|ORG|PRJ|MAIL|TEL|REF|MNT|LOC|DATE)$",
+            "title": "Category",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "maxItems": 20,
+            "minItems": 2,
+            "title": "Members",
+            "type": "array"
+          },
+          "transformation": {
+            "pattern": "^(token|fake|delete|keep)$",
+            "title": "Transformation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "members",
+          "category",
+          "transformation"
+        ],
+        "title": "GroupIn",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -613,6 +643,26 @@
           "kept"
         ],
         "title": "KeepIn",
+        "type": "object"
+      },
+      "Member": {
+        "properties": {
+          "column_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Column Id",
+            "type": "string"
+          },
+          "document_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Document Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "column_id"
+        ],
+        "title": "Member",
         "type": "object"
       },
       "MergeIn": {
@@ -876,6 +926,55 @@
           "created_at"
         ],
         "title": "ProjectOut",
+        "type": "object"
+      },
+      "RuleIn": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "pattern": "^(PER|ORG|PRJ|MAIL|TEL|REF|MNT|LOC|DATE)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "pattern": "^(first_name|last_name|person_key|free_text|detect|secret)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "scope": {
+            "default": "column",
+            "pattern": "^(column|document|project)$",
+            "title": "Scope",
+            "type": "string"
+          },
+          "transformation": {
+            "pattern": "^[a-z]{3,12}$",
+            "title": "Transformation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transformation"
+        ],
+        "title": "RuleIn",
         "type": "object"
       },
       "TermIn": {
@@ -2085,6 +2184,122 @@
         "summary": "Project Events"
       }
     },
+    "/api/v1/projects/{project_id}/column-groups": {
+      "post": {
+        "operationId": "create_group_api_v1_projects__project_id__column_groups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Group"
+      }
+    },
+    "/api/v1/projects/{project_id}/column-groups/suggestions": {
+      "get": {
+        "operationId": "group_suggestions_api_v1_projects__project_id__column_groups_suggestions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Suggestions"
+      }
+    },
     "/api/v1/projects/{project_id}/dictionary": {
       "get": {
         "operationId": "dictionary_api_v1_projects__project_id__dictionary_get",
@@ -2377,6 +2592,212 @@
           }
         },
         "summary": "Delete Doc"
+      }
+    },
+    "/api/v1/projects/{project_id}/documents/{document_id}/columns": {
+      "get": {
+        "operationId": "list_columns_api_v1_projects__project_id__documents__document_id__columns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Columns"
+      }
+    },
+    "/api/v1/projects/{project_id}/documents/{document_id}/columns/{column_id}": {
+      "put": {
+        "operationId": "set_column_rule_api_v1_projects__project_id__documents__document_id__columns__column_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "column_id",
+            "required": true,
+            "schema": {
+              "title": "Column Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Column Rule"
+      }
+    },
+    "/api/v1/projects/{project_id}/documents/{document_id}/preview": {
+      "get": {
+        "description": "First rows, original and protected, for the column grid.",
+        "operationId": "preview_api_v1_projects__project_id__documents__document_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview"
       }
     },
     "/api/v1/projects/{project_id}/entities": {

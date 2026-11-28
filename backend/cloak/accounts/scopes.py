@@ -49,6 +49,12 @@ ROUTES: dict[tuple[str, str], str] = {
     ("POST", f"{P}/entities/{{entity_id}}/unmerge"): "registry:write",
     ("POST", f"{P}/suggestions/{{suggestion_id}}/reopen"): "registry:write",
     ("POST", f"{P}/issues/{{issue_id}}/reopen"): "documents",
+    # Structured data: column samples show original values → registry:read.
+    ("GET", f"{P}/documents/{{document_id}}/columns"): "registry:read",
+    ("GET", f"{P}/documents/{{document_id}}/preview"): "registry:read",
+    ("PUT", f"{P}/documents/{{document_id}}/columns/{{column_id}}"): "documents",
+    ("GET", f"{P}/column-groups/suggestions"): "documents",
+    ("POST", f"{P}/column-groups"): "documents",
     ("POST", f"{P}/restore"): "restore",
     ("POST", f"{P}/restore/file"): "restore",
     ("GET", "/api/v1/audit/verify"): "audit:read",

@@ -13,8 +13,8 @@
 
 ## Formats
 
-- Excel, CSV et JSON : importés, mis en exception « format traité dans une prochaine version » (phase 4).
-- Export en Markdown et texte uniquement. Restauration en texte, Markdown et DOCX ; un paragraphe DOCX restauré perd sa mise en forme interne (gras partiel, etc.).
+- Excel, CSV, JSON (phase 4) : mise en forme, fusions et graphiques non reproduits ; formules exportées comme valeurs ; une identité composée par tableau ; en-tête sur une ligne ; téléphones fictifs pouvant exister ; décalage de dates par projet seulement (ADR 0016).
+- Export des documents en Markdown ou texte ; fichiers structurés dans leur format (CSV, XLSX, JSON). Restauration en texte, Markdown, DOCX, CSV et JSON ; un paragraphe DOCX restauré perd sa mise en forme interne (gras partiel, etc.).
 - Images insérées dans un PDF ou un DOCX textuel : exclues de l'export et signalées, pas analysées par OCR.
 - HEIC non pris en charge.
 
