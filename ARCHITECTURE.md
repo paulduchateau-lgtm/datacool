@@ -40,6 +40,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `validation` | Problèmes par document, bloquants ou signalés, résolutions | fait |
 | `exports` | Rendu, Markdown/TXT, contrôle avant export, archive | fait |
 | `restoration` | Texte, Markdown, DOCX, par version du référentiel | fait ; CSV, JSON en phase 4 |
+| `accounts` | Comptes de service, portées par route, acteur courant | fait ; restriction par projet à faire |
 | `jobs`, `audit`, `storage` | Tâches persistantes, journal chaîné, fichiers chiffrés | fait |
 
 ## Modèle de données
@@ -57,6 +58,7 @@ Colonnes d'empreinte (HMAC, clé de recherche du projet) : `content_digest`, `ca
 Toutes les routes sont sous `/api/v1` ; une évolution incompatible ouvrira `/api/v2`. Le document OpenAPI est un contrat versionné dans le dépôt (`docs/openapi-v1.json`, ADR 0010) : un test échoue si l'API s'en écarte.
 
 - Erreurs : `{"error": {"code", "message", "details"}}`, codes stables listés dans `backend/cloak/api/errors.py`. Aucune erreur ne renvoie le contenu envoyé.
+- Authentification : en mode serveur, comptes de service à portées (ADR 0011) et administrateur d'amorçage ; en mode Mac, utilisateur local. L'acteur est inscrit dans chaque évènement du journal.
 - `Idempotency-Key` sur les écritures : la première réponse est rejouée pendant 24 h (chiffrée en base), une autre requête avec la même clé est refusée. Les routes de restauration l'ignorent.
 
 Documentation interactive : `GET /api/v1/docs` (OpenAPI : `/api/v1/openapi.json`).

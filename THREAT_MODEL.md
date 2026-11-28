@@ -27,7 +27,7 @@
 | Réidentification par empreinte de nom | HMAC à clé de projet | fait |
 | Corrélation entre projets | Clés de projet distinctes | fait |
 | Page web joignant l'API locale | Écoute localhost, filtrage Host (DNS rebinding) | fait |
-| Accès réseau non authentifié (serveur) | Jeton obligatoire, HTTPS via Caddy | fait (jeton unique) |
+| Accès réseau non authentifié (serveur) | Jeton obligatoire, comptes de service à portées, HTTPS via Caddy | fait (ADR 0011) ; pas de restriction par projet |
 | Exfiltration par le serveur compromis | Réseau Docker interne, pas de route sortante | fait |
 | Archive piégée, faux format | Identification par contenu, limites d'archive et de taille | fait |
 | Document contenant des instructions | Contenu traité comme donnée, jamais exécuté ni transmis à un LLM distant | principe ; à tester en phase 3 avec le LLM local |

@@ -26,6 +26,14 @@ def main(argv: list[str] | None = None) -> int:
     db_sub.add_parser("upgrade", help="Applique les migrations (sauvegarde avant).")
     rev = db_sub.add_parser("revision", help="Développement : crée une migration depuis les modèles.")
     rev.add_argument("-m", "--message", required=True)
+    acc = sub.add_parser("accounts", help="Comptes de service (mode serveur).")
+    acc_sub = acc.add_subparsers(dest="acc_cmd", required=True)
+    acc_new = acc_sub.add_parser("create", help="Crée un compte ; le jeton n'est affiché qu'une fois.")
+    acc_new.add_argument("name")
+    acc_new.add_argument("--scope", action="append", required=True, dest="scopes")
+    acc_sub.add_parser("list", help="Liste les comptes.")
+    acc_rev = acc_sub.add_parser("revoke", help="Révoque un compte.")
+    acc_rev.add_argument("name")
     api = sub.add_parser("api", help="Contrat de l'API.")
     api_sub = api.add_subparsers(dest="api_cmd", required=True)
     api_sub.add_parser("openapi", help="Écrit le contrat OpenAPI v1 (docs/openapi-v1.json).")
@@ -51,6 +59,29 @@ def main(argv: list[str] | None = None) -> int:
 
         for path in generate(args.out):
             print(path)
+        return 0
+    if args.cmd == "accounts":
+        from cloak.accounts import service
+        from cloak.config import get_settings
+        from cloak.db import init_engine, session_factory
+
+        settings = get_settings()
+        init_engine(f"sqlite:///{settings.db_path}", settings.db_path)
+        with session_factory()() as s:
+            if args.acc_cmd == "create":
+                account, token = service.create(s, args.name, args.scopes)
+                print(f"Compte {account.name} ({', '.join(account.scopes)}). Jeton, affiché une seule fois :")
+                print(token)
+            elif args.acc_cmd == "list":
+                for a in service.listing(s):
+                    print(f"{a.name}\t{','.join(a.scopes)}\t{'révoqué' if a.revoked_at else 'actif'}")
+            else:
+                account = next((a for a in service.listing(s) if a.name == args.name and not a.revoked_at), None)
+                if account is None:
+                    print("Compte introuvable.")
+                    return 1
+                service.revoke(s, account.id)
+                print(f"Compte {args.name} révoqué.")
         return 0
     if args.cmd == "api":
         from cloak.contract import write_openapi

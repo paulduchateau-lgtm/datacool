@@ -13,6 +13,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from cloak.accounts.actor import current as current_actor
 from cloak.audit.models import AuditEvent
 
 GENESIS = "0" * 64
@@ -54,6 +55,9 @@ def record(
     **meta: object,
 ) -> AuditEvent:
     clean = _check(meta)
+    if user_id is None:
+        actor = current_actor.get()
+        user_id = actor.id if actor else None
     last = session.scalars(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1)).first()
     prev = last.hash if last else GENESIS
     event = AuditEvent(

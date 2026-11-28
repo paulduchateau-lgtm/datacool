@@ -1,5 +1,6 @@
 """Registers every ORM model so ``Base.metadata`` knows all tables."""
 
+from cloak.accounts.models import ServiceAccount  # noqa: F401
 from cloak.audit.models import AuditEvent  # noqa: F401
 from cloak.documents.models import Document  # noqa: F401
 from cloak.entity_resolution.models import (  # noqa: F401

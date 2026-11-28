@@ -26,7 +26,7 @@
 ## Sécurité
 
 - Pas de rotation des clés ni de sauvegarde de la clé maîtresse : la perdre rend les données irrécupérables.
-- Mode serveur : un jeton unique, sans comptes ni rôles.
+- Mode serveur : comptes de service à portées, non limités à certains projets ; pas de comptes utilisateurs nominatifs ni d’expiration des jetons.
 - Le texte des exceptions peut apparaître dans les journaux applicatifs locaux (stderr), pas en base.
 - Le chaînage du journal détecte une modification isolée, pas une réécriture complète par quelqu'un qui a l'accès en écriture.
 

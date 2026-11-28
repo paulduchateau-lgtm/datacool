@@ -31,7 +31,7 @@ Objectif : que Cloak puisse être consommé comme service privé par des applica
 
 1. Migrations Alembic : **fait le 28 nov. 2026** (ADR 0009).
 2. API `/api/v1` : erreurs à codes stables, `Idempotency-Key`, OpenAPI comme contrat, tests de contrat : **fait le 28 nov. 2026** (ADR 0010).
-3. Comptes de service avec portées et identité du client dans le journal.
+3. Comptes de service avec portées et identité du client dans le journal : **fait le 28 nov. 2026** (ADR 0011).
 4. Transmissions de texte (sans import de fichier, texte d'origine non conservé, échec fermé).
 5. Restauration par transmission ou par version.
 6. Identifiants externes sur les entités (upsert idempotent poussé par le client).

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 
 from sqlalchemy import select, update
 
+from cloak.accounts.actor import Actor
+from cloak.accounts.actor import current as current_actor
 from cloak.context import AppContext
 from cloak.db import session_factory, utcnow
 from cloak.jobs.models import TERMINAL, Job, JobStatus
@@ -77,6 +79,9 @@ class JobRunner:
     def submit(self, kind: str, *, project_id: str | None, payload: dict) -> str:
         if kind not in _REGISTRY:
             raise ValueError(f"Type de tâche inconnu : {kind}")
+        actor = current_actor.get()
+        if actor is not None:  # who started the job, for the audit events it records
+            payload = {**payload, "_actor": {"id": actor.id, "name": actor.name}}
         with session_factory()() as s:
             job = Job(kind=kind, project_id=project_id, payload=payload)
             s.add(job)
@@ -113,6 +118,8 @@ class JobRunner:
             s.commit()
             kind, payload, done = job.kind, dict(job.payload), list(job.completed_steps)
         steps = _REGISTRY[kind]
+        who = payload.get("_actor")
+        current_actor.set(Actor(who["id"], who["name"], frozenset()) if who else None)
         try:
             for index, (name, fn) in enumerate(steps):
                 if name in done:

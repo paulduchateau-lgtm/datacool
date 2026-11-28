@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from cloak import __version__
+from cloak.api import accounts as accounts_api
 from cloak.api import errors
 from cloak.idempotency import service as idempotency
 from cloak.api import exports as exports_api
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs_api.router)
     app.include_router(review_api.router)
     app.include_router(exports_api.router)
+    app.include_router(accounts_api.router)
     if (settings.frontend_dir / "index.html").is_file():
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app

@@ -31,6 +31,8 @@
 | Modèle NER : révision épinglée, safetensors uniquement (pickle converti avec `weights_only=True`), hub forcé hors ligne au chargement | `test_real_gliner_detects_unknown_names_offline` (réseau bloqué) ; vérifié dans l'image Docker sans réseau |
 | Mode dégradé : sans le moteur exigé, documents en exception, aucune action « accepter », export refusé | `test_missing_model_blocks_documents_and_export` |
 | Motifs structurels (e-mail, téléphone, clés) prioritaires sur le modèle | benchmark jeu A ; `consolidate.py` |
+| Comptes de service à portées, route par route, échec fermé ; jetons stockés en SHA-256 seulement ; révocation | `test_scopes_are_enforced_per_route`, `test_every_route_declares_its_scope`, `test_revoked_token_is_refused_and_tokens_are_not_stored` |
+| Acteur inscrit dans le journal, y compris dans les tâches | `test_audit_log_records_the_acting_client_including_jobs` |
 | Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
 | Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |
@@ -42,10 +44,10 @@ Identifiants techniques, types MIME, tailles, statuts, dates, catégories d'enti
 ## Non fait (à ne pas considérer comme acquis)
 
 - Rotation des clés et sauvegarde chiffrée de la clé maîtresse (phase 5).
-- Gestion des utilisateurs et des rôles en mode serveur : un seul jeton partagé pour l'instant.
+- Pas de comptes utilisateurs nominatifs : les comptes de service identifient des applications, pas des personnes.
 - Chiffrement du volume Docker : recommandé (LUKS) mais non fourni.
 - Détection mesurée sur de petits jeux fictifs (`docs/BENCHMARK.md`) : le contrôle avant export ne rattrape pas un nom jamais détecté.
-- Un seul jeton d'API en mode serveur : tout client authentifié peut lire le référentiel en clair (comptes de service avec portées prévus en phase 3.1).
+- Les comptes de service ne sont pas limités à certains projets : un compte `registry:read` lit tous les référentiels de l'instance.
 - Les valeurs du référentiel sont servies en clair à l'interface locale (écrans Entités et Restauration), avec `Cache-Control: no-store`.
 - Le trousseau macOS n'est pas couvert par les tests automatisés (les tests utilisent une clé d'environnement réservée aux tests).
 

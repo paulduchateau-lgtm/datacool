@@ -27,6 +27,16 @@ Sans `CLOAK_DOMAIN`, Caddy sert `localhost` avec un certificat auto-signé.
 curl https://cloak.mondomaine.fr/api/v1/projects -H "Authorization: Bearer <jeton>"
 ```
 
+## Comptes de service
+
+Le jeton affiché par `generate-server-secrets.sh` est l'administrateur d'amorçage. Chaque application cliente reçoit son propre compte, avec les seules portées nécessaires :
+
+```bash
+docker compose -f deploy/docker-compose.yml exec cloak /app/.venv/bin/cloak accounts create mission-os --scope transmit --scope restore --scope registry:write
+```
+
+Le jeton n'est affiché qu'une fois. Révocation : `cloak accounts revoke mission-os`. Portées disponibles : `admin`, `documents`, `transmit`, `restore`, `registry:read`, `registry:write`, `policy:write` (ADR 0011).
+
 ## Ressources
 
 L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et quelques secondes de chargement au démarrage. Si le modèle ne se charge pas, Cloak démarre en mode dégradé et refuse d'exporter (`GET /api/v1/health` → `ner.available: false`).
@@ -44,4 +54,4 @@ L'image contient le modèle GLiNER (téléchargé à la construction, révision 
 
 ## Limites actuelles
 
-Un seul jeton partagé, pas de comptes ni de rôles (phase 5).
+Comptes de service non limités à certains projets.

@@ -4,7 +4,7 @@ Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le
 
 ## Principes
 
-État au 28 nov. 2026 : préfixe `/api/v1`, enveloppe d'erreur et `Idempotency-Key` **existent** ; comptes de service et portées restent à faire (le jeton unique actuel a tous les droits).
+État au 28 nov. 2026 : préfixe `/api/v1`, enveloppe d'erreur, `Idempotency-Key`, comptes de service et portées **existent** (ADR 0010, 0011). Les portées de chaque route sont dans `backend/cloak/accounts/scopes.py`. Restriction d'un compte à certains projets : à faire.
 
 
 - Préfixe `/api/v1`. Toute évolution incompatible ouvre `/api/v2`.
@@ -14,6 +14,16 @@ Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le
 - **Échec fermé** : si la confidentialité ne peut pas être assurée (moteur NER indisponible, contrôle avant transmission bloquant), la réponse est une erreur. Aucune option ne permet de recevoir le texte d'origine à la place.
 - Les réponses de transmission ne contiennent jamais de valeur d'origine ni de correspondance. Seules les routes `restore` et `registry:read` renvoient des valeurs d'origine, à des comptes qui en ont le droit.
 - Identifiants : UUID hexadécimaux de 32 caractères. Pseudonymes : `[[CAT_XXXXXX]]`.
+
+## Comptes de service (existe, admin)
+
+```json
+POST /service-accounts
+{"name": "mission-os", "scopes": ["transmit", "restore", "registry:write"]}
+→ 201 {"id": "…", "name": "mission-os", "scopes": [...], "token": "cloak_…"}   // jeton affiché une seule fois
+```
+
+`GET /service-accounts` (sans jetons), `DELETE /service-accounts/{id}` (révocation immédiate). Refus : 401 `unauthorized` / `invalid_token`, 403 `forbidden_scope` (`details.required` donne la portée attendue).
 
 ## Projets et politique
 

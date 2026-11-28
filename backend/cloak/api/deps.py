@@ -1,25 +1,54 @@
 import hashlib
 import hmac
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
+from sqlalchemy import select
 
+from cloak.accounts.actor import BOOTSTRAP, LOCAL, Actor, current
+from cloak.accounts.models import ServiceAccount
+from cloak.accounts.scopes import required_scope
 from cloak.api.errors import ApiError
 from cloak.config import Mode
 from cloak.context import AppContext, get_context
+from cloak.db import session_factory
 
 
 def ctx() -> AppContext:
     return get_context()
 
 
-def require_auth(app: AppContext = Depends(ctx), authorization: str | None = Header(default=None)) -> str | None:
-    """Mac mode: single local user, protected by localhost binding and the
-    Host check. Server mode: bearer token compared against its SHA-256."""
+def authenticate(app: AppContext, authorization: str | None) -> Actor:
+    """Mac mode: single local user, protected by localhost binding, the Host
+    check and the CSRF header. Server mode: bearer token, matched by its
+    SHA-256 against the bootstrap admin token or a service account."""
     if app.settings.mode is Mode.MAC:
-        return None
+        return LOCAL
     if not authorization or not authorization.startswith("Bearer "):
         raise ApiError("unauthorized")
     given = hashlib.sha256(authorization.removeprefix("Bearer ").encode()).hexdigest()
-    if not hmac.compare_digest(given, app.settings.api_token_sha256 or ""):
+    if app.settings.api_token_sha256 and hmac.compare_digest(given, app.settings.api_token_sha256):
+        return BOOTSTRAP
+    with session_factory()() as s:
+        account = s.scalars(select(ServiceAccount).where(ServiceAccount.token_sha256 == given,
+                                                         ServiceAccount.revoked_at.is_(None))).first()
+    if account is None:
         raise ApiError("invalid_token")
-    return "api-token"
+    return Actor(account.id, account.name, frozenset(account.scopes))
+
+
+async def require_auth(request: Request, app: AppContext = Depends(ctx),
+                       authorization: str | None = Header(default=None)) -> Actor:
+    """Authenticates, then checks the scope the route requires
+    (``cloak.accounts.scopes``). Unlisted routes are admin-only.
+
+    Async on purpose: the actor is set in the request's own context, which
+    the (sync) route then inherits; a sync dependency would run in another
+    thread and the value would be lost."""
+    actor = authenticate(app, authorization)
+    route = request.scope.get("route")
+    scope = required_scope(request.method, getattr(route, "path", ""))
+    if not actor.allows(scope):
+        raise ApiError("forbidden_scope", details={"required": scope})
+    current.set(actor)
+    request.state.actor = actor
+    return actor

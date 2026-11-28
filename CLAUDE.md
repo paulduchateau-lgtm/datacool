@@ -47,7 +47,7 @@ Cloak est un produit autonome. Il pourra être consommé comme **service privé*
 
 ## API
 
-Toutes les routes sous `/api/v1`. Erreurs uniquement par `ApiError("code")` (catalogue `cloak/api/errors.py`), jamais `HTTPException` ni texte d'exception. Toute modification de l'API : `uv run cloak api openapi`, puis relire la différence de `docs/openapi-v1.json` (`test_api_v1.py` échoue sinon). Une évolution incompatible ouvre `/api/v2` (ADR 0010).
+Toutes les routes sous `/api/v1`. Toute nouvelle route déclare sa portée dans `cloak/accounts/scopes.py` (sinon réservée à admin, et `test_accounts.py` échoue). Erreurs uniquement par `ApiError("code")` (catalogue `cloak/api/errors.py`), jamais `HTTPException` ni texte d'exception. Toute modification de l'API : `uv run cloak api openapi`, puis relire la différence de `docs/openapi-v1.json` (`test_api_v1.py` échoue sinon). Une évolution incompatible ouvre `/api/v2` (ADR 0010).
 
 ## Base de données
 

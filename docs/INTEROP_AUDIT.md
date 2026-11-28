@@ -31,7 +31,7 @@ Aucun développement d'intégration n'est fait à ce stade.
 | Point | Gravité | Commentaire |
 |---|---|---|
 | ~~Pas de migrations de schéma~~ | Résolu | Alembic en place le 28 nov. 2026 (ADR 0009). |
-| Un seul jeton d'API, sans droits ni identité de client | Haute | Le journal ne sait pas quelle application a agi. Il faut des comptes de service avec des droits (`transmit`, `restore`, `registry:read`, `registry:write`, `admin`). |
+| ~~Un seul jeton d'API, sans droits ni identité de client~~ | Résolu | Comptes de service et portées (ADR 0011). Reste : restriction par projet. |
 | ~~Pas de version dans les chemins d'API~~ | Résolu | `/api/v1` le 28 nov. 2026 (ADR 0010). |
 | ~~Erreurs en français libre~~ | Résolu | Enveloppe à codes stables (ADR 0010). |
 | Restauration liée à l'objet `Export` (fichiers zip) | Moyenne | Généraliser en « transmission » (fichiers ou texte), qui fige une version du référentiel. |
@@ -49,7 +49,7 @@ Aucune refonte majeure n'est nécessaire : la séparation en modules (`recognize
 
 1. **Migrations Alembic** et schéma de base figé (prérequis à tout le reste). Fait le 28 nov. 2026.
 2. **API v1** : préfixe `/api/v1`, erreurs à codes stables, `Idempotency-Key`, OpenAPI publié comme contrat avec tests de contrat. Fait le 28 nov. 2026.
-3. **Comptes de service** : un jeton par application cliente, droits par portée, identité du client dans le journal. Le jeton actuel devient le compte « admin ».
+3. **Comptes de service** : un jeton par application cliente, droits par portée, identité du client dans le journal. Le jeton actuel devient le compte « admin ». Fait le 28 nov. 2026.
 4. **Transmissions de texte** : `POST /transmissions` (texte → texte pseudonymisé), synchrone pour un texte court, job au-delà d'un seuil. Le texte d'origine n'est pas conservé ; les entités et correspondances le sont. Échec fermé (503 `privacy_engine_unavailable`, 422 `transmission_blocked`) : jamais de texte en clair renvoyé.
 5. **Restauration par transmission** et par version, en plus de l'export.
 6. **Identifiants externes sur les entités** : `external_source` + identifiant externe chiffré, création ou rattachement par l'API (upsert idempotent). L'application cliente pousse ses entités ; Cloak ne la lit jamais.
