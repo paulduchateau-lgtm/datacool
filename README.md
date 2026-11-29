@@ -1,5 +1,7 @@
 # Datacool
 
+**Français** · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Português](README.pt.md)
+
 Datacool sert à travailler avec une IA externe (ChatGPT, Claude, Mistral…) sur des documents confidentiels sans lui transmettre les noms, coordonnées, numéros et montants qu'ils contiennent.
 
 Il tourne sur votre machine ou sur votre serveur. Il remplace chaque information sensible par un jeton et garde la correspondance chiffrée chez vous. Une fois la réponse de l'IA revenue, il remet les vraies valeurs à la place des jetons.
@@ -118,7 +120,6 @@ La commande `uv run datacool --help` liste le reste : sauvegardes, rotation des 
 - Une fonction, un lieu ou un chiffre conservé peut suffire à reconnaître quelqu'un (identification indirecte).
 - La perte de la clé maîtresse rend les données irrécupérables. Sa sauvegarde et sa rotation sont des procédures manuelles.
 - Pas encore vérifiés en conditions réelles : installation sur un Mac vierge, image amd64, déploiement Scaleway.
-
 - Extension Chrome : elle ne protège que le texte (un fichier joint par le bouton du site part tel quel). Sans son modèle de détection, un nom absent du dictionnaire et sans forme reconnaissable part en clair. Elle n'est pas encore sur le Chrome Web Store.
 
 Liste complète : [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avancement par phase : [`ROADMAP.md`](ROADMAP.md).

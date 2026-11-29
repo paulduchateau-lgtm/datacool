@@ -1,5 +1,7 @@
 # Extension Chrome Datacool
 
+**Français** · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Português](README.pt.md)
+
 Avant qu'un message parte vers Claude, ChatGPT ou Gemini, l'extension remplace les noms de votre dictionnaire, les e-mails, téléphones et identifiants par des codes (`[[PER_5A1B2C]]`). Le panneau latéral montre ce qui sera remplacé, puis la réponse avec les vrais noms. Tout reste dans le navigateur. Décision et limites : `../docs/adr/0021-extension-navigateur.md`.
 
 ## Installer
