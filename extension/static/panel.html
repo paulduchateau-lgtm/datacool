@@ -11,60 +11,66 @@
 
   <main id="setup" hidden>
     <section class="stack">
-      <h1>Choisir une phrase secrète</h1>
-      <p>Elle chiffre la table qui relie chaque code à son vrai nom, dans ce navigateur. Datacool ne la garde pas : si vous l'oubliez, les codes déjà créés ne pourront plus être retraduits.</p>
-      <input type="password" id="setup-pass" autocomplete="new-password" placeholder="Au moins 12 caractères" />
-      <input type="password" id="setup-pass2" autocomplete="new-password" placeholder="La même, encore une fois" />
+      <h1 data-i18n="setup.title">Choisir une phrase secrète</h1>
+      <p data-i18n="setup.p"></p>
+      <input type="password" id="setup-pass" autocomplete="new-password" data-i18n-ph="setup.ph1" />
+      <input type="password" id="setup-pass2" autocomplete="new-password" data-i18n-ph="setup.ph2" />
       <div class="error" id="setup-error"></div>
-      <button class="primary" id="setup-go">Créer le coffre</button>
+      <button class="primary" id="setup-go" data-i18n="setup.go"></button>
     </section>
   </main>
 
   <main id="locked" hidden>
     <section class="stack">
-      <h1>Datacool est verrouillé</h1>
-      <p>Rien ne part vers Claude, ChatGPT ou Gemini tant que le coffre est fermé.</p>
-      <input type="password" id="unlock-pass" autocomplete="current-password" placeholder="Phrase secrète" />
+      <h1 data-i18n="locked.title"></h1>
+      <p data-i18n="locked.p"></p>
+      <input type="password" id="unlock-pass" autocomplete="current-password" data-i18n-ph="locked.ph" />
       <div class="error" id="unlock-error"></div>
-      <button class="primary" id="unlock-go">Déverrouiller</button>
+      <button class="primary" id="unlock-go" data-i18n="unlock.go"></button>
     </section>
   </main>
 
   <main id="ready" hidden>
     <section id="review" hidden>
-      <h1>Envoyer la version protégée ?</h1>
+      <h1 data-i18n="review.title"></h1>
       <dl class="rows">
-        <div><dt>Destination</dt><dd id="r-dest"></dd></div>
-        <div><dt>Contenu</dt><dd id="r-content"></dd></div>
-        <div><dt>Préparé</dt><dd class="okline" id="r-prepared">✓ dans ce navigateur, contrôles passés</dd></div>
+        <div><dt data-i18n="review.dest"></dt><dd id="r-dest"></dd></div>
+        <div><dt data-i18n="review.content"></dt><dd id="r-content"></dd></div>
+        <div><dt data-i18n="review.prepared"></dt><dd class="okline" id="r-prepared" data-i18n="review.preparedOk"></dd></div>
       </dl>
-      <div class="callout warn" id="r-warn" hidden>Un nom possible n'est pas dans votre dictionnaire et partira tel quel. Ajoutez-le au dictionnaire si c'est une personne ou une entreprise.</div>
+      <div class="callout warn" id="r-warn" hidden data-i18n="review.warn"></div>
       <ul class="dets" id="r-dets"></ul>
-      <div class="preview"><span class="label">Ce que le site recevra</span><span id="r-preview"></span></div>
-      <button class="primary" id="r-send">Envoyer la version protégée</button>
-      <button class="ghost" id="r-cancel">Annuler</button>
+      <div class="preview"><span class="label" data-i18n="review.preview"></span><span id="r-preview"></span></div>
+      <button class="primary" id="r-send" data-i18n="review.send"></button>
+      <button class="ghost" id="r-cancel" data-i18n="review.cancel"></button>
     </section>
 
     <section id="notices"></section>
 
+    <section class="callout" id="site" hidden>
+      <p id="site-text"></p>
+      <p class="muted" id="site-hint" data-i18n="site.offHint"></p>
+      <button class="secondary" id="site-toggle"></button>
+    </section>
+
     <section class="stack" id="compose">
-      <h2>Rédiger ici</h2>
-      <p class="muted">Ce que vous tapez dans la zone du site, le site le voit avant l'envoi. Écrit ici, le texte ne lui parvient qu'en version protégée.</p>
-      <textarea id="c-text" placeholder="Votre message…"></textarea>
-      <button class="secondary" id="c-go">Préparer l'envoi</button>
+      <h2 data-i18n="compose.title"></h2>
+      <p class="muted" data-i18n="compose.p"></p>
+      <textarea id="c-text" data-i18n-ph="compose.ph"></textarea>
+      <button class="secondary" id="c-go" data-i18n="compose.go"></button>
       <div class="error" id="c-error"></div>
     </section>
 
     <section class="stack" id="read">
-      <div class="inline"><h2 style="margin:0">Dernière réponse, en clair</h2><button class="link" id="a-refresh">Actualiser</button></div>
-      <div class="answer" id="a-text"><span class="muted">Aucune réponse lue pour l'instant.</span></div>
+      <div class="inline"><h2 style="margin:0" data-i18n="read.title"></h2><button class="link" id="a-refresh" data-i18n="read.refresh"></button><button class="link" id="a-selection" data-i18n="read.selection"></button></div>
+      <div class="answer" id="a-text"><span class="muted" data-i18n="read.none"></span></div>
       <div class="muted" id="a-issues"></div>
     </section>
   </main>
 
   <footer id="foot" hidden>
-    <button class="link" id="open-options">Dictionnaire et réglages</button>
-    <button class="link" id="lock">Verrouiller</button>
+    <button class="link" id="open-options" data-i18n="foot.options"></button>
+    <button class="link" id="lock" data-i18n="foot.lock"></button>
   </footer>
   <script type="module" src="panel.js"></script>
 </body>

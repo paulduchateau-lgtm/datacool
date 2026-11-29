@@ -1,5 +1,6 @@
 import type { Term } from "@datacool/lite";
 import { formatDictionary, normalizeTerms, parseDictionary } from "../dict.js";
+import { LANG_NAMES, LANGS, localize, messages, resolveLang } from "../i18n.js";
 import type { FromPanel, NerStatus, Settings, Status } from "../messages.js";
 import { deleteModel, installModel, MODEL, MODEL_URL } from "../ner/model.js";
 
@@ -12,6 +13,7 @@ const HOSTS: [string, string][] = [
 ];
 
 let settings: Settings;
+let t = messages(resolveLang(undefined));
 
 async function saveSettings() {
   await ask({ type: "panel:set-settings", settings });
@@ -20,10 +22,23 @@ async function saveSettings() {
 async function load() {
   const st = await ask<Status>({ type: "panel:status" });
   settings = st.settings;
+  const lang = resolveLang(settings.lang);
+  t = messages(lang);
+  localize(document, lang);
+  const sel = $<HTMLSelectElement>("s-lang");
+  sel.replaceChildren(
+    ...[["auto", t("set.langAuto")], ...LANGS.map((l) => [l, LANG_NAMES[l]])].map(([v, n]) => Object.assign(document.createElement("option"), { value: v!, textContent: n! })),
+  );
+  sel.value = settings.lang ?? "auto";
+  sel.onchange = async () => {
+    settings = { ...settings, lang: sel.value };
+    await saveSettings();
+    await load();
+  };
   const ready = st.state === "ready";
   $("locked").hidden = ready;
   $("dict-section").hidden = !ready;
-  $("stats").textContent = ready ? `${st.terms} terme${st.terms > 1 ? "s" : ""} · ${st.mappings} correspondance${st.mappings > 1 ? "s" : ""}` : "";
+  $("stats").textContent = ready ? t("opt.stats")(st.terms, st.mappings) : "";
   if (ready) $<HTMLTextAreaElement>("dict").value = formatDictionary(await ask<Term[]>({ type: "panel:dictionary" }));
 
   const bind = (id: string, key: "review" | "amountRanges" | "restoreInPage") => {
@@ -55,12 +70,46 @@ async function load() {
       label.append(box, text);
       return label;
     }),
+    customSites(),
   );
+}
+
+/** Sites turned on from the panel, each with a way to turn it off (access given back to Chrome). */
+function customSites() {
+  const wrap = document.createElement("div");
+  const h = document.createElement("h2");
+  h.textContent = t("set.customSites");
+  h.style.marginTop = "18px";
+  wrap.append(h);
+  if (!settings.customSites?.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = t("set.noCustom");
+    wrap.append(p);
+    return wrap;
+  }
+  for (const host of settings.customSites) {
+    const row = document.createElement("div");
+    row.className = "check";
+    row.style.gridTemplateColumns = "1fr auto";
+    const name = document.createElement("span");
+    name.textContent = host;
+    const remove = document.createElement("button");
+    remove.className = "link";
+    remove.textContent = t("set.remove");
+    remove.onclick = async () => {
+      await ask({ type: "panel:disable-site", host });
+      await load();
+    };
+    row.append(name, remove);
+    wrap.append(row);
+  }
+  return wrap;
 }
 
 async function saveTerms(terms: Term[]) {
   const r = await ask<{ ok?: boolean; terms?: number; error?: string }>({ type: "panel:set-dictionary", terms });
-  $("dict-status").textContent = r.ok ? `Enregistré : ${r.terms} terme${r.terms! > 1 ? "s" : ""}.` : "Coffre verrouillé : rien n'est enregistré.";
+  $("dict-status").textContent = r.ok ? t("dict.saved")(r.terms!) : t("dict.lockedNot");
   if (r.ok) await load();
 }
 
@@ -68,19 +117,15 @@ async function saveTerms(terms: Term[]) {
 function renderNer(n: NerStatus) {
   const box = $("ner-state");
   box.className = `callout ${n.installed ? (n.enabled ? "ok" : "") : "warn"}`;
-  box.textContent = !n.installed
-    ? "Modèle non installé : seuls le dictionnaire et les formes reconnaissables sont protégés."
-    : n.enabled
-      ? `Modèle installé et activé${n.ready ? `, chargé (${n.backend === "webgpu" ? "carte graphique" : "processeur"})` : ", chargé au premier envoi"}.`
-      : "Modèle installé, détection désactivée.";
+  box.textContent = !n.installed ? t("ner.missing") : n.enabled ? t("ner.on")(n.ready ? (n.backend === "webgpu" ? t("ner.gpu") : t("ner.cpu")) : null) : t("ner.off");
   $("ner-install").hidden = n.installed;
   $("ner-toggle-row").hidden = !n.installed;
   $("ner-delete").hidden = !n.installed;
   $("ner-test").hidden = !n.installed || !n.enabled;
-  const t = $<HTMLInputElement>("s-ner");
-  t.checked = n.enabled;
-  t.onchange = async () => {
-    settings = { ...settings, ner: t.checked };
+  const toggle = $<HTMLInputElement>("s-ner");
+  toggle.checked = n.enabled;
+  toggle.onchange = async () => {
+    settings = { ...settings, ner: toggle.checked };
     await saveSettings();
     await load();
   };
@@ -88,32 +133,32 @@ function renderNer(n: NerStatus) {
 
 async function afterInstall(r: Awaited<ReturnType<typeof installModel>>) {
   if (r !== "ok") {
-    $("ner-progress").textContent = r === "hash_mismatch" ? "Le fichier ne correspond pas au modèle attendu (empreinte différente) : il a été supprimé." : "Le fichier n'a pas la taille attendue : il a été supprimé.";
+    $("ner-progress").textContent = r === "hash_mismatch" ? t("ner.hashMismatch") : t("ner.sizeMismatch");
     return;
   }
-  $("ner-progress").textContent = "Modèle vérifié et installé.";
+  $("ner-progress").textContent = t("ner.installed");
   await ask({ type: "panel:ner-installed" });
   settings = { ...settings, ner: true };
   await saveSettings();
   await load();
 }
 
-const progress = (n: number) => ($("ner-progress").textContent = `${Math.floor((100 * n) / MODEL.size)} % (${Math.round(n / 1e6)} Mo sur ${Math.round(MODEL.size / 1e6)})`);
+const progress = (n: number) => ($("ner-progress").textContent = t("ner.progress")(Math.floor((100 * n) / MODEL.size), Math.round(n / 1e6), Math.round(MODEL.size / 1e6)));
 
 $("ner-download").onclick = async () => {
   // Access to Hugging Face is asked only now, and given back once the file is in place.
   const origins = ["https://huggingface.co/*", "https://*.hf.co/*"];
-  if (!(await chrome.permissions.request({ origins }))) return void ($("ner-progress").textContent = "Téléchargement annulé.");
+  if (!(await chrome.permissions.request({ origins }))) return void ($("ner-progress").textContent = t("ner.cancelled"));
   try {
-    $("ner-progress").textContent = "Connexion à Hugging Face…";
+    $("ner-progress").textContent = t("ner.connecting");
     const res = await fetch(MODEL_URL, { credentials: "omit", referrerPolicy: "no-referrer" });
     if (!res.ok || !res.body) throw new Error(String(res.status));
-    $("ner-progress").textContent = "Téléchargement…";
+    $("ner-progress").textContent = t("ner.downloading");
     const r = await installModel(res.body, progress);
-    if (r === "ok") $("ner-progress").textContent = "Vérification de l'empreinte…";
+    if (r === "ok") $("ner-progress").textContent = t("ner.verifying");
     await afterInstall(r);
   } catch {
-    $("ner-progress").textContent = "Téléchargement interrompu. Réessayez, ou importez le fichier.";
+    $("ner-progress").textContent = t("ner.interrupted");
   } finally {
     await chrome.permissions.remove({ origins }).catch(() => {});
   }
@@ -123,25 +168,25 @@ $("ner-import").onclick = () => $("ner-file").click();
 $<HTMLInputElement>("ner-file").onchange = async (e) => {
   const file = (e.target as HTMLInputElement).files?.[0];
   if (!file) return;
-  $("ner-progress").textContent = "Copie…";
+  $("ner-progress").textContent = t("ner.copying");
   await afterInstall(await installModel(file.stream(), progress));
 };
 
 $("ner-delete").onclick = async () => {
-  if (!confirm("Supprimer le modèle de détection des noms (580 Mo) ? Il faudra le réinstaller pour s'en servir.")) return;
+  if (!confirm(t("ner.confirmDelete"))) return;
   settings = { ...settings, ner: false };
   await saveSettings();
   await deleteModel();
   await ask({ type: "panel:ner-installed" });
-  $("ner-progress").textContent = "Modèle supprimé.";
+  $("ner-progress").textContent = t("ner.deleted");
   await load();
 };
 
 $("ner-test").onclick = async () => {
-  $("ner-test-out").textContent = "Chargement du modèle…";
+  $("ner-test-out").textContent = t("ner.testLoading");
   const r = await ask<{ ok: boolean; backend: string }>({ type: "panel:ner-load" });
-  if (!r.ok) return void ($("ner-test-out").textContent = "Le modèle ne se charge pas sur cet appareil.");
-  $("ner-test-out").textContent = `Chargé (${r.backend === "webgpu" ? "carte graphique" : "processeur"}). Ouvrez le panneau et préparez un message dans « Rédiger ici » pour voir ce qu'il repère.`;
+  if (!r.ok) return void ($("ner-test-out").textContent = t("ner.testFail"));
+  $("ner-test-out").textContent = t("ner.testOk")(r.backend === "webgpu" ? t("ner.gpu") : t("ner.cpu"));
 };
 
 $("dict-save").onclick = () => void saveTerms(parseDictionary($<HTMLTextAreaElement>("dict").value));
@@ -165,14 +210,14 @@ $<HTMLInputElement>("dict-file").onchange = async (e) => {
     const existing = parseDictionary($<HTMLTextAreaElement>("dict").value);
     await saveTerms([...existing, ...incoming]);
   } catch {
-    $("dict-status").textContent = "Fichier illisible : un tableau JSON de { category, term } est attendu.";
+    $("dict-status").textContent = t("dict.badFile");
   }
 };
 
 $("reset").onclick = async () => {
-  if (!confirm("Effacer le coffre, le dictionnaire et toutes les correspondances de ce navigateur ? Les codes déjà envoyés ne pourront plus être retraduits. Cette action est définitive.")) return;
+  if (!confirm(t("reset.confirm"))) return;
   await ask({ type: "panel:reset" });
-  $("reset-status").textContent = "Tout est effacé.";
+  $("reset-status").textContent = t("reset.done");
   await load();
 };
 

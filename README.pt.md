@@ -26,7 +26,7 @@ Os tokens mantêm-se iguais de um documento para outro dentro de um projeto, por
 
 Ambos usam o mesmo formato de token e as mesmas regras de deteção. O motor da extensão, o **Datacool Lite** ([`lite/`](lite/README.md)), é uma biblioteca TypeScript sem dependências que outras aplicações podem integrar.
 
-O resto deste documento trata do Studio; a extensão tem o seu próprio [README](extension/README.pt.md). Por agora, as interfaces dos dois produtos estão em francês.
+O resto deste documento trata do Studio; a extensão tem o seu próprio [README](extension/README.pt.md). As interfaces dos dois produtos estão disponíveis em francês, inglês, espanhol, alemão, italiano e português, de acordo com o idioma do navegador.
 
 ## Como funciona (Studio)
 

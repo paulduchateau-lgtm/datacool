@@ -24,6 +24,13 @@ Datacool Lite protège ce que Mission OS envoie aux modèles. Ce que l'utilisate
    - Détection activée, la politique passe en `ner: "required"` : un modèle absent ou en échec bloque l'envoi (`ner_unavailable`), jamais de repli silencieux sur le dictionnaire.
    - Mesuré dans Chromium sur Mac (banc local, vrai modèle, dictionnaire vide) : « Siobhan », « Wojciech Kowalczyk », « Brasserie des Trois Lacs », « Ngozi Adeyemi », « Harmonia Prévoyance » remplacés ; premier envoi 1,8 s chargement compris, suivant 81 ms, WebGPU. Sur les jeux réservés de Studio, le même modèle trouvait 33 personnes sur 34 et 30 organisations sur 31 (`BENCHMARK.md`) : il ne trouve pas tout.
 
+10. **N'importe quel site, à la demande (v0.2, 29 nov. 2026)**, à la demande de Paul (« tous les champs de saisie », Mission OS compris).
+   - Pas d'accès à tous les sites dans le manifeste : `optional_host_permissions` (`https://*/*`, `http://*/*`) et permission `scripting`. Le panneau propose « Activer sur ce site » ; Chrome demande l'accès à ce seul site, au clic. Le script de page est alors enregistré pour ce site (`chrome.scripting.registerContentScripts`) et injecté dans l'onglet. « Désactiver » désenregistre le script et rend l'accès.
+   - Sur ces sites, pas d'interception de l'envoi : ce qui déclenche un envoi ne se devine pas de façon fiable sur un site inconnu. Un bouton « Protéger » suit le champ en cours (zone de texte, champ texte, éditeur riche ; jamais un mot de passe) et remplace son texte par la version protégée après relecture ; raccourci ⌘⇧E. L'utilisateur envoie avec le bouton du site. Conséquence assumée : un envoi sans clic sur « Protéger » part en clair.
+   - Lecture d'une réponse : « Lire la sélection » dans le panneau restaure le texte sélectionné dans la page.
+   - Sur une application qui stocke les données (Mission OS, un CRM), ce sont les codes qui sont enregistrés ; ses fonctions travaillent alors sur des codes.
+11. **Interface en six langues (v0.2)** : français, anglais, espagnol, allemand, italien, portugais, selon la langue du navigateur ou le choix fait dans les réglages (`src/i18n.ts`, typé sur le français : une clé manquante casse la construction).
+
 ## Limites connues (v0.1)
 
 - Ce que l'on tape dans la zone de saisie du site, le site le voit avant l'envoi et pourrait le transmettre (brouillons, saisie semi-automatique). Le panneau propose une zone « Rédiger ici » pour ce cas.

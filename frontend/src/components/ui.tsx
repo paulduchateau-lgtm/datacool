@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useI18n } from "../i18n";
 
 export function Button({ variant = "secondary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "link" }) {
   const styles = {
@@ -22,12 +23,8 @@ export function Mono({ children }: { children: ReactNode }) {
 }
 
 export function Disclaimer() {
-  return (
-    <p className="mt-10 text-[13px] text-ink-3 max-w-[620px]">
-      Datacool remplace les informations détectées par des jetons et vérifie le résultat. Une vérification automatique
-      n'est pas une preuve d'anonymisation : la pseudonymisation reste réversible et ne garantit pas la conformité RGPD.
-    </p>
-  );
+  const { t } = useI18n();
+  return <p className="mt-10 text-[13px] text-ink-3 max-w-[620px]">{t.ui.disclaimer}</p>;
 }
 
 export function ErrorLine({ error }: { error: string | null }) {

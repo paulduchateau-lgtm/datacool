@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, waitJob, type Column, type Doc, type JoinSuggestion, type Preview } from "../api";
 import { Button, Card, ErrorLine, Mono, Title } from "../components/ui";
-import { CATEGORY, STRUCTURED_MIME, TRANSFORMATION } from "../labels";
+import { label, useI18n } from "../i18n";
+import { STRUCTURED_MIME } from "../labels";
 
 // Screen 06: structured data (Excel, CSV, JSON). Grid + rule per column + joins.
 const OPTIONS = ["keep", "token", "fake", "range", "round", "scale", "shift", "generalize", "delete"];
-const SCOPES = [["column", "Cette feuille"], ["document", "Ce fichier"], ["project", "Tout le projet"]] as const;
+const SCOPES = ["column", "document", "project"] as const;
 
 export function Data({ pid }: { pid: string }) {
+  const { t, errorText } = useI18n();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [doc, setDoc] = useState<string | null>(null);
   const [cols, setCols] = useState<Column[]>([]);
@@ -23,7 +25,7 @@ export function Data({ pid }: { pid: string }) {
       const structured = d.filter((x) => STRUCTURED_MIME.includes(x.mime_type ?? "") && x.status === "ready");
       setDocs(structured);
       setDoc((cur) => cur ?? structured[0]?.id ?? null);
-    }).catch((e) => setError(e.message));
+    }).catch((e) => setError(errorText(e)));
   }, [pid]);
   const refresh = useCallback(async () => {
     if (!doc) return;
@@ -31,21 +33,21 @@ export function Data({ pid }: { pid: string }) {
     setCols(c); setPreview(p); setJoins(j);
     setSelected((cur) => c.find((x) => x.column_id === cur?.column_id) ?? null);
   }, [pid, doc]);
-  useEffect(() => { refresh().catch((e) => setError(e.message)); }, [refresh]);
+  useEffect(() => { refresh().catch((e) => setError(errorText(e))); }, [refresh]);
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true); setError(null);
     try { await fn(); await waitJob((await api.process(pid)).job_id); await refresh(); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
-  if (docs.length === 0) return (<><Title>Données</Title><p className="text-ink-2">Aucun fichier Excel, CSV ou JSON traité dans ce projet.</p></>);
+  if (docs.length === 0) return (<><Title>{t.data.title}</Title><p className="text-ink-2">{t.data.empty}</p></>);
   const sheet = preview?.sheets[0];
   const byHeader = new Map(cols.map((c) => [c.header, c]));
   return (
     <div className="flex gap-8 items-start -mr-16">
       <div className="flex-1 min-w-0">
-        <Title>Données</Title>
+        <Title>{t.data.title}</Title>
         <div className="flex gap-3 items-center mb-4 flex-wrap">
           <select value={doc ?? ""} onChange={(e) => setDoc(e.target.value)} className="rounded-md border border-rule-strong px-3 py-2 bg-surface">
             {docs.map((d) => <option key={d.id} value={d.id}>{d.filename}</option>)}
@@ -53,7 +55,7 @@ export function Data({ pid }: { pid: string }) {
           <div className="flex rounded-md border border-rule overflow-hidden text-[14px]">
             {(["original", "protected"] as const).map((v) => (
               <button key={v} onClick={() => setView(v)} className={`px-3 py-1.5 ${view === v ? "bg-surface-3 font-medium" : ""}`}>
-                {v === "original" ? "Original" : "Aperçu protégé"}</button>))}
+                {v === "original" ? t.data.original : t.data.protectedPreview}</button>))}
           </div>
         </div>
         {sheet ? (
@@ -63,7 +65,7 @@ export function Data({ pid }: { pid: string }) {
                 {sheet.headers.map((h) => { const c = byHeader.get(h); return (
                   <th key={h} onClick={() => c && setSelected(c)} className={`text-left px-3 py-2 cursor-pointer border-r border-rule ${selected?.header === h ? "bg-accent-soft" : ""}`}>
                     <div className="font-medium">{h}</div>
-                    <Mono>{c ? `${c.category ?? "—"}, ${TRANSFORMATION[c.transformation] ?? c.transformation}` : ""}</Mono>
+                    <Mono>{c ? `${c.category ?? "—"}, ${label(t.transformation, c.transformation)}` : ""}</Mono>
                   </th>); })}
               </tr></thead>
               <tbody>{sheet.rows.map((r, i) => (
@@ -74,20 +76,20 @@ export function Data({ pid }: { pid: string }) {
         ) : (
           <Card>{cols.map((c) => (
             <button key={c.column_id} onClick={() => setSelected(c)} className="w-full text-left px-4 py-2.5 hover:bg-surface-2 flex gap-4">
-              <Mono>{c.header}</Mono><span className="text-ink-3">{c.category ?? "—"}, {TRANSFORMATION[c.transformation]}</span>
+              <Mono>{c.header}</Mono><span className="text-ink-3">{c.category ?? "—"}, {label(t.transformation, c.transformation)}</span>
             </button>))}</Card>
         )}
         {joins.length > 0 && (
           <section className="mt-8">
-            <h2 className="font-semibold mb-2">Jointures entre fichiers</h2>
+            <h2 className="font-semibold mb-2">{t.data.joinsTitle}</h2>
             <Card>{joins.map((g, i) => (
               <div key={i} className="px-4 py-3 text-[14px] flex items-center gap-4">
                 <span className={`size-2 shrink-0 ${g.consistent ? "bg-ok" : "bg-block"}`} />
                 <span className="flex-1">{g.members.map((m) => `${m.filename} › ${m.header}`).join(" = ")}
-                  <span className="text-ink-3"> ({g.shared_values} valeurs communes{g.consistent ? ", même transformation" : ", transformations différentes : jointure cassée"})</span></span>
+                  <span className="text-ink-3">{t.data.joinInfo(g.shared_values, g.consistent)}</span></span>
                 {!g.consistent && <Button disabled={busy} onClick={() => run(() => api.createGroup(pid,
                   g.members.map((m) => ({ document_id: m.document_id, column_id: m.column_id })),
-                  g.members.find((m) => m.category)?.category ?? "REF", g.members[0].transformation))}>Aligner</Button>}
+                  g.members.find((m) => m.category)?.category ?? "REF", g.members[0].transformation))}>{t.data.align}</Button>}
               </div>))}</Card>
           </section>
         )}
@@ -101,6 +103,7 @@ export function Data({ pid }: { pid: string }) {
 
 function RulePanel({ column, busy, onApply }: { column: Column; busy: boolean;
   onApply: (b: { category: string | null; role: string | null; transformation: string; params: Record<string, unknown>; scope: string }) => void }) {
+  const { t: m, lang } = useI18n();
   const [t, setT] = useState(column.transformation);
   const [category, setCategory] = useState(column.category);
   const [scope, setScope] = useState("column");
@@ -109,27 +112,27 @@ function RulePanel({ column, busy, onApply }: { column: Column; busy: boolean;
     : t === "generalize" && param ? { granularity: param } : {};
   return (
     <aside className="w-[340px] shrink-0 border-l border-rule pl-6 sticky top-0 text-[14px] space-y-4">
-      <div><div className="text-ink-3">Colonne</div><div className="font-semibold">{column.header}</div>
-        <div className="text-ink-3">{column.cells} cellules, {column.distinct} valeurs distinctes</div></div>
-      <label className="block">Catégorie
+      <div><div className="text-ink-3">{m.data.column}</div><div className="font-semibold">{column.header}</div>
+        <div className="text-ink-3">{m.data.columnStats(column.cells, column.distinct)}</div></div>
+      <label className="block">{m.data.category}
         <select value={category ?? ""} onChange={(e) => setCategory(e.target.value || null)} className="mt-1 w-full rounded-md border border-rule-strong px-3 py-2 bg-surface">
-          <option value="">Non sensible / détection dans le texte</option>
-          {Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="">{m.data.notSensitive}</option>
+          {Object.entries(m.category).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select></label>
-      <label className="block">Que faire de cette colonne ?
+      <label className="block">{m.data.whatToDo}
         <select value={t} onChange={(e) => setT(e.target.value)} className="mt-1 w-full rounded-md border border-rule-strong px-3 py-2 bg-surface">
-          {OPTIONS.map((o) => <option key={o} value={o}>{TRANSFORMATION[o]}</option>)}
+          {OPTIONS.map((o) => <option key={o} value={o}>{label(m.transformation, o)}</option>)}
         </select></label>
       {["round", "scale", "generalize"].includes(t) && (
         <input value={param} onChange={(e) => setParam(e.target.value)} className="w-full rounded-md border border-rule-strong px-3 py-2"
-          placeholder={t === "round" ? "Pas d'arrondi (ex. 1000)" : t === "scale" ? "Facteur (vide : secret, propre à la colonne)" : "month ou year"} />)}
-      {column.impact && t === column.transformation && <p className="text-ink-3">{column.impact}</p>}
-      <div><div className="mb-1">Portée de la règle</div>
-        <div className="flex rounded-md bg-surface-2 p-1">{SCOPES.map(([k, label]) => (
-          <button key={k} onClick={() => setScope(k)} className={`flex-1 rounded px-2 py-1.5 ${scope === k ? "bg-surface shadow-sm" : ""}`}>{label}</button>))}</div></div>
+          placeholder={t === "round" ? m.data.placeholderRound : t === "scale" ? m.data.placeholderScale : m.data.placeholderGeneralize} />)}
+      {column.impact && t === column.transformation && <p className="text-ink-3">{lang === "fr" ? column.impact : ((m.impact as Record<string, string>)[t] ?? column.impact)}</p>}
+      <div><div className="mb-1">{m.data.scope}</div>
+        <div className="flex rounded-md bg-surface-2 p-1">{SCOPES.map((k) => (
+          <button key={k} onClick={() => setScope(k)} className={`flex-1 rounded px-2 py-1.5 ${scope === k ? "bg-surface shadow-sm" : ""}`}>{m.data.scopes[k]}</button>))}</div></div>
       <div className="text-ink-3">{column.samples.slice(0, 3).map((s, i) => <div key={i}><Mono>{s.original}</Mono> → <Mono>{s.protected}</Mono></div>)}</div>
       <Button variant="primary" disabled={busy} onClick={() => onApply({ category, role: category ? null : column.role, transformation: t, params, scope })}>
-        {busy ? "Application…" : "Appliquer la règle"}</Button>
+        {busy ? m.data.applying : m.data.apply}</Button>
     </aside>
   );
 }

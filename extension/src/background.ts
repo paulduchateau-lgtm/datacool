@@ -4,6 +4,7 @@
  */
 import { PrivacyError, type Recognizer, type Span } from "@datacool/lite";
 import { Core } from "./core.js";
+import { messages, resolveLang } from "./i18n.js";
 import { MODEL, modelFile } from "./ner/model.js";
 import { createKeyRecord, MIN_PASSPHRASE, toHex, unlockWith, type KeyRecord } from "./keyring.js";
 import { DEFAULT_SETTINGS, type FromPage, type FromPanel, type InterceptResult, type NerStatus, type PanelEvent, type Pending, type Settings, type State, type Status, type ToPage } from "./messages.js";
@@ -108,7 +109,8 @@ async function badge() {
   await chrome.action.setBadgeText({ text: st === "ready" ? "" : "!" });
   await chrome.action.setBadgeBackgroundColor({ color: "#FF8FB1" });
   await chrome.action.setBadgeTextColor?.({ color: "#111111" });
-  await chrome.action.setTitle({ title: st === "ready" ? "datacool : protection active" : st === "locked" ? "datacool : verrouillé, rien ne part" : "datacool : à configurer" });
+  const t = messages(resolveLang((await settings()).lang));
+  await chrome.action.setTitle({ title: st === "ready" ? t("badge.ready") : st === "locked" ? t("badge.locked") : t("badge.setup") });
 }
 
 function broadcast(e: PanelEvent) {
@@ -132,7 +134,7 @@ async function sendToTab(tabId: number, m: ToPage) {
   }
 }
 
-async function onIntercept(text: string, site: string, tabId: number): Promise<InterceptResult> {
+async function onIntercept(text: string, site: string, tabId: number, field = false): Promise<InterceptResult> {
   const s = await settings();
   if (s.sites[site] === false) return { action: "pass", reason: "off" };
   const st = await state();
@@ -148,7 +150,7 @@ async function onIntercept(text: string, site: string, tabId: number): Promise<I
   const id = newId();
   if (!s.review) return { action: "send", id, text: r.text };
   if (!panels.size) return { action: "block", code: "no_panel" };
-  const p: Pending = { id, tabId, site, original: text, text: r.text, detections: r.detections, warnings: r.warnings, origin: "page", separate: [] };
+  const p: Pending = { id, tabId, site, original: text, text: r.text, detections: r.detections, warnings: r.warnings, origin: field ? "field" : "page", separate: [] };
   pendings.clear(); // one review at a time; a new send replaces an unanswered one
   pendings.set(id, p);
   broadcast({ type: "event:pending", pending: p });
@@ -170,14 +172,14 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
     case "page:status":
       return { state: await state(), settings: await settings() };
     case "page:intercept":
-      return onIntercept(m.text, m.site, sender.tab!.id!);
+      return onIntercept(m.text, m.site, sender.tab!.id!, !!m.field);
     case "page:resolve": {
       if (!(await settings()).restoreInPage) return {};
       const c = await engine();
       return c ? c.resolve(m.tokens.slice(0, 200)) : {};
     }
     case "page:blocked-file":
-      broadcast({ type: "event:notice", tabId: sender.tab!.id!, site: m.site, text: `Fichier « ${m.name} » non joint : Datacool Lite ne protège que le texte.` });
+      broadcast({ type: "event:notice", tabId: sender.tab!.id!, site: m.site, text: m.name }); // the panel words it in its language
       return {};
     case "page:answer":
       return {};
@@ -265,6 +267,33 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
       if (!r?.text) return { text: "" };
       return c.restore(r.text);
     }
+    case "panel:selection": {
+      const c = await engine();
+      if (!c) return { error: "locked" };
+      const r = (await sendToTab(m.tabId, { type: "page:selection" })) as { text?: string } | undefined;
+      if (!r?.text) return { text: "", noSelection: true };
+      return c.restore(r.text);
+    }
+    case "panel:site-status":
+      return siteStatus(m.tabId);
+    case "panel:enable-site": {
+      // The panel has just been granted this origin by the user (chrome.permissions.request).
+      const origin = originsFor(m.host);
+      if (!(await chrome.permissions.contains({ origins: origin }))) return { error: "denied" };
+      await registerSite(m.host);
+      const s = await settings();
+      if (!s.customSites.includes(m.host)) await chrome.storage.local.set({ settings: { ...s, customSites: [...s.customSites, m.host] } });
+      await chrome.scripting.executeScript({ target: { tabId: m.tabId }, files: ["content.js"] }).catch(() => {});
+      return { ok: true };
+    }
+    case "panel:disable-site": {
+      await chrome.scripting.unregisterContentScripts({ ids: [scriptId(m.host)] }).catch(() => {});
+      await chrome.permissions.remove({ origins: originsFor(m.host) }).catch(() => {});
+      const s = await settings();
+      await chrome.storage.local.set({ settings: { ...s, customSites: s.customSites.filter((h) => h !== m.host) } });
+      for (const tab of await chrome.tabs.query({})) if (tab.id !== undefined) void sendToTab(tab.id, { type: "page:settings", settings: { ...s, sites: { ...s.sites, [m.host]: false } } });
+      return { ok: true };
+    }
     case "panel:dictionary": {
       const c = await engine();
       return c ? c.dictionary : { error: "locked" };
@@ -280,6 +309,7 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
     case "panel:set-settings": {
       const before = await settings();
       await chrome.storage.local.set({ settings: m.settings });
+      if (before.lang !== m.settings.lang) void badge();
       if (before.amountRanges !== m.settings.amountRanges) (await engine())?.setPolicy(m.settings.amountRanges);
       if (before.ner !== m.settings.ner) {
         (await engine())?.setNer(m.settings.ner ? nerRecognizer : null);
@@ -310,6 +340,35 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
     }
   }
 }
+
+// ---- Sites turned on by the user (any site, "Protéger" button on input fields) ----
+const BUILTIN = ["claude.ai", "chatgpt.com", "gemini.google.com"];
+const scriptId = (host: string) => `site:${host}`;
+const originsFor = (host: string) => [`https://${host}/*`, `http://${host}/*`];
+
+async function registerSite(host: string) {
+  const id = scriptId(host);
+  const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+  if (existing.length) return;
+  await chrome.scripting.registerContentScripts([{ id, matches: originsFor(host), js: ["content.js"], runAt: "document_start", persistAcrossSessions: true }]);
+}
+
+async function siteStatus(tabId: number) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const url = tab?.url ? new URL(tab.url) : null;
+  if (!url || !/^https?:$/.test(url.protocol)) return { host: url?.hostname ?? "", kind: "unsupported" as const };
+  const host = url.hostname;
+  if (BUILTIN.some((b) => host === b || host.endsWith(`.${b}`))) return { host, kind: "builtin" as const };
+  const on = (await settings()).customSites.includes(host) && (await chrome.permissions.contains({ origins: originsFor(host) }));
+  return { host, kind: on ? ("on" as const) : ("off" as const) };
+}
+
+// Keyboard shortcut: protect the field being typed in, in the active tab.
+chrome.commands?.onCommand.addListener(async (command) => {
+  if (command !== "protect-field") return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id !== undefined) void sendToTab(tab.id, { type: "page:protect-active" });
+});
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "panel" || !port.sender?.url?.startsWith(chrome.runtime.getURL(""))) return port.disconnect();

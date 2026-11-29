@@ -30,6 +30,7 @@ describe.skipIf(!existsSync(MODEL))("name detection with the real model", () => 
     ctx = await chromium.launchPersistentContext(mkdtempSync(resolve(tmpdir(), "datacool-ner-")), {
       channel: "chromium",
       headless: true,
+      locale: "fr-FR", // the assertions read the French interface
       args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`, "--enable-unsafe-webgpu"],
     });
     sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));

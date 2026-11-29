@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8" /><title>Page ordinaire</title>
+<style>body { font: 14px system-ui; max-width: 720px; margin: 40px auto; } textarea, #rich, input { display: block; width: 100%; margin: 12px 0; min-height: 40px; padding: 8px; border: 1px solid #ccc; box-sizing: border-box; } #rich { min-height: 80px; }</style></head>
+<body>
+  <!-- Any site: a plain form, a rich editor, an answer. datacool does not know this page. -->
+  <form id="f">
+    <input id="title" type="text" />
+    <textarea id="notes"></textarea>
+    <input id="pw" type="password" />
+    <button id="save" type="submit">Enregistrer</button>
+  </form>
+  <div id="rich" contenteditable="true"></div>
+  <p id="answer"></p>
+  <script>
+    window.sent = [];
+    document.getElementById("f").addEventListener("submit", (e) => {
+      e.preventDefault();
+      window.sent.push(document.getElementById("notes").value);
+      document.getElementById("answer").textContent = "Compte rendu : " + document.getElementById("notes").value;
+    });
+  </script>
+</body>
+</html>

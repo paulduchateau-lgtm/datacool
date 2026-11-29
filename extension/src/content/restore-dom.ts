@@ -3,7 +3,6 @@
  * site's own scripts can read those values from the page; the settings say so.
  * Text nodes inside the input box are never touched.
  */
-import type { Site } from "./sites.js";
 
 const TOKEN = /\[\[(?:PER|ORG|PRJ|MAIL|TEL|REF|MNT|LOC|DATE)_[0-9A-F]{6}\]\]/g;
 let observer: MutationObserver | null = null;
@@ -14,7 +13,7 @@ function editable(n: Node) {
   return !el || !!el.closest('[contenteditable="true"], textarea, input, datacool-notice');
 }
 
-export function startInPageRestore(site: Site, resolve: (tokens: string[]) => Promise<Record<string, string>>) {
+export function startInPageRestore(resolve: (tokens: string[]) => Promise<Record<string, string>>) {
   if (observer) return;
   let queued = new Set<Text>();
   let scheduled = false;
@@ -56,7 +55,6 @@ export function startInPageRestore(site: Site, resolve: (tokens: string[]) => Pr
   });
   observer.observe(document.body, { subtree: true, childList: true, characterData: true });
   queue(document.body);
-  void site;
 }
 
 export function stopInPageRestore() {

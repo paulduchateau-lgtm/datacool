@@ -1,5 +1,7 @@
 // Thin client for the Datacool API v1. Every write carries the anti-CSRF header.
 
+import { messages } from "./i18n";
+
 export const API = "/api/v1";
 
 export class ApiError extends Error {
@@ -57,7 +59,7 @@ async function call<T>(path: string, init: RequestInit = {}, retry = true): Prom
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch(`${API}${path}`, { ...init, headers, credentials: "same-origin" });
   if (res.status === 401 && retry) {
-    const given = window.prompt("Jeton d'accès au serveur Datacool");
+    const given = window.prompt(messages().api.tokenPrompt);
     if (given) {
       try { sessionStorage.setItem("datacool.token", given.trim()); } catch { /* tab without storage */ }
       return call<T>(path, init, false);
@@ -66,7 +68,7 @@ async function call<T>(path: string, init: RequestInit = {}, retry = true): Prom
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     // API v1 error envelope: {"error": {"code", "message", "details"}}.
-    throw new ApiError(body.error?.code ?? "unknown", body.error?.message ?? `Erreur ${res.status}`);
+    throw new ApiError(body.error?.code ?? "unknown", body.error?.message ?? messages().api.httpError(res.status));
   }
   if (res.status === 204) return undefined as T;
   return res.headers.get("content-type")?.includes("json") ? res.json() : (res.blob() as Promise<T>);

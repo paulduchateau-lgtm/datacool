@@ -22,11 +22,11 @@ Les jetons restent les mêmes d'un document à l'autre dans un même projet : l'
 | | Pour quoi | Où | Démarrer |
 |---|---|---|---|
 | **Datacool Studio** | Les documents : PDF, Word, tableurs, scans. Vous déposez, relisez le référentiel, exportez la version protégée, puis restaurez la réponse. | Sur votre Mac ou votre serveur | [Installer en local (Mac)](#installer-en-local-mac) |
-| **Datacool pour Chrome** | Les conversations dans Claude, ChatGPT et Gemini. Chaque message est relu dans un panneau latéral avant de partir, et la réponse s'y affiche avec les vrais noms. | Dans votre navigateur | [`extension/README.md`](extension/README.md) |
+| **Datacool pour Chrome** | Les conversations dans Claude, ChatGPT et Gemini, et tout champ de saisie d'un site que vous activez. Chaque message est relu dans un panneau latéral avant de partir, et la réponse s'y affiche avec les vrais noms. | Dans votre navigateur | [`extension/README.md`](extension/README.md) |
 
 Les deux utilisent le même format de jetons et les mêmes règles de détection. Le moteur de l'extension, **Datacool Lite** ([`lite/`](lite/README.md)), est une bibliothèque TypeScript sans dépendance que d'autres applications peuvent intégrer : Mission OS s'en sert côté serveur.
 
-La suite de ce document décrit Studio ; l'extension a son propre [README](extension/README.md).
+La suite de ce document décrit Studio ; l'extension a son propre [README](extension/README.md). Les interfaces des deux produits existent en français, anglais, espagnol, allemand, italien et portugais, selon la langue du navigateur.
 
 ## Comment ça marche (Studio)
 

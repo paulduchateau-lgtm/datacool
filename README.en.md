@@ -22,11 +22,11 @@ Tokens stay the same from one document to the next within a project, so the AI c
 | | What for | Where | Get started |
 |---|---|---|---|
 | **Datacool Studio** | Documents: PDF, Word, spreadsheets, scans. You drop them in, review the reference list, export the protected version, then restore the answer. | On your Mac or your server | [Install locally (Mac)](#install-locally-mac) |
-| **Datacool for Chrome** | Conversations in Claude, ChatGPT and Gemini. Each message is reviewed in a side panel before it leaves, and the answer shows up there with the real names. | In your browser | [`extension/README.en.md`](extension/README.en.md) |
+| **Datacool for Chrome** | Conversations in Claude, ChatGPT and Gemini, and any input field of a site you turn it on for. Each message is reviewed in a side panel before it leaves, and the answer shows up there with the real names. | In your browser | [`extension/README.en.md`](extension/README.en.md) |
 
 Both use the same token format and the same detection rules. The extension's engine, **Datacool Lite** ([`lite/`](lite/README.md)), is a dependency-free TypeScript library that other applications can build in.
 
-The rest of this document covers Studio; the extension has its own [README](extension/README.en.md). The interfaces of both products are in French for now.
+The rest of this document covers Studio; the extension has its own [README](extension/README.en.md). Both interfaces are available in French, English, Spanish, German, Italian and Portuguese, following the browser's language.
 
 ## How it works (Studio)
 

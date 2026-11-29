@@ -2,14 +2,19 @@
  * Side panel: unlock, review before sending, write in the panel, read the last answer in clear.
  * Real values are only ever written with textContent, never as HTML.
  */
-import type { FromPanel, PanelEvent, Pending, Status } from "../messages.js";
+import { localize, messages, resolveLang, type Key, type Lang } from "../i18n.js";
+import type { FromPanel, PanelEvent, Pending, SiteStatus, Status } from "../messages.js";
 import { SITES } from "../messages.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const ask = <T>(m: FromPanel) => chrome.runtime.sendMessage(m) as Promise<T>;
 const TOKEN = /(\[\[(PER|ORG|PRJ|MAIL|TEL|REF|MNT|LOC|DATE)_[0-9A-F]{6}\]\]|\[supprimé\]|\[montant : [^\]]+\])/g;
-const REASON: Record<string, string> = { typo: "faute de frappe", initials: "initiales", first_name: "prénom seul", surname: "nom seul", initial_surname: "initiale et nom", abbreviation: "abréviation", known_category: "déjà connu sous cette catégorie" };
-const CAT_LABEL: Record<string, string> = { PER: "Pers.", ORG: "Org.", PRJ: "Projet", MAIL: "E-mail", TEL: "Tél.", REF: "Réf.", MNT: "Montant", LOC: "Lieu", DATE: "Date" };
+let lang: Lang = resolveLang(undefined);
+let t = messages(lang);
+const label = (k: string) => {
+  const v = t(k as Key);
+  return typeof v === "string" ? v : k;
+};
 
 let current: Pending | null = null;
 let tabId: number | null = null;
@@ -18,9 +23,10 @@ let tabId: number | null = null;
 const pinned = Number(new URLSearchParams(location.search).get("tab")) || null;
 
 let shownFor = ""; // tab and URL whose answer the panel shows
+let selectionShown = false; // an answer read from the selection, not from the site's own markup
 
 function clearAnswer() {
-  $("a-text").replaceChildren(Object.assign(document.createElement("span"), { className: "muted", textContent: "Aucune réponse lue pour l'instant." }));
+  $("a-text").replaceChildren(Object.assign(document.createElement("span"), { className: "muted", textContent: t("read.none") }));
   $("a-issues").textContent = "";
 }
 
@@ -31,6 +37,7 @@ async function activeTab() {
   const where = `${tabId}:${t?.url ?? ""}`;
   if (where !== shownFor) {
     shownFor = where;
+    selectionShown = false;
     clearAnswer();
   }
   const host = t?.url ? new URL(t.url).hostname : "";
@@ -62,11 +69,11 @@ function renderPending(p: Pending | null) {
   current = p;
   $("review").hidden = !p;
   if (!p) return;
-  $("r-dest").textContent = `${SITES[p.site] ?? p.site}${p.origin === "panel" ? ", rédigé dans le panneau" : ""}`;
+  $("r-dest").textContent = `${SITES[p.site] ?? p.site}${p.origin === "panel" ? t("review.destPanel") : p.origin === "field" ? t("review.destField") : ""}`;
   const n = p.detections.filter((d) => d.replacement !== d.value).length;
   const kept = p.detections.length - n;
   const linked = p.detections.filter((d) => d.link).length;
-  $("r-content").textContent = (n ? `${n} élément${n > 1 ? "s" : ""} remplacé${n > 1 ? "s" : ""}` : "Rien à remplacer") + (kept ? `, ${kept} conservé${kept > 1 ? "s" : ""}` : "") + (linked ? `, ${linked} rattaché${linked > 1 ? "s" : ""}` : "");
+  $("r-content").textContent = (n ? t("review.replaced")(n) : t("review.nothing")) + (kept ? t("review.kept")(kept) : "") + (linked ? t("review.linked")(linked) : "");
   $("r-warn").hidden = !p.warnings;
   const list = $("r-dets");
   list.replaceChildren(
@@ -74,7 +81,7 @@ function renderPending(p: Pending | null) {
       const li = document.createElement("li");
       const cat = document.createElement("span");
       cat.className = `cat c-${d.category}`;
-      cat.textContent = CAT_LABEL[d.category] ?? d.category;
+      cat.textContent = label(`cat.${d.category}`);
       const val = document.createElement("span");
       val.className = "val";
       val.textContent = d.value;
@@ -86,17 +93,17 @@ function renderPending(p: Pending | null) {
         to.textContent = d.link.reason === "known_category" ? "" : ` → ${d.link.canonical}`;
         const why = document.createElement("span");
         why.className = "why";
-        why.textContent = REASON[d.link.reason] ?? d.link.reason;
+        why.textContent = label(`reason.${d.link.reason}`);
         const undo = document.createElement("button");
         undo.className = "link small";
-        undo.textContent = "séparer";
-        undo.title = "Ce n'est pas la même personne ou entité : lui donner son propre code";
+        undo.textContent = t("review.separate");
+        undo.title = t("review.separateTitle");
         undo.onclick = () => void ask({ type: "panel:separate", id: p.id, value: d.value });
         val.append(to, document.createElement("br"), why, " · ", undo);
       }
       const rep = document.createElement("span");
       rep.className = `tok c-${d.replacement === "[supprimé]" ? "DEL" : d.category}`;
-      rep.textContent = d.replacement === d.value ? "conservé" : d.replacement;
+      rep.textContent = d.replacement === d.value ? t("review.keptToken") : d.replacement;
       li.append(cat, val, rep);
       return li;
     }),
@@ -114,21 +121,55 @@ function notice(text: string, tone: "warn" | "block" | "ok") {
   setTimeout(() => div.remove(), 15000);
 }
 
+/** Bar under the header: turn datacool on or off for the current site (any site but the built-in ones). */
+async function renderSite() {
+  if (tabId === null || $("ready").hidden) return void ($("site").hidden = true);
+  const st = await ask<SiteStatus>({ type: "panel:site-status", tabId });
+  const box = $("site");
+  box.hidden = st.kind === "builtin";
+  if (st.kind === "builtin") return;
+  const btn = $<HTMLButtonElement>("site-toggle");
+  $("site-hint").hidden = st.kind !== "off";
+  btn.hidden = st.kind === "unsupported";
+  box.className = `callout ${st.kind === "on" ? "ok" : ""}`;
+  $("site-text").textContent = st.kind === "unsupported" ? t("site.unsupported") : st.kind === "on" ? `${st.host} · ${t("site.on")}` : `${st.host} · ${t("site.off")}`;
+  btn.textContent = st.kind === "on" ? t("site.disable") : t("site.enable");
+  btn.onclick = async () => {
+    if (st.kind === "on") {
+      await ask({ type: "panel:disable-site", host: st.host });
+    } else {
+      // Asked here, on the click: Chrome only grants a site's access in answer to a user gesture.
+      const granted = await chrome.permissions.request({ origins: [`https://${st.host}/*`, `http://${st.host}/*`] }).catch(() => false);
+      if (!granted) return notice(t("site.denied"), "warn");
+      await ask({ type: "panel:enable-site", tabId: tabId!, host: st.host });
+    }
+    await renderSite();
+  };
+}
+
 async function refresh() {
   await activeTab();
   const s = await ask<Status>({ type: "panel:status" });
+  const next = resolveLang(s.settings.lang);
+  if (next !== lang || !document.documentElement.dataset.localized) {
+    lang = next;
+    t = messages(lang);
+    localize(document, lang);
+    document.documentElement.dataset.localized = "1";
+  }
   show(s.state);
   if (s.state === "ready") renderPending(await ask<Pending | null>({ type: "panel:pending" }));
+  await renderSite();
 }
 
 let answerTimer: ReturnType<typeof setInterval> | undefined;
 async function readAnswer() {
   if (tabId === null || $("ready").hidden) return;
   const r = await ask<{ text?: string; unknown?: number; altered?: number; error?: string }>({ type: "panel:last-answer", tabId });
-  if (!r?.text) return clearAnswer(); // no answer in this conversation (yet)
+  if (!r?.text) return selectionShown ? undefined : clearAnswer(); // no answer in this conversation (yet)
   const box = $("a-text");
   if (box.textContent !== r.text) box.textContent = r.text;
-  const issues = [r.unknown ? `${r.unknown} code${r.unknown > 1 ? "s" : ""} inconnu${r.unknown > 1 ? "s" : ""} (créé${r.unknown > 1 ? "s" : ""} ailleurs ou inventé${r.unknown > 1 ? "s" : ""} par le modèle)` : "", r.altered ? `${r.altered} code${r.altered > 1 ? "s" : ""} déformé${r.altered > 1 ? "s" : ""} par le modèle` : ""].filter(Boolean);
+  const issues = [r.unknown ? t("read.unknown")(r.unknown) : "", r.altered ? t("read.altered")(r.altered) : ""].filter(Boolean);
   $("a-issues").textContent = issues.join(" · ");
 }
 
@@ -137,29 +178,29 @@ const port = chrome.runtime.connect({ name: "panel" });
 port.onMessage.addListener((e: PanelEvent) => {
   if (e.type === "event:pending") renderPending(e.pending);
   else if (e.type === "event:state") void refresh();
-  else if (e.type === "event:notice") notice(e.text, "block");
+  else if (e.type === "event:notice") notice(t("notice.fileBlocked")(e.text), "block");
 });
 
 $("setup-go").onclick = async () => {
   const a = $<HTMLInputElement>("setup-pass").value;
   const b = $<HTMLInputElement>("setup-pass2").value;
   $("setup-error").textContent = "";
-  if (a.length < 12) return void ($("setup-error").textContent = "Au moins 12 caractères.");
-  if (a !== b) return void ($("setup-error").textContent = "Les deux saisies diffèrent.");
-  $("setup-go").textContent = "Création…";
+  if (a.length < 12) return void ($("setup-error").textContent = t("setup.errShort"));
+  if (a !== b) return void ($("setup-error").textContent = t("setup.errDiff"));
+  $("setup-go").textContent = t("setup.going");
   const r = await ask<{ ok?: boolean; error?: string }>({ type: "panel:setup", passphrase: a });
-  $("setup-go").textContent = "Créer le coffre";
-  if (!r.ok) $("setup-error").textContent = "Impossible de créer le coffre.";
+  $("setup-go").textContent = t("setup.go");
+  if (!r.ok) $("setup-error").textContent = t("setup.errFail");
   else void chrome.runtime.openOptionsPage();
 };
 
 const unlock = async () => {
   $("unlock-error").textContent = "";
-  $("unlock-go").textContent = "Vérification…";
+  $("unlock-go").textContent = t("unlock.going");
   const r = await ask<{ ok?: boolean; error?: string }>({ type: "panel:unlock", passphrase: $<HTMLInputElement>("unlock-pass").value });
-  $("unlock-go").textContent = "Déverrouiller";
+  $("unlock-go").textContent = t("unlock.go");
   $<HTMLInputElement>("unlock-pass").value = "";
-  if (!r.ok) $("unlock-error").textContent = r.error === "wrong_passphrase" ? "Phrase secrète incorrecte." : "Déverrouillage impossible.";
+  if (!r.ok) $("unlock-error").textContent = r.error === "wrong_passphrase" ? t("unlock.wrong") : t("unlock.fail");
 };
 $("unlock-go").onclick = unlock;
 // A listener, not an on* property: an on* handler that returns false cancels the key, and
@@ -176,7 +217,7 @@ $("r-send").onclick = async () => {
     if (current?.origin === "panel") $<HTMLTextAreaElement>("c-text").value = "";
     renderPending(null);
   } else {
-    notice(r.error === "tab_unreachable" ? "L'onglet du site ne répond pas : rechargez-le. Rien n'a été envoyé." : "L'envoi n'a pas abouti. Rien n'a été envoyé.", "block");
+    notice(r.error === "tab_unreachable" ? t("notice.tabUnreachable") : t("notice.sendFailed"), "block");
     renderPending(null);
   }
 };
@@ -190,18 +231,31 @@ $("c-go").onclick = async () => {
   const text = $<HTMLTextAreaElement>("c-text").value;
   if (!text.trim() || tabId === null) return;
   const r = await ask<Pending & { error?: string }>({ type: "panel:prepare", text, tabId });
-  if (r.error) $("c-error").textContent = r.error === "transmission_blocked" ? "Une donnée protégée serait restée visible : rien n'est préparé." : "Préparation impossible.";
+  if (r.error) $("c-error").textContent = r.error === "transmission_blocked" ? t("compose.errBlocked") : t("compose.errFail");
 };
 
 $("a-refresh").onclick = () => void readAnswer();
+$("a-selection").onclick = async () => {
+  if (tabId === null) return;
+  const r = await ask<{ text?: string; noSelection?: boolean; unknown?: number; altered?: number }>({ type: "panel:selection", tabId });
+  if (!r?.text) return void ($("a-issues").textContent = t("read.noSelection"));
+  selectionShown = true; // kept on screen until the tab or the page changes
+  $("a-text").textContent = r.text;
+  $("a-issues").textContent = [r.unknown ? t("read.unknown")(r.unknown) : "", r.altered ? t("read.altered")(r.altered) : ""].filter(Boolean).join(" · ");
+};
 $("open-options").onclick = () => void chrome.runtime.openOptionsPage();
 $("lock").onclick = () => void ask({ type: "panel:lock" });
 
-chrome.tabs.onActivated.addListener(() => void activeTab());
-chrome.tabs.onUpdated.addListener((_id, info) => info.url && void activeTab());
+chrome.tabs.onActivated.addListener(() => void activeTab().then(renderSite));
+chrome.tabs.onUpdated.addListener((_id, info) => info.url && void activeTab().then(renderSite));
 document.addEventListener("visibilitychange", () => {
   clearInterval(answerTimer);
   if (!document.hidden) answerTimer = setInterval(() => void readAnswer(), 2000);
 });
 answerTimer = setInterval(() => void readAnswer(), 2000);
 void refresh();
+
+// Language changed in the settings: apply it at once.
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.settings) void refresh();
+});

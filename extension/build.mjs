@@ -78,16 +78,41 @@ mkdirSync(`${out}/icons`);
 for (const n of [16, 32, 48, 128]) cpSync(`static/icons/icon-${n}.png`, `${out}/icons/icon-${n}.png`);
 cpSync("../lite/LICENSE", `${out}/LICENSE`);
 
+// Name and description in Chrome's extension list, in the browser's language (_locales).
+const DESCRIPTIONS = {
+  fr: "Pseudonymise vos messages avant Claude, ChatGPT et Gemini, et remet les vrais noms dans un panneau local.",
+  en: "Pseudonymises your messages before Claude, ChatGPT and Gemini, and puts the real names back in a local panel.",
+  es: "Seudonimiza tus mensajes antes de Claude, ChatGPT y Gemini, y devuelve los nombres reales en un panel local.",
+  de: "Pseudonymisiert Ihre Nachrichten vor Claude, ChatGPT und Gemini und setzt die echten Namen in einem lokalen Bereich wieder ein.",
+  it: "Pseudonimizza i tuoi messaggi prima di Claude, ChatGPT e Gemini, e rimette i nomi veri in un pannello locale.",
+  pt: "Pseudonimiza as suas mensagens antes do Claude, do ChatGPT e do Gemini, e repõe os nomes reais num painel local.",
+};
+const COMMAND = {
+  fr: "Protéger le champ de saisie actif",
+  en: "Protect the active input field",
+  es: "Proteger el campo de escritura activo",
+  de: "Aktives Eingabefeld schützen",
+  it: "Proteggi il campo di scrittura attivo",
+  pt: "Proteger a caixa de escrita ativa",
+};
+for (const [lang, description] of Object.entries(DESCRIPTIONS)) {
+  mkdirSync(`${out}/_locales/${lang}`, { recursive: true });
+  writeFileSync(`${out}/_locales/${lang}/messages.json`, JSON.stringify({ extName: { message: dev ? "datacool (dev)" : "datacool" }, extDescription: { message: description }, cmdProtect: { message: COMMAND[lang] } }, null, 2));
+}
+
 const manifest = {
   manifest_version: 3,
-  name: dev ? "datacool (dév.)" : "datacool",
-  version: "0.1.0",
-  description: "Pseudonymise vos messages avant Claude, ChatGPT et Gemini, et remet les vrais noms dans un panneau local.",
+  name: "__MSG_extName__",
+  version: "0.2.0",
+  description: "__MSG_extDescription__",
+  default_locale: "fr",
   minimum_chrome_version: "116",
-  permissions: ["storage", "sidePanel", "offscreen", "unlimitedStorage"],
+  permissions: ["storage", "sidePanel", "offscreen", "unlimitedStorage", "scripting"],
   host_permissions: matches,
-  // Asked only when the user clicks "Télécharger", given back right after (src/options/options.ts).
-  optional_host_permissions: ["https://huggingface.co/*", "https://*.hf.co/*"],
+  // Optional, asked one at a time: Hugging Face when the user downloads the model (given back right
+  // after), and any site the user turns datacool on for from the panel (given back when turned off).
+  optional_host_permissions: ["https://huggingface.co/*", "https://*.hf.co/*", "https://*/*", "http://*/*"],
+  commands: { "protect-field": { suggested_key: { default: "Ctrl+Shift+E", mac: "Command+Shift+E" }, description: "__MSG_cmdProtect__" } },
   background: { service_worker: "background.js", type: "module" },
   content_scripts: [{ matches, js: ["content.js"], run_at: "document_start" }],
   side_panel: { default_path: "panel.html" },

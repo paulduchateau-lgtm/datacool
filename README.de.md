@@ -26,7 +26,7 @@ Innerhalb eines Projekts bleiben die Platzhalter von einem Dokument zum nächste
 
 Beide verwenden dasselbe Platzhalterformat und dieselben Erkennungsregeln. Die Engine der Erweiterung, **Datacool Lite** ([`lite/`](lite/README.md)), ist eine TypeScript-Bibliothek ohne Abhängigkeiten, die andere Anwendungen einbinden können.
 
-Der Rest dieses Dokuments behandelt Studio; die Erweiterung hat ihr eigenes [README](extension/README.de.md). Die Oberflächen beider Produkte sind vorerst auf Französisch.
+Der Rest dieses Dokuments behandelt Studio; die Erweiterung hat ihr eigenes [README](extension/README.de.md). Die Oberflächen beider Produkte gibt es auf Französisch, Englisch, Spanisch, Deutsch, Italienisch und Portugiesisch, je nach Sprache des Browsers.
 
 ## So funktioniert es (Studio)
 

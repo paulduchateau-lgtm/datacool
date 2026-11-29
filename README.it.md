@@ -26,7 +26,7 @@ All'interno di un progetto i codici restano gli stessi da un documento all'altro
 
 Entrambi usano lo stesso formato di codice e le stesse regole di rilevamento. Il motore dell'estensione, **Datacool Lite** ([`lite/`](lite/README.md)), è una libreria TypeScript senza dipendenze che altre applicazioni possono integrare.
 
-Il resto di questo documento riguarda Studio; l'estensione ha il suo [README](extension/README.it.md). Per ora le interfacce di entrambi i prodotti sono in francese.
+Il resto di questo documento riguarda Studio; l'estensione ha il suo [README](extension/README.it.md). Le interfacce di entrambi i prodotti sono disponibili in francese, inglese, spagnolo, tedesco, italiano e portoghese, secondo la lingua del browser.
 
 ## Come funziona (Studio)
 

@@ -19,9 +19,13 @@ export interface Settings {
   sites: Record<string, boolean>;
   /** Name detector (GLiNER). When on, a send waits for it and is blocked if it cannot run. */
   ner: boolean;
+  /** Interface language: "auto" (browser language) or fr, en, es, de, it, pt. */
+  lang: string;
+  /** Other sites the user turned datacool on for (host names): "Protéger" button on input fields. */
+  customSites: string[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { review: true, restoreInPage: false, amountRanges: false, sites: {}, ner: false };
+export const DEFAULT_SETTINGS: Settings = { review: true, restoreInPage: false, amountRanges: false, sites: {}, ner: false, lang: "auto", customSites: [] };
 
 export interface NerStatus {
   enabled: boolean;
@@ -46,8 +50,8 @@ export interface Pending {
   text: string;
   detections: DetectionView[];
   warnings: number;
-  /** "page": intercepted in the site's composer; "panel": written in the panel. */
-  origin: "page" | "panel";
+  /** "page": intercepted in the site's composer; "panel": written in the panel; "field": an input field of any site. */
+  origin: "page" | "panel" | "field";
   /** Values the user asked to keep apart from what they were linked to. */
   separate: string[];
 }
@@ -55,7 +59,7 @@ export interface Pending {
 /** Page script → service worker. */
 export type FromPage =
   | { type: "page:status" }
-  | { type: "page:intercept"; text: string; site: string }
+  | { type: "page:intercept"; text: string; site: string; field?: boolean }
   | { type: "page:resolve"; tokens: string[] }
   | { type: "page:answer"; text: string }
   | { type: "page:blocked-file"; site: string; name: string };
@@ -65,6 +69,8 @@ export type ToPage =
   | { type: "page:send"; id: string; text: string }
   | { type: "page:cancel"; id: string; reason?: string }
   | { type: "page:last-answer" }
+  | { type: "page:selection" }
+  | { type: "page:protect-active" }
   | { type: "page:settings"; settings: Settings };
 
 export type InterceptResult =
@@ -86,6 +92,10 @@ export type FromPanel =
   | { type: "panel:prepare"; text: string; tabId: number }
   | { type: "panel:restore"; text: string }
   | { type: "panel:last-answer"; tabId: number }
+  | { type: "panel:selection"; tabId: number }
+  | { type: "panel:site-status"; tabId: number }
+  | { type: "panel:enable-site"; tabId: number; host: string }
+  | { type: "panel:disable-site"; host: string }
   | { type: "panel:dictionary" }
   | { type: "panel:set-dictionary"; terms: { category: Category; term: string }[] }
   | { type: "panel:settings" }
@@ -114,3 +124,10 @@ export const SITES: Record<string, string> = {
   localhost: "Banc de test",
   "127.0.0.1": "Banc de test",
 };
+
+/** Where the panel stands on the current tab. */
+export interface SiteStatus {
+  host: string;
+  /** "builtin": Claude, ChatGPT, Gemini; "on": turned on by the user; "off": can be turned on; "unsupported": browser page. */
+  kind: "builtin" | "on" | "off" | "unsupported";
+}

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../i18n";
 
 // "Annuler" after the fact: routine, reversible actions are never confirmed
 // beforehand (UX rule); the user can undo them for a few seconds.
 export type Undo = { label: string; run: () => Promise<void> } | null;
 
 export function UndoBar({ undo, onDone }: { undo: Undo; onDone: () => void }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!undo) return;
@@ -17,7 +19,7 @@ export function UndoBar({ undo, onDone }: { undo: Undo; onDone: () => void }) {
       <span>{undo.label}</span>
       <button className="font-semibold underline" disabled={busy}
         onClick={async () => { setBusy(true); try { await undo.run(); } finally { setBusy(false); onDone(); } }}>
-        Annuler
+        {t.ui.undo}
       </button>
     </div>
   );

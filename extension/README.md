@@ -30,6 +30,18 @@ Puis charger `extension/dist` de la même façon.
 3. Écrire sur le site comme d'habitude, panneau ouvert. À l'envoi, le panneau affiche ce qui sera remplacé : « Envoyer la version protégée » ou « Annuler ».
 4. La réponse en clair s'affiche dans le panneau, sous « Dernière réponse ».
 
+L'interface suit la langue du navigateur (français, anglais, espagnol, allemand, italien, portugais) ; « Dictionnaire et réglages » permet d'en choisir une autre.
+
+### Sur n'importe quel site
+
+Claude, ChatGPT et Gemini sont protégés d'office : l'envoi est intercepté. Pour un autre site (un CRM, une messagerie, Mission OS…), ouvrez le panneau sur ce site et cliquez sur « Activer sur ce site ». Chrome demande l'accès à ce site seulement ; « Désactiver sur ce site » le rend.
+
+Sur un site activé, un bouton « Protéger » apparaît dans le coin du champ où vous écrivez (zone de texte, champ texte, éditeur riche ; jamais un champ de mot de passe). Il remplace le texte du champ par sa version protégée, après relecture dans le panneau. Vous envoyez ensuite avec le bouton du site : sur un site inconnu, datacool ne devine pas ce qui déclenche un envoi, donc il n'envoie rien lui-même. Raccourci : ⌘⇧E (Ctrl+Maj+E), modifiable dans `chrome://extensions/shortcuts`.
+
+Pour lire une réponse en clair, sélectionnez-la dans la page puis cliquez sur « Lire la sélection » dans le panneau.
+
+Le site enregistre ce qu'il reçoit : les codes. Sur une application qui range vos données (Mission OS, un CRM), ses propres fonctions (recherche, fiches, liens entre personnes) travaillent alors sur des codes, et seule l'extension sait les retraduire.
+
 ### Variantes : fautes de frappe, initiales, nom seul
 
 L'extension se souvient des personnes, entreprises et projets déjà vus (dictionnaire et messages précédents, dans le coffre chiffré). Une variante reçoit le même code que le nom complet : « JM » ou « Jean-Michel » pour Jean-Michel Bernard, « Marchetti » pour Hélène Marchetti, « nova industires » pour Nova Industrie. Le modèle voit donc une seule personne, et la réponse revient avec le nom complet. Le panneau affiche chaque rattachement et sa raison ; « séparer » donne à la variante son propre code. Si plusieurs noms connus conviennent, rien n'est rattaché.
@@ -41,6 +53,7 @@ Dans « Dictionnaire et réglages », section « Détection des noms » : « Té
 À savoir :
 
 - Panneau fermé, coffre verrouillé ou zone de saisie introuvable : rien ne part.
+- Sur un site activé, rien n'est intercepté : si vous envoyez sans cliquer sur « Protéger », le texte part tel quel.
 - Ce que vous tapez dans la zone du site, le site le voit avant l'envoi. Pour un texte sensible, écrivez dans « Rédiger ici », dans le panneau.
 - Les fichiers ne sont pas protégés.
 - Sans la détection des noms, un nom absent du dictionnaire et sans forme reconnaissable (« M. Durand », « Sophie Garnier », « Durand SAS ») part tel quel.

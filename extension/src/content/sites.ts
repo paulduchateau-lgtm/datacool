@@ -32,8 +32,7 @@ export const ADAPTERS: Site[] = [
     send: ["button.send-button", 'button[aria-label="Envoyer un message"]', 'button[aria-label="Send message"]'],
     answers: ["model-response message-content", "model-response"],
   },
-  // Local test bench (dev build only, see build.mjs).
-  { host: "localhost", composer: ["#composer"], send: ["#send"], answers: [".answer"] },
+  // Local test bench (dev build only, see build.mjs). localhost is left generic: it tests the any-site mode.
   { host: "127.0.0.1", composer: ["#composer"], send: ["#send"], answers: [".answer"] },
 ];
 

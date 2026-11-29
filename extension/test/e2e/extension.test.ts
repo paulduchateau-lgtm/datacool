@@ -54,6 +54,7 @@ beforeAll(async () => {
   ctx = await chromium.launchPersistentContext(mkdtempSync(resolve(tmpdir(), "datacool-e2e-")), {
     channel: "chromium",
     headless: true,
+    locale: "fr-FR", // the assertions read the French interface
     args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
   });
   sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
@@ -267,4 +268,21 @@ describe("Datacool extension on a chat-like page", () => {
     await p.close();
   });
 
+
+  it("an English-speaking browser gets the English interface", async () => {
+    const en = await chromium.launchPersistentContext(mkdtempSync(resolve(tmpdir(), "datacool-en-")), {
+      channel: "chromium",
+      headless: true,
+      locale: "en-US",
+      args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`, "--lang=en-US"],
+    });
+    const w = en.serviceWorkers()[0] ?? (await en.waitForEvent("serviceworker"));
+    const panel = await en.newPage();
+    await panel.goto(`chrome-extension://${new URL(w.url()).host}/panel.html`);
+    await panel.waitForSelector("#setup:not([hidden])");
+    expect(await panel.locator("#setup h1").innerText()).toBe("Choose a passphrase");
+    expect(await panel.locator("#setup-go").innerText()).toBe("Create the vault");
+    await en.close();
+  });
 });
+

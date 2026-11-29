@@ -3,64 +3,66 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Datacool, réglages</title>
+  <title data-i18n="opt.title">Datacool, réglages</title>
   <link rel="stylesheet" href="ui.css" />
   <style>
     body { max-width: 720px; margin: 0 auto; }
     main { gap: 36px; padding: 28px 18px 48px; }
     #dict { min-height: 280px; font: 13px/20px var(--mono); }
+    #s-lang { margin-top: 6px; font: inherit; padding: 6px 10px; border: 2px solid #111; border-radius: 999px; background: #fff; }
   </style>
 </head>
 <body>
   <header class="bar"><img class="logo" src="brand/logo.svg" alt="datacool" /><span class="meta" id="stats"></span></header>
   <main>
-    <div class="callout warn" id="locked" hidden>Le coffre est verrouillé ou pas encore créé. Ouvrez le panneau Datacool (icône de l'extension) pour le déverrouiller, puis rechargez cette page.</div>
+    <div class="callout warn" id="locked" hidden data-i18n="opt.locked"></div>
 
     <section class="stack" id="ner-section">
-      <h1>Détection des noms</h1>
-      <p>Un modèle (GLiNER, le même que Datacool Studio) repère les personnes, entreprises et projets absents du dictionnaire. Il tourne dans ce navigateur, sur la carte graphique quand elle est disponible. Rien n'est envoyé pour l'analyse.</p>
-      <p class="muted">Il ne trouve pas tout : sur les jeux d'essai de Datacool, il a repéré 33 personnes sur 34 et 30 organisations sur 31. Coût : 580 Mo à installer une fois, 1,5 à 3 Go de mémoire pendant l'usage, quelques secondes au premier envoi. Ordinateur seulement.</p>
+      <h1 data-i18n="ner.title"></h1>
+      <p data-i18n="ner.p1"></p>
+      <p class="muted" data-i18n="ner.p2"></p>
       <div class="callout" id="ner-state">…</div>
       <div class="inline" id="ner-install">
-        <button class="secondary" id="ner-download">Télécharger depuis Hugging Face (580 Mo)</button>
-        <button class="link" id="ner-import">Importer le fichier model_fp16.onnx</button>
+        <button class="secondary" id="ner-download" data-i18n="ner.download"></button>
+        <button class="link" id="ner-import" data-i18n="ner.import"></button>
         <input type="file" id="ner-file" accept=".onnx" hidden />
       </div>
       <div class="muted" id="ner-progress"></div>
-      <label class="check" id="ner-toggle-row"><input type="checkbox" id="s-ner" /><span><strong>Utiliser la détection des noms</strong><br /><span class="muted">Chaque envoi l'attend. Si elle ne peut pas tourner, rien n'est envoyé.</span></span></label>
-      <div class="inline"><button class="link" id="ner-test">Tester sur une phrase</button><button class="link" id="ner-delete">Supprimer le modèle</button></div>
+      <label class="check" id="ner-toggle-row"><input type="checkbox" id="s-ner" /><span><strong data-i18n="ner.use"></strong><br /><span class="muted" data-i18n="ner.useHint"></span></span></label>
+      <div class="inline"><button class="link" id="ner-test" data-i18n="ner.test"></button><button class="link" id="ner-delete" data-i18n="ner.delete"></button></div>
       <div class="muted" id="ner-test-out"></div>
     </section>
 
     <section class="stack" id="dict-section">
-      <h1>Dictionnaire</h1>
-      <p>Les noms que Datacool doit toujours remplacer : personnes, entreprises, projets, et leurs surnoms. Un terme par ligne, précédé de sa catégorie (<span class="tok">PER</span>, <span class="tok">ORG</span>, <span class="tok">PRJ</span>, <span class="tok">LOC</span>, <span class="tok">REF</span>). Sans catégorie, la ligne compte comme une personne. Les e-mails, téléphones, IBAN et autres identifiants sont reconnus sans être listés.</p>
-      <p class="muted">Un nom absent de cette liste et sans forme reconnaissable (« M. Durand », « Sophie Garnier », « Durand SAS ») part tel quel.</p>
+      <h1 data-i18n="dict.title"></h1>
+      <p data-i18n="dict.p1"></p>
+      <p class="muted" data-i18n="dict.p2"></p>
       <textarea id="dict" spellcheck="false" placeholder="PER: Hélène Marchetti&#10;PER: Hélène&#10;ORG: Nova Industrie&#10;PRJ: Horizon"></textarea>
       <div class="inline">
-        <button class="secondary" id="dict-save">Enregistrer</button>
-        <button class="link" id="dict-import">Importer un fichier JSON</button>
-        <button class="link" id="dict-export">Exporter</button>
+        <button class="secondary" id="dict-save" data-i18n="dict.save"></button>
+        <button class="link" id="dict-import" data-i18n="dict.import"></button>
+        <button class="link" id="dict-export" data-i18n="dict.export"></button>
         <input type="file" id="dict-file" accept="application/json,.json" hidden />
         <span class="muted" id="dict-status"></span>
       </div>
     </section>
 
     <section class="stack">
-      <h1>Réglages</h1>
+      <h1 data-i18n="set.title"></h1>
+      <label class="check lang-row"><span></span><span><strong data-i18n="set.lang"></strong><br /><select id="s-lang"></select></span></label>
       <div>
-        <label class="check"><input type="checkbox" id="s-review" /><span><strong>Relire chaque envoi dans le panneau</strong><br /><span class="muted">Le panneau doit être ouvert. Sans relecture, la version protégée part directement.</span></span></label>
-        <label class="check"><input type="checkbox" id="s-amounts" /><span><strong>Remplacer les montants par une tranche</strong><br /><span class="muted">Désactivé : les montants partent tels quels, le modèle peut calculer.</span></span></label>
-        <label class="check"><input type="checkbox" id="s-inpage" /><span><strong>Afficher les vrais noms dans la page du site</strong><br /><span class="muted">Plus confortable, mais une fois affichés dans la page, les scripts du site peuvent les lire. Désactivé, les réponses en clair ne s'affichent que dans le panneau.</span></span></label>
+        <label class="check"><input type="checkbox" id="s-review" /><span><strong data-i18n="set.review"></strong><br /><span class="muted" data-i18n="set.reviewHint"></span></span></label>
+        <label class="check"><input type="checkbox" id="s-amounts" /><span><strong data-i18n="set.amounts"></strong><br /><span class="muted" data-i18n="set.amountsHint"></span></span></label>
+        <label class="check"><input type="checkbox" id="s-inpage" /><span><strong data-i18n="set.inpage"></strong><br /><span class="muted" data-i18n="set.inpageHint"></span></span></label>
       </div>
-      <h2>Sites protégés</h2>
+      <h2 data-i18n="set.sites"></h2>
       <div id="sites"></div>
     </section>
 
     <section class="stack">
-      <h1>Remise à zéro</h1>
-      <p>Efface le coffre, le dictionnaire et toutes les correspondances de ce navigateur. Les codes déjà envoyés ne pourront plus être retraduits.</p>
-      <div class="inline"><button class="secondary" id="reset">Tout effacer…</button><span class="error" id="reset-status"></span></div>
+      <h1 data-i18n="reset.title"></h1>
+      <p data-i18n="reset.p"></p>
+      <div class="inline"><button class="secondary" id="reset" data-i18n="reset.go"></button><span class="error" id="reset-status"></span></div>
     </section>
   </main>
   <script type="module" src="options.js"></script>

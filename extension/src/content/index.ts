@@ -1,43 +1,43 @@
 /**
- * Page script on Claude, ChatGPT and Gemini. It stops the send, asks the service worker for the
- * protected version, puts it in the site's input box, checks it is there, then sends.
+ * Page script. Two modes:
+ * - known sites (Claude, ChatGPT, Gemini): it stops the send, asks the service worker for the
+ *   protected version, puts it in the site's input box, checks it is there, then sends;
+ * - any other site the user turned datacool on for: a "Protéger" button on the field being typed
+ *   in replaces its text with the protected version (src/content/fields.ts); the user sends.
  *
  * Fails closed: if the text cannot be read, protected or replaced, nothing is sent.
  * This script never receives real values, except restored answers when the user turned on
  * "Afficher les vrais noms dans la page".
  */
+import { messages, resolveLang, type Key } from "../i18n.js";
 import { DEFAULT_SETTINGS, type FromPage, type InterceptResult, type Settings, type ToPage } from "../messages.js";
 import { readComposer, replaceComposer, sameText } from "./composer.js";
+import { editableOf, startFieldButton, type FieldButton } from "./fields.js";
 import { notify } from "./notice.js";
 import { startInPageRestore, stopInPageRestore } from "./restore-dom.js";
 import { composerOf, isComposerTarget, isSendTarget, lastAnswerOf, sendButtonOf, siteFor } from "./sites.js";
 
-const site = siteFor(location.hostname);
+const SITE = siteFor(location.hostname);
 let settings: Settings = DEFAULT_SETTINGS;
 let bypass = false; // our own re-dispatched send
 let busy = false;
 let waiting: string | null = null; // id of the review the panel is handling
+let waitingField: HTMLElement | null = null; // field whose protected text the panel is reviewing
+let fieldButton: FieldButton | null = null;
 
 const ask = <T>(m: FromPage) => chrome.runtime.sendMessage(m) as Promise<T>;
 const protectedHere = () => settings.sites[location.hostname] !== false;
 
-const BLOCK_TEXT: Record<string, string> = {
-  setup: "Datacool n'est pas encore configuré. Ouvrez le panneau (icône Datacool) pour choisir une phrase secrète. Rien n'a été envoyé.",
-  locked: "Datacool est verrouillé. Ouvrez le panneau pour le déverrouiller. Rien n'a été envoyé.",
-  no_panel: "Ouvrez le panneau Datacool (icône de l'extension) pour relire l'envoi, ou désactivez la relecture dans ses réglages. Rien n'a été envoyé.",
-  transmission_blocked: "Une donnée protégée serait restée visible. Rien n'a été envoyé.",
-  ner_missing: "La détection des noms est activée mais son modèle n'est pas installé (Dictionnaire et réglages). Rien n'a été envoyé.",
-  ner_unavailable: "La détection des noms ne tourne pas sur cet appareil ou a échoué. Rien n'a été envoyé.",
-  error: "Datacool n'a pas pu préparer le message. Rien n'a été envoyé.",
-  orphaned: "datacool a été mis à jour : rechargez cette page (⌘R) pour qu'il protège à nouveau vos messages. Rien n'a été envoyé.",
-  unreadable: "Datacool ne trouve pas la zone de saisie de ce site. Rien n'a été envoyé.",
-  replace_failed: "Datacool n'a pas pu remplacer le texte dans la zone de saisie. Rien n'a été envoyé.",
+let t = messages(resolveLang(undefined));
+const block = (code: string) => {
+  const v = t(`block.${code}` as Key);
+  return typeof v === "string" ? v : t("block.error");
 };
 
 function triggerSend(composer: HTMLElement) {
   bypass = true;
   try {
-    const btn = site && sendButtonOf(site);
+    const btn = SITE && sendButtonOf(SITE);
     if (btn && !(btn as HTMLButtonElement).disabled && btn.getAttribute("aria-disabled") !== "true") btn.click();
     else composer.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
   } finally {
@@ -47,34 +47,34 @@ function triggerSend(composer: HTMLElement) {
 
 /** Replaces the input box with `text`, checks it, then sends. */
 async function sendProtected(text: string): Promise<boolean> {
-  const composer = site && composerOf(site);
+  const composer = SITE && composerOf(SITE);
   if (!composer) {
-    notify(BLOCK_TEXT.unreadable!, "block");
+    notify(t("page.unreadable"), "block");
     return false;
   }
   if (!(await replaceComposer(composer, text))) {
-    notify(BLOCK_TEXT.replace_failed!, "block");
+    notify(t("page.replaceFailed"), "block");
     return false;
   }
   // Leave the editor one frame to enable its send button.
   await new Promise((r) => setTimeout(r, 60));
   if (!sameText(readComposer(composer), text)) {
-    notify(BLOCK_TEXT.replace_failed!, "block");
+    notify(t("page.replaceFailed"), "block");
     return false;
   }
   triggerSend(composer);
-  notify("Envoyé en version protégée.", "ok");
+  notify(t("page.sent"), "ok");
   return true;
 }
 
 async function onSendAttempt() {
-  const composer = site && composerOf(site);
-  if (!composer) return notify(BLOCK_TEXT.unreadable!, "block");
+  const composer = SITE && composerOf(SITE);
+  if (!composer) return notify(t("page.unreadable"), "block");
   const text = readComposer(composer);
   if (!text.trim()) return;
   busy = true;
   // The first send loads the name detector (a few seconds): say so instead of looking frozen.
-  const slow = setTimeout(() => notify("Datacool analyse le message (premier envoi : chargement de la détection des noms)…", "info"), 700);
+  const slow = setTimeout(() => notify(t("page.slow"), "info"), 700);
   try {
     const r = await ask<InterceptResult>({ type: "page:intercept", text, site: location.hostname });
     clearTimeout(slow);
@@ -82,23 +82,23 @@ async function onSendAttempt() {
       case "pass":
         triggerSend(composer);
         // Say it: a silent pass looks exactly like an extension that does not run.
-        if (r.reason === "nothing") notify("Rien à remplacer (aucun nom du dictionnaire, aucun identifiant) : envoyé tel quel.", "info");
+        if (r.reason === "nothing") notify(t("page.nothing"), "info");
         return;
       case "send":
         await sendProtected(r.text);
         return;
       case "review":
         waiting = r.id;
-        notify("Relecture en cours dans le panneau Datacool.", "info");
+        notify(t("page.review"), "info");
         return;
       case "block":
-        notify(BLOCK_TEXT[r.code] ?? BLOCK_TEXT.error!, "block");
+        notify(block(r.code), "block");
         return;
     }
   } catch {
     // After the extension is reloaded or updated, the script already in this tab is cut off from
     // it (chrome.runtime.id disappears): it can no longer protect anything, the page must reload.
-    notify(chrome.runtime?.id ? BLOCK_TEXT.error! : BLOCK_TEXT.orphaned!, "block");
+    notify(chrome.runtime?.id ? t("block.error") : t("block.orphaned"), "block");
   } finally {
     clearTimeout(slow);
     busy = false;
@@ -111,7 +111,7 @@ function intercept(e: Event) {
   if (!busy) void onSendAttempt();
 }
 
-if (site) {
+function startKnownSite(site: NonNullable<typeof SITE>) {
   // Capture phase on window: runs before the editors' own handlers.
   window.addEventListener(
     "keydown",
@@ -149,7 +149,7 @@ if (site) {
     e.preventDefault();
     e.stopImmediatePropagation();
     const name = files[0]!.name;
-    notify(`Fichier « ${name} » non joint : Datacool Lite ne protège que le texte.`, "block");
+    notify(t("page.fileBlocked")(name), "block");
     void ask({ type: "page:blocked-file", site: location.hostname, name });
   };
   window.addEventListener("paste", holdFiles, true);
@@ -157,38 +157,123 @@ if (site) {
   window.addEventListener(
     "change",
     (e) => {
-      const t = e.target;
-      if (protectedHere() && t instanceof HTMLInputElement && t.type === "file" && t.files?.length) notify(`« ${t.files[0]!.name} » a été joint sans Datacool : le site le reçoit tel quel.`, "warn");
+      const el = e.target;
+      if (protectedHere() && el instanceof HTMLInputElement && el.type === "file" && el.files?.length) notify(t("page.fileAttached")(el.files[0]!.name), "warn");
     },
     true,
   );
+}
+
+// ---- Any site: protect the field explicitly, the user sends ----
+
+/** Asks for the protected version of a field's text; replaces it at once or after review. */
+async function protectField(field: HTMLElement) {
+  if (busy || !protectedHere()) return;
+  const text = readComposer(field);
+  if (!text.trim()) return notify(t("field.empty"), "info");
+  busy = true;
+  const slow = setTimeout(() => notify(t("page.slow"), "info"), 700);
+  try {
+    const r = await ask<InterceptResult>({ type: "page:intercept", text, site: location.hostname, field: true });
+    clearTimeout(slow);
+    switch (r.action) {
+      case "pass":
+        notify(t("field.nothing"), "info");
+        return;
+      case "send":
+        await replaceField(field, r.text);
+        return;
+      case "review":
+        waiting = r.id;
+        waitingField = field;
+        notify(t("page.review"), "info");
+        return;
+      case "block":
+        notify(block(r.code), "block");
+        return;
+    }
+  } catch {
+    notify(chrome.runtime?.id ? t("block.error") : t("block.orphaned"), "block");
+  } finally {
+    clearTimeout(slow);
+    busy = false;
+  }
+}
+
+async function replaceField(field: HTMLElement, text: string): Promise<boolean> {
+  if (!field.isConnected) {
+    notify(t("page.unreadable"), "block");
+    return false;
+  }
+  if (!(await replaceComposer(field, text)) || !sameText(readComposer(field), text)) {
+    notify(t("page.replaceFailed"), "block");
+    return false;
+  }
+  notify(t("field.done"), "ok");
+  return true;
+}
+
+function applyFieldButton() {
+  const on = !SITE && protectedHere();
+  if (on && !fieldButton) fieldButton = startFieldButton((f) => void protectField(f), t("field.button"), t("field.buttonTitle"));
+  else if (!on && fieldButton) {
+    fieldButton.destroy();
+    fieldButton = null;
+  } else fieldButton?.setLabel(t("field.button"), t("field.buttonTitle"));
+}
+
+// ---- Common to every site ----
+
+function main() {
+  if (SITE) startKnownSite(SITE);
 
   chrome.runtime.onMessage.addListener((m: ToPage, _sender, reply) => {
     if (m.type === "page:send") {
       if (waiting && m.id !== waiting) return reply({ error: "stale" });
       waiting = null;
-      void sendProtected(m.text).then((ok) => reply(ok ? { ok: true } : { error: "send_failed" }));
+      const field = waitingField;
+      waitingField = null;
+      const done = field ? replaceField(field, m.text) : sendProtected(m.text);
+      void done.then((ok) => reply(ok ? { ok: true } : { error: "send_failed" }));
       return true;
     }
     if (m.type === "page:cancel") {
-      if (m.id === waiting) waiting = null;
-      notify("Envoi annulé.", "info");
+      if (m.id === waiting) waiting = waitingField = null;
+      notify(t("page.cancelled"), "info");
       reply({ ok: true });
-    } else if (m.type === "page:last-answer") reply({ text: lastAnswerOf(site) });
-    else if (m.type === "page:settings") {
+    } else if (m.type === "page:last-answer") reply({ text: SITE ? lastAnswerOf(SITE) : "" });
+    else if (m.type === "page:selection") reply({ text: String(getSelection() ?? "").trim() });
+    else if (m.type === "page:protect-active") {
+      // Keyboard shortcut: the focused field, else the last one the button followed.
+      const f = editableOf(document.activeElement) ?? fieldButton?.current() ?? (SITE ? composerOf(SITE) : null);
+      if (f) void protectField(f);
+      else notify(t("field.noField"), "info");
+      reply({ ok: true });
+    } else if (m.type === "page:settings") {
       settings = m.settings;
+      t = messages(resolveLang(settings.lang));
       applyRestore();
+      applyFieldButton();
       reply({ ok: true });
     }
     return false;
   });
 
-  const applyRestore = () => (settings.restoreInPage && protectedHere() ? startInPageRestore(site, (tokens) => ask({ type: "page:resolve", tokens })) : stopInPageRestore());
+  const applyRestore = () => (settings.restoreInPage && protectedHere() ? startInPageRestore((tokens) => ask({ type: "page:resolve", tokens })) : stopInPageRestore());
 
   void ask<{ settings: Settings }>({ type: "page:status" })
     .then((r) => {
       settings = r.settings;
+      t = messages(resolveLang(settings.lang));
       applyRestore();
+      applyFieldButton();
     })
     .catch(() => {});
+}
+
+// The script can be injected again into a tab that already has it (site turned on from the panel).
+const flag = globalThis as unknown as { __datacoolPage?: boolean };
+if (!flag.__datacoolPage) {
+  flag.__datacoolPage = true;
+  main();
 }
