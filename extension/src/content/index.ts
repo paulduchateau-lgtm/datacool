@@ -29,6 +29,7 @@ const BLOCK_TEXT: Record<string, string> = {
   ner_missing: "La détection des noms est activée mais son modèle n'est pas installé (Dictionnaire et réglages). Rien n'a été envoyé.",
   ner_unavailable: "La détection des noms ne tourne pas sur cet appareil ou a échoué. Rien n'a été envoyé.",
   error: "Datacool n'a pas pu préparer le message. Rien n'a été envoyé.",
+  orphaned: "datacool a été mis à jour : rechargez cette page (⌘R) pour qu'il protège à nouveau vos messages. Rien n'a été envoyé.",
   unreadable: "Datacool ne trouve pas la zone de saisie de ce site. Rien n'a été envoyé.",
   replace_failed: "Datacool n'a pas pu remplacer le texte dans la zone de saisie. Rien n'a été envoyé.",
 };
@@ -95,7 +96,9 @@ async function onSendAttempt() {
         return;
     }
   } catch {
-    notify(BLOCK_TEXT.error!, "block");
+    // After the extension is reloaded or updated, the script already in this tab is cut off from
+    // it (chrome.runtime.id disappears): it can no longer protect anything, the page must reload.
+    notify(chrome.runtime?.id ? BLOCK_TEXT.error! : BLOCK_TEXT.orphaned!, "block");
   } finally {
     clearTimeout(slow);
     busy = false;
