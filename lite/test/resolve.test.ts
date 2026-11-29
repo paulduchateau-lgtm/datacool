@@ -40,6 +40,7 @@ describe("EntityResolver.link", () => {
 
   it("does not link the exact value, unknown names, ambiguous forms or common acronyms", () => {
     expect(r.link("PER", "Jean-Michel Bernard")).toBeNull(); // same value, same token anyway
+    expect(new EntityResolver([...KNOWN, { category: "PER", value: "Hélène Marchetto" }]).link("PER", "Hélène Marchetto")).toBeNull(); // two known close names stay two
     expect(r.link("PER", "Kowalczyk")).toBeNull();
     expect(r.link("ORG", "Industrie")).toBeNull(); // abbreviation of nothing: prefix of the first word only
     expect(new EntityResolver([...KNOWN, { category: "PER", value: "Julie Mercier" }]).link("PER", "JM")).toBeNull(); // two people fit
@@ -163,5 +164,13 @@ describe("a name filed under two categories by earlier messages", () => {
     const r3 = new EntityResolver([{ category: "PER", value: "Pierre-Antoine" }, { category: "ORG", value: "Pierre-Antoine" }]);
     expect(r3.knownCategory("Pierre-Antoine")).toBe("PER");
     expect(new EntityResolver([{ category: "PER", value: "Orion" }, { category: "PRJ", value: "Orion" }]).knownCategory("Orion")).toBeNull();
+  });
+});
+
+describe("a variant recorded alone earlier", () => {
+  it("FD known on its own still links to FairDeal", () => {
+    const r4 = new EntityResolver([{ category: "ORG", value: "FairDeal" }, { category: "ORG", value: "FD" }]);
+    expect(r4.link("ORG", "FD")).toMatchObject({ canonical: "FairDeal", reason: "initials" });
+    expect(r4.recognizer().analyze("prise de contrôle de FD et")).toHaveLength(1);
   });
 });

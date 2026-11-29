@@ -2,7 +2,7 @@
  * Engine of the extension, independent of the chrome.* APIs (tested under Node).
  * One project ("extension:default"), generator 5 for the tokens it creates (Mission OS server: 3).
  */
-import { DatacoolLite, DETERMINISTIC, deriveProjectKeys, EntityResolver, open, PrivacyError, seal, Vault, TOKEN_RE, type Known, type Policy, type ProjectKeys, type Recognizer, type Term } from "@datacool/lite";
+import { DatacoolLite, DETERMINISTIC, deriveProjectKeys, EntityResolver, open, PrivacyError, seal, TermRecognizer, Vault, TOKEN_RE, type Known, type Policy, type ProjectKeys, type Recognizer, type Term } from "@datacool/lite";
 import { normalizeTerms } from "./dict.js";
 import type { DetectionView } from "./messages.js";
 import type { IdbMappingStore } from "./store.js";
@@ -75,7 +75,10 @@ export class Core {
       vault: new Vault(this.keys, this.store, GENERATOR),
       policy: policyFor(this.amountRanges, !!this.ner),
       dictionary: this.terms,
-      recognizers: this.ner ? [this.ner] : [],
+      // Memory: every name already protected is looked for again, even if the model misses it
+      // this time. A single word must start with a capital ("FD", "Siobhan"): a lowercase common
+      // word wrongly flagged once does not come back everywhere.
+      recognizers: [...(this.ner ? [this.ner] : []), new TermRecognizer(this.seen.map((k) => ({ category: k.category, term: k.value })), { name: "memory", confidence: 0.9, capitalisedSingleWords: true })],
     });
   }
 
@@ -108,7 +111,7 @@ export class Core {
       const added = fresh.filter((d) => !have.has(`${d.category}:${d.value.toLocaleLowerCase("fr")}`));
       if (added.length) {
         this.seen.push(...added.map((d) => ({ category: d.category, value: d.value })));
-        this.resolver.update(this.known());
+        this.rebuild(); // resolver and memory learn the new names
       }
       return {
         ok: true,

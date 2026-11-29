@@ -157,10 +157,13 @@ export class EntityResolver {
     if (!LINKABLE.has(category)) return null;
     const key = resolutionKey(category, value);
     if (!key) return null;
-    const same = this.entries.filter((e) => e.category === category);
-    if (same.some((e) => e.key === key)) return null; // already the same value: same token anyway
+    // A value already known as such ("FD", recorded alone by an earlier message) can still be a
+    // partial form of a fuller name ("FairDeal"): initials, first name, surname, abbreviation are
+    // still looked for. Typos are not: two known names that are close stay two entities.
+    const exact = this.entries.some((e) => e.category === category && e.key === key);
+    const same = this.entries.filter((e) => e.category === category && e.key !== key);
     const found = new Map<string, { reason: LinkReason; category: Category }>();
-    const add = (v: string, r: LinkReason, c: Category = category) => found.has(v) || found.set(v, { reason: r, category: c });
+    const add = (v: string, r: LinkReason, c: Category = category) => resolutionKey(c, v) === key || found.has(v) || found.set(v, { reason: r, category: c });
 
     const raw = value.trim();
     const compact = raw.replace(/[.\s-]/g, "");
@@ -194,7 +197,7 @@ export class EntityResolver {
       // Then one word written in one piece: "FD" for "fairdeal" (first letter, then the others in order).
       if (!found.size) for (const e of same) if (!e.key.includes(" ") && e.key.length >= 5 && e.key[0] === ini[0] && isSubsequence(ini.slice(1), e.key.slice(1))) add(e.value, "initials");
     }
-    if (!found.size) {
+    if (!found.size && !exact) {
       const max = tolerance(key.length);
       if (max)
         for (const e of same)

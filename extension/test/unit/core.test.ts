@@ -59,7 +59,8 @@ describe("Core", () => {
     expect(r.text).toContain("48 000 €");
     expect(r.text).toMatch(new RegExp(`\\[\\[PER_${GENERATOR}[0-9A-F]{5}\\]\\]`));
     const back = await core.restore(`Réponse : ${r.text}`);
-    expect(back.text).toBe("Réponse : Point avec Hélène Marchetti (Nova Industrie), budget 48 000 €, helene@nova.example, 06 12 34 56 78. Hélène valide.");
+    // "Hélène" alone is Hélène Marchetti (only Hélène known): same code, restored as the full name.
+    expect(back.text).toBe("Réponse : Point avec Hélène Marchetti (Nova Industrie), budget 48 000 €, helene@nova.example, 06 12 34 56 78. Hélène Marchetti valide.");
     expect(back.unknown).toBe(0);
   });
 
@@ -170,5 +171,40 @@ describe("Core: one-word company names", () => {
     const org = (r: typeof a) => (r.ok ? r.text.match(/\[\[ORG_[0-9A-F]{6}\]\]/)?.[0] : undefined);
     expect(org(b)).toBe(org(a));
     expect(b.ok && b.detections[0]!.link).toMatchObject({ canonical: "fairdeal", reason: "initials", category: "ORG" });
+  });
+});
+
+describe("Core: memory of protected names", () => {
+  it("a name the model found once is protected next time even if the model misses it", async () => {
+    let calls = 0;
+    const ner = { name: "ner.fake", kind: "ner" as const, ready: () => true, analyze: (t: string) => (calls++ === 0 ? [...t.matchAll(/FD/g)].map((m) => ({ start: m.index!, end: m.index! + 2, category: "ORG" as const, confidence: 0.9, detector: "ner.fake" })) : []) };
+    const store = await fresh();
+    const a = await Core.open(MASTER, store, false, ner);
+    const first = await a.protect("Rachat de FD.");
+    const b = await Core.open(MASTER, store, false, ner); // later, model misses it
+    const second = await b.protect("Prise de contrôle de FD et de ses filiales.");
+    if (!first.ok || !second.ok) throw new Error("protect");
+    expect(second.text).not.toMatch(/\bFD\b/);
+    expect(second.text.match(/\[\[ORG_[0-9A-F]{6}\]\]/)![0]).toBe(first.text.match(/\[\[ORG_[0-9A-F]{6}\]\]/)![0]);
+  });
+
+  it("FD recorded alone, FairDeal known: FD now takes FairDeal's code", async () => {
+    const ner = { name: "ner.fake", kind: "ner" as const, ready: () => true, analyze: (t: string) => [...t.matchAll(/FD|FairDeal/g)].map((m) => ({ start: m.index!, end: m.index! + m[0].length, category: "ORG" as const, confidence: 0.9, detector: "ner.fake" })) };
+    const store = await fresh();
+    const a = await Core.open(MASTER, store, false, ner);
+    await a.protect("Rachat de FD."); // recorded alone first
+    const fd = await a.protect("Associé dans FairDeal."); // then the full name
+    const later = await a.protect("Contrôle de FD.");
+    const org = (r: typeof fd) => (r.ok ? r.text.match(/\[\[ORG_[0-9A-F]{6}\]\]/)![0] : "");
+    expect(org(later)).toBe(org(fd));
+  });
+
+  it("a lowercase single word flagged once is not replaced everywhere afterwards", async () => {
+    let calls = 0;
+    const ner = { name: "ner.fake", kind: "ner" as const, ready: () => true, analyze: (t: string) => (calls++ === 0 ? [{ start: 0, end: 5, category: "PER" as const, confidence: 0.6, detector: "ner.fake" }] : []) };
+    const core = await Core.open(MASTER, await fresh(), false, ner);
+    await core.protect("merci pour tout");
+    const r = await core.protect("encore merci");
+    expect(r.ok && r.text).toBe("encore merci");
   });
 });
