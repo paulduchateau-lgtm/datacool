@@ -34,6 +34,8 @@ export interface DetectionView {
   category: Category;
   value: string;
   replacement: string;
+  /** Read as a variant of a known value (typo, initials…) and given its code. */
+  link?: { canonical: string; reason: string };
 }
 
 export interface Pending {
@@ -46,6 +48,8 @@ export interface Pending {
   warnings: number;
   /** "page": intercepted in the site's composer; "panel": written in the panel. */
   origin: "page" | "panel";
+  /** Values the user asked to keep apart from what they were linked to. */
+  separate: string[];
 }
 
 /** Page script → service worker. */
@@ -78,6 +82,7 @@ export type FromPanel =
   | { type: "panel:pending" }
   | { type: "panel:approve"; id: string }
   | { type: "panel:reject"; id: string }
+  | { type: "panel:separate"; id: string; value: string }
   | { type: "panel:prepare"; text: string; tabId: number }
   | { type: "panel:restore"; text: string }
   | { type: "panel:last-answer"; tabId: number }

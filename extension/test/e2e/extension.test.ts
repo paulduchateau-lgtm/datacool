@@ -125,6 +125,35 @@ describe("Datacool extension on a chat-like page", () => {
     await p.close();
   });
 
+  it("links variants (initials, typo) to known names: same code, shown in the panel, can be separated", async () => {
+    const p = await bench();
+    const panel = await panelFor(p);
+    await message(panel, { type: "panel:set-dictionary", terms: [{ category: "PER", term: "Hélène Marchetti" }, { category: "ORG", term: "Nova Industrie" }, { category: "PER", term: "Jean-Michel Bernard" }] });
+    await panel.reload();
+    await type(p, "Point avec Jean-Michel Bernard (Nova Industrie).");
+    await p.keyboard.press("Enter");
+    await panel.waitForSelector("#review:not([hidden])");
+    await panel.click("#r-send");
+    await p.waitForFunction(() => (window as unknown as { sent: string[] }).sent.length === 1);
+    await type(p, "JM relance nova industires.");
+    await p.keyboard.press("Enter");
+    await panel.waitForSelector("#review:not([hidden])");
+    expect(await panel.locator("#r-dets").innerText()).toMatch(/JM → Jean-Michel Bernard[\s\S]*initiales/);
+    expect(await panel.locator("#r-dets").innerText()).toMatch(/nova industires → Nova Industrie[\s\S]*faute de frappe/);
+    const preview = await panel.locator("#r-preview").innerText();
+    const [first] = await sent(p);
+    const codes = (t: string) => t.match(/\[\[(PER|ORG)_[0-9A-F]{6}\]\]/g)!.sort();
+    expect(codes(preview)).toEqual(codes(first!)); // same codes as the full names
+    // "JM is not him": separate, the code changes.
+    await panel.locator("#r-dets li", { hasText: "JM" }).getByText("séparer").click();
+    await panel.waitForFunction((old) => document.getElementById("r-preview")!.textContent !== old, preview);
+    const per = (t: string) => t.match(/\[\[PER_[0-9A-F]{6}\]\]/)![0];
+    expect(per(await panel.locator("#r-preview").innerText())).not.toBe(per(first!));
+    await panel.click("#r-cancel");
+    await panel.close();
+    await p.close();
+  });
+
   it("cancel in the panel: nothing leaves", async () => {
     const p = await bench();
     const panel = await panelFor(p);

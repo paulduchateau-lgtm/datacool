@@ -19,6 +19,10 @@ Puis dans Chrome : `chrome://extensions`, activer le mode développeur, « Charg
 3. Écrire sur le site comme d'habitude, panneau ouvert. À l'envoi, le panneau affiche ce qui sera remplacé : « Envoyer la version protégée » ou « Annuler ».
 4. La réponse en clair s'affiche dans le panneau, sous « Dernière réponse ».
 
+### Variantes : fautes de frappe, initiales, nom seul
+
+L'extension se souvient des personnes, entreprises et projets déjà vus (dictionnaire et messages précédents, dans le coffre chiffré). Une variante reçoit le même code que le nom complet : « JM » ou « Jean-Michel » pour Jean-Michel Bernard, « Marchetti » pour Hélène Marchetti, « nova industires » pour Nova Industrie. Le modèle voit donc une seule personne, et la réponse revient avec le nom complet. Le panneau affiche chaque rattachement et sa raison ; « séparer » donne à la variante son propre code. Si plusieurs noms connus conviennent, rien n'est rattaché.
+
 ### Détection des noms sans dictionnaire
 
 Dans « Dictionnaire et réglages », section « Détection des noms » : « Télécharger depuis Hugging Face (580 Mo) » ou importer le fichier `model_fp16.onnx` de `onnx-community/gliner_multi-v2.1`. Taille et empreinte sont vérifiées, puis la détection s'active. Le modèle repère personnes, entreprises et projets absents du dictionnaire, dans le navigateur, sans rien envoyer. Premier envoi : environ 2 secondes de chargement ; ensuite moins de 100 ms. Il ne trouve pas tout : le dictionnaire reste utile pour les surnoms et les noms isolés. Si le modèle ne peut pas tourner, rien ne part.

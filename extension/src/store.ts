@@ -55,6 +55,10 @@ export class IdbMappingStore implements MappingStore {
     }
   }
 
+  async all() {
+    return (await done(this.os("readonly").getAll())) as MappingRow[];
+  }
+
   async count() {
     return done(this.os("readonly").count());
   }

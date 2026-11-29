@@ -127,3 +127,36 @@ describe("Core with a name detector", () => {
     expect(r.ok && r.text).toBe("Réponse de Wojciech Kowalczyk."); // not found without the model
   });
 });
+
+describe("Core remembers entities and links variants", () => {
+  const ner = {
+    name: "ner.fake",
+    kind: "ner" as const,
+    ready: () => true,
+    analyze: (t: string) => [...t.matchAll(/Jean-Michel Bernard/g)].map((m) => ({ start: m.index!, end: m.index! + m[0].length, category: "PER" as const, confidence: 0.9, detector: "ner.fake" })),
+  };
+  const per = (t: string) => t.match(/\[\[PER_[0-9A-F]{6}\]\]/)?.[0];
+
+  it("a name seen once (no dictionary) makes its initials recognisable, even after a restart", async () => {
+    const store = await fresh();
+    const a = await Core.open(MASTER, store, false, ner);
+    const first = await a.protect("Réunion avec Jean-Michel Bernard demain.");
+    const b = await Core.open(MASTER, store, false, ner); // service worker restarted: memory rebuilt from the vault
+    const r = await b.protect("JM confirme.");
+    if (!first.ok || !r.ok) throw new Error("protect");
+    expect(per(r.text)).toBe(per(first.text));
+    expect(r.detections[0]).toMatchObject({ value: "JM", link: { canonical: "Jean-Michel Bernard", reason: "initials" } });
+    expect((await b.restore(r.text)).text).toBe("Jean-Michel Bernard confirme.");
+  });
+
+  it("a typo of a dictionary organisation gets its code; 'separate' undoes the link", async () => {
+    const core = await Core.open(MASTER, await fresh(), false);
+    await core.setDictionary([{ category: "ORG", term: "Nova Industrie" }]);
+    const a = await core.protect("Contrat Nova Industrie.");
+    const b = await core.protect("Relancer nova industires.");
+    const c = await core.protect("Relancer nova industires.", ["nova industires"]);
+    const org = (r: typeof a) => (r.ok ? r.text.match(/\[\[ORG_[0-9A-F]{6}\]\]/)?.[0] : undefined);
+    expect(org(b)).toBe(org(a));
+    expect(org(c)).not.toBe(org(a));
+  });
+});

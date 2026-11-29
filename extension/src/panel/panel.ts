@@ -8,6 +8,7 @@ import { SITES } from "../messages.js";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const ask = <T>(m: FromPanel) => chrome.runtime.sendMessage(m) as Promise<T>;
 const TOKEN = /(\[\[(PER|ORG|PRJ|MAIL|TEL|REF|MNT|LOC|DATE)_[0-9A-F]{6}\]\]|\[supprimé\]|\[montant : [^\]]+\])/g;
+const REASON: Record<string, string> = { typo: "faute de frappe", initials: "initiales", first_name: "prénom seul", surname: "nom seul", initial_surname: "initiale et nom", abbreviation: "abréviation" };
 const CAT_LABEL: Record<string, string> = { PER: "Pers.", ORG: "Org.", PRJ: "Projet", MAIL: "E-mail", TEL: "Tél.", REF: "Réf.", MNT: "Montant", LOC: "Lieu", DATE: "Date" };
 
 let current: Pending | null = null;
@@ -51,7 +52,8 @@ function renderPending(p: Pending | null) {
   $("r-dest").textContent = `${SITES[p.site] ?? p.site}${p.origin === "panel" ? ", rédigé dans le panneau" : ""}`;
   const n = p.detections.filter((d) => d.replacement !== d.value).length;
   const kept = p.detections.length - n;
-  $("r-content").textContent = (n ? `${n} élément${n > 1 ? "s" : ""} remplacé${n > 1 ? "s" : ""}` : "Rien à remplacer") + (kept ? `, ${kept} conservé${kept > 1 ? "s" : ""}` : "");
+  const linked = p.detections.filter((d) => d.link).length;
+  $("r-content").textContent = (n ? `${n} élément${n > 1 ? "s" : ""} remplacé${n > 1 ? "s" : ""}` : "Rien à remplacer") + (kept ? `, ${kept} conservé${kept > 1 ? "s" : ""}` : "") + (linked ? `, ${linked} rattaché${linked > 1 ? "s" : ""}` : "");
   $("r-warn").hidden = !p.warnings;
   const list = $("r-dets");
   list.replaceChildren(
@@ -63,6 +65,21 @@ function renderPending(p: Pending | null) {
       const val = document.createElement("span");
       val.className = "val";
       val.textContent = d.value;
+      if (d.link) {
+        // "JM → Jean-Michel Bernard · initiales · séparer": the link is shown and can be undone.
+        const to = document.createElement("span");
+        to.className = "linked";
+        to.textContent = ` → ${d.link.canonical}`;
+        const why = document.createElement("span");
+        why.className = "why";
+        why.textContent = REASON[d.link.reason] ?? d.link.reason;
+        const undo = document.createElement("button");
+        undo.className = "link small";
+        undo.textContent = "séparer";
+        undo.title = "Ce n'est pas la même personne ou entité : lui donner son propre code";
+        undo.onclick = () => void ask({ type: "panel:separate", id: p.id, value: d.value });
+        val.append(to, document.createElement("br"), why, " · ", undo);
+      }
       const rep = document.createElement("span");
       rep.className = `tok c-${d.replacement === "[supprimé]" ? "DEL" : d.category}`;
       rep.textContent = d.replacement === d.value ? "conservé" : d.replacement;

@@ -2,7 +2,7 @@
  * Engine of the extension, independent of the chrome.* APIs (tested under Node).
  * One project ("extension:default"), generator 5 for the tokens it creates (Mission OS server: 3).
  */
-import { DatacoolLite, DETERMINISTIC, deriveProjectKeys, open, PrivacyError, seal, Vault, TOKEN_RE, type Policy, type ProjectKeys, type Recognizer, type Term } from "@datacool/lite";
+import { DatacoolLite, DETERMINISTIC, deriveProjectKeys, EntityResolver, open, PrivacyError, seal, Vault, TOKEN_RE, type Known, type Policy, type ProjectKeys, type Recognizer, type Term } from "@datacool/lite";
 import { normalizeTerms } from "./dict.js";
 import type { DetectionView } from "./messages.js";
 import type { IdbMappingStore } from "./store.js";
@@ -32,13 +32,22 @@ export class Core {
     private terms: Term[],
     private amountRanges: boolean,
     private ner: Recognizer | null,
+    /** People, organisations and projects already seen (decrypted from the vault) or listed. */
+    private seen: Known[] = [],
+    private resolver = new EntityResolver(),
   ) {}
 
   static async open(master: Uint8Array<ArrayBuffer>, store: IdbMappingStore, amountRanges: boolean, ner: Recognizer | null = null): Promise<Core> {
     const keys = await deriveProjectKeys(master, PROJECT_ID);
     const sealed = await store.getMeta(DICT_KEY);
     const terms: Term[] = sealed ? JSON.parse(await open(keys.data, sealed, DICT_AAD)) : [];
-    const core = new Core(keys, store, null as unknown as DatacoolLite, terms, amountRanges, ner);
+    // Memory of entities: every value already pseudonymised in this vault, decrypted in memory only.
+    const seen: Known[] = [];
+    for (const row of await store.all()) {
+      if (row.category !== "PER" && row.category !== "ORG" && row.category !== "PRJ") continue;
+      seen.push({ category: row.category, value: await open(keys.data, row.sealed, `${PROJECT_ID}:mapping:${row.digest}:value`) });
+    }
+    const core = new Core(keys, store, null as unknown as DatacoolLite, terms, amountRanges, ner, seen);
     core.rebuild();
     return core;
   }
@@ -52,11 +61,17 @@ export class Core {
     const clean = normalizeTerms(terms);
     await this.store.setMeta(DICT_KEY, await seal(this.keys.data, JSON.stringify(clean), DICT_AAD));
     this.terms = clean;
-    this.lite.setDictionary(clean);
+    this.rebuild();
+  }
+
+  private known(): Known[] {
+    return [...this.terms.map((t) => ({ category: t.category, value: t.term })), ...this.seen];
   }
 
   private rebuild() {
+    this.resolver.update(this.known());
     this.lite = new DatacoolLite({
+      resolver: this.resolver,
       vault: new Vault(this.keys, this.store, GENERATOR),
       policy: policyFor(this.amountRanges, !!this.ner),
       dictionary: this.terms,
@@ -79,13 +94,26 @@ export class Core {
     return !!this.ner;
   }
 
-  async protect(text: string): Promise<ProtectOutcome> {
+  /** Number of people, organisations and projects the resolver can link variants to. */
+  get knownEntities() {
+    return this.resolver.size;
+  }
+
+  async protect(text: string, separate: string[] = []): Promise<ProtectOutcome> {
     try {
-      const r = await this.lite.pseudonymize(text);
+      const r = await this.lite.pseudonymize(text, { separate });
+      // New full names become known: a later "JM" or "Nova Industires" can be linked to them.
+      const fresh = r.detections.filter((d) => !d.link && d.transformation === "token" && (d.category === "PER" || d.category === "ORG" || d.category === "PRJ"));
+      const have = new Set(this.known().map((k) => `${k.category}:${k.value.toLocaleLowerCase("fr")}`));
+      const added = fresh.filter((d) => !have.has(`${d.category}:${d.value.toLocaleLowerCase("fr")}`));
+      if (added.length) {
+        this.seen.push(...added.map((d) => ({ category: d.category, value: d.value })));
+        this.resolver.update(this.known());
+      }
       return {
         ok: true,
         text: r.text,
-        detections: r.detections.map((d) => ({ category: d.category, value: d.value, replacement: d.replacement })),
+        detections: r.detections.map((d) => ({ category: d.category, value: d.value, replacement: d.replacement, ...(d.link ? { link: d.link } : {}) })),
         warnings: r.warnings.length,
       };
     } catch (e) {

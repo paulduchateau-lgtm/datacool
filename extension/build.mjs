@@ -73,11 +73,14 @@ for (const f of ["asyncify", "jspi", ""].flatMap((v) => [`ort-wasm-simd-threaded
 cpSync(CACHE, `${out}/models/gliner`, { recursive: true });
 
 for (const f of ["panel.html", "options.html", "offscreen.html", "ui.css"]) cpSync(`static/${f}`, `${out}/${f}`);
+cpSync("static/brand", `${out}/brand`, { recursive: true });
+mkdirSync(`${out}/icons`);
+for (const n of [16, 32, 48, 128]) cpSync(`static/icons/icon-${n}.png`, `${out}/icons/icon-${n}.png`);
 cpSync("../lite/LICENSE", `${out}/LICENSE`);
 
 const manifest = {
   manifest_version: 3,
-  name: dev ? "Datacool (dév.)" : "Datacool",
+  name: dev ? "datacool (dév.)" : "datacool",
   version: "0.1.0",
   description: "Pseudonymise vos messages avant Claude, ChatGPT et Gemini, et remet les vrais noms dans un panneau local.",
   minimum_chrome_version: "116",
@@ -89,7 +92,8 @@ const manifest = {
   content_scripts: [{ matches, js: ["content.js"], run_at: "document_start" }],
   side_panel: { default_path: "panel.html" },
   options_page: "options.html",
-  action: { default_title: "Datacool" },
+  icons: { 16: "icons/icon-16.png", 32: "icons/icon-32.png", 48: "icons/icon-48.png", 128: "icons/icon-128.png" },
+  action: { default_title: "Datacool", default_icon: { 16: "icons/icon-16.png", 32: "icons/icon-32.png" } },
   // Network from extension pages: only the extension itself and, for the model download, Hugging
   // Face. WebAssembly is needed by ONNX Runtime.
   content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' https://huggingface.co https://*.hf.co" },

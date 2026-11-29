@@ -102,7 +102,17 @@ async function engine(): Promise<Core | null> {
   return core;
 }
 
+/** Toolbar badge: nothing when protecting, "!" when the vault is locked or not created yet. */
+async function badge() {
+  const st = await state();
+  await chrome.action.setBadgeText({ text: st === "ready" ? "" : "!" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#FF8FB1" });
+  await chrome.action.setBadgeTextColor?.({ color: "#111111" });
+  await chrome.action.setTitle({ title: st === "ready" ? "datacool : protection active" : st === "locked" ? "datacool : verrouillé, rien ne part" : "datacool : à configurer" });
+}
+
 function broadcast(e: PanelEvent) {
+  if (e.type === "event:state") void badge();
   for (const p of panels) {
     try {
       p.postMessage(e);
@@ -138,7 +148,7 @@ async function onIntercept(text: string, site: string, tabId: number): Promise<I
   const id = newId();
   if (!s.review) return { action: "send", id, text: r.text };
   if (!panels.size) return { action: "block", code: "no_panel" };
-  const p: Pending = { id, tabId, site, original: text, text: r.text, detections: r.detections, warnings: r.warnings, origin: "page" };
+  const p: Pending = { id, tabId, site, original: text, text: r.text, detections: r.detections, warnings: r.warnings, origin: "page", separate: [] };
   pendings.clear(); // one review at a time; a new send replaces an unanswered one
   pendings.set(id, p);
   broadcast({ type: "event:pending", pending: p });
@@ -219,6 +229,18 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
       if (p) await sendToTab(p.tabId, { type: "page:cancel", id: p.id });
       return { ok: true };
     }
+    case "panel:separate": {
+      // The user says "JM" is not Jean-Michel Bernard: protect again, keeping that value apart.
+      const p = pendings.get(m.id);
+      if (!p) return { error: "expired" };
+      const separate = [...new Set([...p.separate, m.value])];
+      const r = await (await engine())!.protect(p.original, separate);
+      if (!r.ok) return { error: r.code };
+      const next: Pending = { ...p, text: r.text, detections: r.detections, warnings: r.warnings, separate };
+      pendings.set(p.id, next);
+      broadcast({ type: "event:pending", pending: next });
+      return next;
+    }
     case "panel:prepare": {
       if ((await state()) !== "ready") return { error: "locked" };
       if ((await settings()).ner && !nerReady && !(await loadNer())) return { error: "ner_unavailable" };
@@ -226,7 +248,7 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
       if (!r.ok) return { error: r.code, category: r.category };
       const tab = await chrome.tabs.get(m.tabId).catch(() => null);
       const site = tab?.url ? new URL(tab.url).hostname : "";
-      const p: Pending = { id: newId(), tabId: m.tabId, site, original: m.text, text: r.text, detections: r.detections, warnings: r.warnings, origin: "panel" };
+      const p: Pending = { id: newId(), tabId: m.tabId, site, original: m.text, text: r.text, detections: r.detections, warnings: r.warnings, origin: "panel", separate: [] };
       pendings.clear();
       pendings.set(p.id, p);
       broadcast({ type: "event:pending", pending: p });
@@ -297,5 +319,9 @@ chrome.runtime.onConnect.addListener((port) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+void badge();
+chrome.runtime.onStartup.addListener(() => void badge());
 });
 void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+void badge();
+chrome.runtime.onStartup.addListener(() => void badge());

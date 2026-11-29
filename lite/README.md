@@ -5,6 +5,7 @@ Pseudonymisation réversible de texte en TypeScript, pour le navigateur et Node.
 - Aucune dépendance d'exécution, aucun appel réseau, aucune télémétrie.
 - Détection déterministe reprise de Studio : règles et validateurs (e-mail, téléphones, IBAN, SIREN/SIRET, NIR, TVA, IP, URL, clés d'API, références, montants, dates), heuristiques françaises, dictionnaire métier avec alias.
 - Correspondances chiffrées (AES-256-GCM, Web Crypto), cloisonnées par projet, clé hors du magasin.
+- Rattachement des variantes à une entité connue (`EntityResolver`) : faute de frappe, initiales, prénom ou nom seul, abréviation, seulement si un seul candidat convient, avec la raison (ADR 0022).
 - Restauration déterministe, en une fois ou en flux, avec signalement des jetons inconnus ou altérés.
 - Échec fermé : `ner_unavailable` si la politique exige un modèle absent, `transmission_blocked` si un identifiant protégé resterait visible.
 

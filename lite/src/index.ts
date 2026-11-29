@@ -13,3 +13,4 @@ export { fold, foldKey } from "./fold.js";
 export { toRange } from "./amounts.js";
 export { TOKEN_RE, ALTERED_RE, DELETED, isToken, newToken } from "./tokens.js";
 export { CATEGORIES, type Category, type Recognizer, type Span } from "./types.js";
+export { EntityResolver, editDistance, type Known, type Link, type LinkReason } from "./resolve.js";

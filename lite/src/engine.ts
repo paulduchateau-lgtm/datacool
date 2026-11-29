@@ -20,11 +20,14 @@ import { RuleRecognizer } from "./rules.js";
 import { DELETED, TOKEN_RE } from "./tokens.js";
 import type { Recognizer, Span } from "./types.js";
 import type { Vault } from "./vault.js";
+import type { EntityResolver, LinkReason } from "./resolve.js";
 
 export interface Detection extends Span {
   value: string;
   transformation: Transformation | "delete";
   replacement: string;
+  /** Set when the value was read as a variant of a known one and given that one's token. */
+  link?: { canonical: string; reason: LinkReason };
 }
 
 export interface Pseudonymized {
@@ -40,6 +43,8 @@ export interface LiteOptions {
   dictionary?: Term[];
   /** Extra engines, e.g. a GLiNER worker (kind: "ner"). */
   recognizers?: Recognizer[];
+  /** Variants (typos, initials, partial names) linked to known entities. */
+  resolver?: EntityResolver;
 }
 
 const rules = new RuleRecognizer();
@@ -82,10 +87,13 @@ export class DatacoolLite {
     spans.push(...rules.analyze(text), ...heuristics.analyze(text));
     for (const r of this.extra) if (r.kind !== "ner") spans.push(...(await r.analyze(text)));
     spans.push(...this.dictionary.analyze(text));
+    if (this.o.resolver) spans.push(...this.o.resolver.recognizer().analyze(text) as Span[]);
     return consolidate(spans);
   }
 
-  async pseudonymize(text: string): Promise<Pseudonymized> {
+  /** `separate`: values the user chose to keep apart from what they were linked to. */
+  async pseudonymize(text: string, opts: { separate?: string[] } = {}): Promise<Pseudonymized> {
+    const separate = new Set((opts.separate ?? []).map((v) => v.trim()));
     const spans = await this.analyze(text);
     const detections: Detection[] = [];
     let out = "";
@@ -94,10 +102,11 @@ export class DatacoolLite {
       const value = text.slice(s.start, s.end);
       const t: Transformation = s.secret ? "delete" : this.o.policy.rules[s.category];
       let replacement = value;
-      if (t === "token") replacement = await this.o.vault.tokenFor(s.category, value);
+      const link = t === "token" && !separate.has(value.trim()) ? (this.o.resolver?.link(s.category, value) ?? undefined) : undefined;
+      if (t === "token") replacement = await this.o.vault.tokenFor(s.category, link ? link.canonical : value);
       else if (t === "range") replacement = toRange(value);
       else if (t === "delete") replacement = DELETED;
-      detections.push({ ...s, value, transformation: t, replacement });
+      detections.push({ ...s, value, transformation: t, replacement, ...(link ? { link } : {}) });
       out += text.slice(cursor, s.start) + replacement;
       cursor = s.end;
     }
