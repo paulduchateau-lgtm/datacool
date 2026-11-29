@@ -23,7 +23,8 @@ let tabId: number | null = null;
 const pinned = Number(new URLSearchParams(location.search).get("tab")) || null;
 
 let shownFor = ""; // tab and URL whose answer the panel shows
-let selectionShown = false; // an answer read from the selection, not from the site's own markup
+let selectionShown = false;
+let siteUnknown = false; // page address not readable yet: checked again until the icon is clicked
 
 function clearAnswer() {
   $("a-text").replaceChildren(Object.assign(document.createElement("span"), { className: "muted", textContent: t("read.none") }));
@@ -130,9 +131,11 @@ async function renderSite() {
   if (st.kind === "builtin") return;
   const btn = $<HTMLButtonElement>("site-toggle");
   $("site-hint").hidden = st.kind !== "off";
-  btn.hidden = st.kind === "unsupported";
+  btn.hidden = st.kind === "unsupported" || st.kind === "unknown";
   box.className = `callout ${st.kind === "on" ? "ok" : ""}`;
-  $("site-text").textContent = st.kind === "unsupported" ? t("site.unsupported") : st.kind === "on" ? `${st.host} · ${t("site.on")}` : `${st.host} · ${t("site.off")}`;
+  $("site-text").textContent =
+    st.kind === "unknown" ? t("site.unknown") : st.kind === "unsupported" ? t("site.unsupported") : st.kind === "on" ? `${st.host} · ${t("site.on")}` : `${st.host} · ${t("site.off")}`;
+  siteUnknown = st.kind === "unknown";
   btn.textContent = st.kind === "on" ? t("site.disable") : t("site.enable");
   btn.onclick = async () => {
     if (st.kind === "on") {
@@ -253,6 +256,10 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) answerTimer = setInterval(() => void readAnswer(), 2000);
 });
 answerTimer = setInterval(() => void readAnswer(), 2000);
+// Once the user clicks the datacool icon on the page, Chrome tells its address: show the button.
+setInterval(() => {
+  if (siteUnknown && !document.hidden) void activeTab().then(renderSite);
+}, 1500);
 void refresh();
 
 // Language changed in the settings: apply it at once.

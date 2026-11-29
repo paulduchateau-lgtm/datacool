@@ -109,4 +109,19 @@ describe("datacool on any input field", () => {
     });
     expect(shown).not.toBe("datacool-field");
   });
+
+  it("on a site the extension cannot reach yet, the panel says to click the datacool icon (not 'browser page')", async () => {
+    const port = (server.address() as { port: number }).port;
+    const other = await ctx.newPage();
+    await other.goto(`http://site.localhost:${port}/`); // *.localhost is not in the dev build's sites
+    const tabId = await sw.evaluate(async () => (await chrome.tabs.query({})).find((t) => t.url === undefined || t.url.includes("site.localhost"))?.id ?? -1);
+    const p2 = await ctx.newPage();
+    await p2.goto(`chrome-extension://${extId}/panel.html?tab=${tabId}`);
+    await p2.waitForSelector("#site:not([hidden])");
+    expect(await p2.locator("#site-text").innerText()).toContain("cliquez sur l'icône datacool");
+    expect(await p2.locator("#site-toggle").isHidden()).toBe(true);
+    await p2.close();
+    await other.close();
+  });
 });
+

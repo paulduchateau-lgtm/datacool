@@ -129,5 +129,5 @@ export const SITES: Record<string, string> = {
 export interface SiteStatus {
   host: string;
   /** "builtin": Claude, ChatGPT, Gemini; "on": turned on by the user; "off": can be turned on; "unsupported": browser page. */
-  kind: "builtin" | "on" | "off" | "unsupported";
+  kind: "builtin" | "on" | "off" | "unsupported" | "unknown";
 }

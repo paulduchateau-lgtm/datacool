@@ -103,11 +103,11 @@ for (const [lang, description] of Object.entries(DESCRIPTIONS)) {
 const manifest = {
   manifest_version: 3,
   name: "__MSG_extName__",
-  version: "0.2.0",
+  version: "0.2.1",
   description: "__MSG_extDescription__",
   default_locale: "fr",
   minimum_chrome_version: "116",
-  permissions: ["storage", "sidePanel", "offscreen", "unlimitedStorage", "scripting"],
+  permissions: ["storage", "sidePanel", "offscreen", "unlimitedStorage", "scripting", "activeTab"],
   host_permissions: matches,
   // Optional, asked one at a time: Hugging Face when the user downloads the model (given back right
   // after), and any site the user turns datacool on for from the panel (given back when turned off).

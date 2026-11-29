@@ -355,8 +355,11 @@ async function registerSite(host: string) {
 
 async function siteStatus(tabId: number) {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
-  const url = tab?.url ? new URL(tab.url) : null;
-  if (!url || !/^https?:$/.test(url.protocol)) return { host: url?.hostname ?? "", kind: "unsupported" as const };
+  // Chrome only tells the page's address for a site the extension can already reach, or after the
+  // user clicks the datacool icon on that page (activeTab). Before that, the site is "unknown".
+  if (!tab?.url) return { host: "", kind: "unknown" as const };
+  const url = new URL(tab.url);
+  if (!/^https?:$/.test(url.protocol)) return { host: url.hostname, kind: "unsupported" as const };
   const host = url.hostname;
   if (BUILTIN.some((b) => host === b || host.endsWith(`.${b}`))) return { host, kind: "builtin" as const };
   const on = (await settings()).customSites.includes(host) && (await chrome.permissions.contains({ origins: originsFor(host) }));
