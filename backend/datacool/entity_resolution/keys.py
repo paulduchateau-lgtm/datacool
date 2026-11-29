@@ -5,6 +5,7 @@ spacing, legal form, phone formatting). Anything that needs a judgment
 (initials, surname alone, abbreviations) becomes a suggestion instead.
 """
 
+import bisect
 import re
 from dataclasses import dataclass
 
@@ -59,17 +60,45 @@ def person_form(key: str) -> PersonForm:
     return PersonForm("full", tokens[0], " ".join(tokens[1:]))
 
 
-def person_candidates(form: PersonForm, full_people: dict[str, PersonForm]) -> list[str]:
-    """Entity ids of full names a partial form could refer to."""
-    out = []
-    for entity_id, full in full_people.items():
-        if form.kind == "surname" and full.last == form.last:
-            out.append(entity_id)
-        elif form.kind == "initial" and full.last == form.last and full.first and full.first[0] == form.first:
-            out.append(entity_id)
-        elif form.kind == "first_name" and full.first == form.first:
-            out.append(entity_id)
-    return out
+class PeopleIndex:
+    """Full names indexed by surname and by first name, so each partial form
+    is matched against its own bucket instead of every full name."""
+
+    def __init__(self, full_people: dict[str, PersonForm]) -> None:
+        self.by_last: dict[str | None, list[tuple[str, PersonForm]]] = {}
+        self.by_first: dict[str | None, list[str]] = {}
+        for entity_id, full in full_people.items():
+            self.by_last.setdefault(full.last, []).append((entity_id, full))
+            self.by_first.setdefault(full.first, []).append(entity_id)
+
+    def candidates(self, form: PersonForm) -> list[str]:
+        """Entity ids of full names a partial form could refer to."""
+        if form.kind == "surname":
+            return [entity_id for entity_id, _ in self.by_last.get(form.last, [])]
+        if form.kind == "initial":
+            return [entity_id for entity_id, full in self.by_last.get(form.last, [])
+                    if full.first and full.first[0] == form.first]
+        if form.kind == "first_name":
+            return list(self.by_first.get(form.first, []))
+        return []
+
+
+class AbbreviationIndex:
+    """Keys sorted by first word: an abbreviation's first word is a prefix of
+    the long form's first word, so only that sorted range is compared."""
+
+    def __init__(self, keyed: list[tuple[str, str]]) -> None:
+        self.rows = sorted((k.split()[0], n, entity_id, k) for n, (entity_id, k) in enumerate(keyed) if k.split())
+        self.firsts = [r[0] for r in self.rows]
+
+    def candidates(self, entity_id: str, short: str) -> list[str]:
+        words = short.split()
+        if not words:
+            return []
+        lo = bisect.bisect_left(self.firsts, words[0])
+        hi = bisect.bisect_left(self.firsts, words[0] + "\U0010ffff")
+        hits = [(n, oid) for _, n, oid, k in self.rows[lo:hi] if oid != entity_id and is_abbreviation(short, k)]
+        return [oid for _, oid in sorted(hits)]  # original order
 
 
 def is_abbreviation(short: str, long: str) -> bool:

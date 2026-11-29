@@ -106,7 +106,7 @@ def _propagate(ctx: JobContext) -> None:
         cache = extraction_store.ExtractionCache(ctx.app, keys)
         categories = resolution.token_categories(project_rules(s, project))
         # Values seen in documents, plus entities and validated aliases (some pushed by a client).
-        terms = sorted(set(detection.known_values(s, pid, categories, _value_reader(s, cache)))
+        terms = sorted(set(detection.known_values(s, pid, categories, _value_reader(s, cache), keys))
                        | set(resolution.known_terms(s, keys, categories)))
         known = TermRecognizer(terms, name="known_value", confidence=0.9, capitalised_single_words=True)
         added = 0
@@ -148,8 +148,12 @@ def _assess(ctx: JobContext) -> None:
 
 
 def _value_reader(s: Session, cache: extraction_store.ExtractionCache):  # type: ignore[no-untyped-def]
+    docs: dict[str, Document] = {}  # the session holds rows weakly: keep them, one query per document
+
     def value_of(occ: EntityOccurrence) -> str:
-        nd = cache.get(s.get(Document, occ.document_id))
+        if occ.document_id not in docs:
+            docs[occ.document_id] = s.get(Document, occ.document_id)
+        nd = cache.get(docs[occ.document_id])
         return nd.fragments[occ.fragment_index].text[occ.text_start:occ.text_end]
     return value_of
 

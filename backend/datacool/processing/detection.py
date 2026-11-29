@@ -60,14 +60,23 @@ def propagate(session: Session, doc: Document, nd: NormalisedDocument, known: Te
 
 
 def known_values(session: Session, project_id: str, categories: set[str],
-                 value_of) -> list[tuple[str, str]]:  # type: ignore[no-untyped-def]
+                 value_of, keys: ProjectKeys | None = None) -> list[tuple[str, str]]:  # type: ignore[no-untyped-def]
+    """Values detected in the project's documents. With ``keys``, also the
+    composite identities of tables ("Prénom Nom" built from two columns):
+    the export control knows them, so a free-text mention of the person
+    elsewhere must be protected before, not only blocked at export."""
     terms = set()
     for occ in session.scalars(select(EntityOccurrence).where(
             EntityOccurrence.project_id == project_id, EntityOccurrence.secret.is_(False),
             EntityOccurrence.category.in_(categories))):
-        value = " ".join(value_of(occ).split())
-        if len(value) >= MIN_PROPAGATED_LENGTH:
-            terms.add((occ.category, value))
+        values = [value_of(occ)]
+        if keys is not None and occ.encrypted_resolution_value:
+            values.append(Vault.open(keys, occ.encrypted_resolution_value, kind="occurrence", object_id=occ.id,
+                                     field="resolution_value"))
+        for raw in values:
+            value = " ".join(raw.split())
+            if len(value) >= MIN_PROPAGATED_LENGTH:
+                terms.add((occ.category, value))
     return sorted(terms)
 
 

@@ -53,7 +53,7 @@ Vérification de bout en bout avec `datacool serve` (`DATACOOL_NER_IDLE_SECONDS=
 - la transmission suivante prend 9,5 s et redonne le même pseudonyme ;
 - le serveur reste à 194 Mo tout du long.
 
-Pendant un traitement de documents, l'enfant monte plus haut qu'au repos : environ 3,8 Go sur tous les scénarios de `docs/BENCHMARK.md` (section Volumes), pendant que le processus principal reste entre 223 et 781 Mo, sauf sur le CSV de 100 000 lignes (3,7 Go).
+Pendant un traitement de documents, l'enfant monte plus haut qu'au repos : environ 3,8 Go sur tous les scénarios de `docs/BENCHMARK.md` (section Volumes), pendant que le processus principal reste entre 219 et 858 Mo, sauf sur le CSV de 100 000 lignes (3,3 Go).
 
 ONNX fp32 donne les mêmes scores que PyTorch sur la phrase de test, charge plus vite mais occupe plus de mémoire. INT8 effondre les scores (0,98 → 0,26 sur un nom complet) et ne trouve aucune personne au seuil 0,5 : il n'est pas utilisable en l'état (`docs/BENCHMARK.md`).
 

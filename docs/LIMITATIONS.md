@@ -35,7 +35,7 @@
 - Trousseau macOS et scripts Mac non vérifiés sur un Mac vierge.
 - Image Docker (5,3 Go, modèle compris) construite et testée sur arm64 seulement.
 - Parcours vérifié à la main dans le navigateur, pas encore par des tests Playwright.
-- Tableurs lents : un CSV de 100 000 lignes prend 75 min et 3,7 Go dans le processus principal, et il a été retenu au contrôle avant export sans que la cause soit connue (`docs/BENCHMARK.md`).
+- Gros tableurs : un CSV de 100 000 lignes prend 18 min et 3,3 Go dans le processus principal (`docs/BENCHMARK.md`). Au-delà d'environ 300 000 lignes, la durée maximale par défaut d'une tâche (1 h) serait dépassée.
 - Le moteur de noms occupe environ 3,8 Go pendant un traitement.
 
 ## Interopérabilité

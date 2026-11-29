@@ -4,7 +4,7 @@ Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwri
 
 Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `DATACOOL_TEST_MODELS_DIR`).
 
-## Couverts — 136 tests (29 nov. 2026)
+## Couverts — 141 tests (29 nov. 2026)
 
 | Fichier | Couvre |
 |---|---|
@@ -18,6 +18,8 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 | `test_ner.py` | Mode dégradé bloquant sans modèle, fenêtres avec chevauchement et positions, fusion des doublons, GLiNER réel hors ligne (si installé) |
 | `test_ner_process.py` | Processus NER enfant avec un faux moteur (ADR 0019) : déchargement après inactivité et rechargement, requêtes simultanées servies par un seul processus, processus tué en pleine détection (503 sans texte, puis reprise), jamais déchargé avec 0 ni pendant un job, health sans chargement, échec de chargement signalé, isolement (pas de réseau, aucune variable `DATACOOL_*`) |
 | `test_ner_process_real.py` | GLiNER réel : mémoire du parent et de l'enfant avant, pendant et après le déchargement, temps de rechargement (mesures dans l'ADR 0019) |
+| `test_suggest_index.py` | Suggestions de rapprochement indexées : mêmes candidats, même ordre que la comparaison de toutes les paires |
+| `test_term_lookup.py` | Recherche des valeurs connues par dictionnaire : mêmes correspondances qu'une expression par terme (accents, casse, espaces, ponctuation) ; 200 000 termes restent rapides |
 | `test_rotation.py` | Registre des champs chiffrés complet ; rotation de la clé maîtresse ; reprise d'une rotation interrompue ; rotation de la clé d'un projet (valeurs, fichiers, restauration) ; refus avec une clé d'environnement |
 | `test_hardening.py` | Journaux sans message d'exception ; durée maximale des tâches ; conservation appliquée ; XML hostile (entités externes, expansion) ; fichiers temporaires nettoyés |
 | `test_non_disclosure.py` | Corpus Nova complet, GLiNER et OCR réels : aucune des 53 valeurs sensibles connues dans les exports ni leurs noms |

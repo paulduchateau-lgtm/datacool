@@ -89,24 +89,27 @@ Export local (`datacool models export-onnx`) : `model.onnx` (fp32, 1,16 Go) et `
 - INT8 n'apporte rien : il protège autant que l'absence de modèle. Ses scores s'effondrent (0,98 → 0,26 sur un nom complet), presque rien ne passe le seuil de 0,5. Il est écarté.
 - Le modèle par défaut reste `gliner_multi-v2.1` (PyTorch). ONNX fp32 peut être choisi par projet (`policy.ner.model = "gliner_multi-v2.1-onnx"`) quand le temps de chargement compte plus que la mémoire (extra `onnx` installé et export fait).
 
-## Volumes (phase 5, 28–29 nov. 2026)
+## Volumes (phase 5, 29 nov. 2026)
 
-`datacool demo perf <scénario>` : fichiers fictifs générés (Faker, graine fixe), traités par le vrai pipeline dans un projet jetable, modèle PyTorch dans son processus enfant (ADR 0019), un scénario par processus. Le chargement du modèle (10 à 11 s) est mesuré à part et n'entre pas dans le temps de traitement. Mac Apple Silicon.
+`datacool demo perf <scénario>` : fichiers fictifs générés (Faker, graine fixe), traités par le vrai pipeline dans un projet jetable, modèle PyTorch dans son processus enfant (ADR 0019), un scénario par processus. Le chargement du modèle (9 à 11 s) est mesuré à part et n'entre pas dans le temps de traitement. Mac Apple Silicon.
 
 | Scénario | Contenu | Traitement | Export | Pic processus principal | Pic processus du modèle | Exporté |
 |---|---|---|---|---|---|---|
-| `pdf_native_10` | PDF texte, 10 pages | 2,1 s | 0,0 s | 223 Mo | 3 844 Mo | 1/1 |
-| `pdf_scanned_50` | PDF scanné, 50 pages (OCR) | 14,2 s | 0,1 s | 505 Mo | 3 838 Mo | 1/1 |
-| `docx_100` | DOCX, 1 200 paragraphes | 25,8 s | 0,9 s | 233 Mo | 3 840 Mo | 1/1 |
-| `project_50` | 50 DOCX de 24 paragraphes | 25,3 s | 3,7 s | 282 Mo | 3 765 Mo | 50/50 |
-| `csv_10k` | CSV, 10 000 lignes | 157,3 s | 12,0 s | 595 Mo | 3 842 Mo | 1/1 |
-| `xlsx_sheets` | XLSX, 3 feuilles de 5 000 lignes | 207,1 s | 15,0 s | 781 Mo | 3 836 Mo | 1/1 |
-| `csv_100k` | CSV, 100 000 lignes (13,8 Mo) | 4 532,9 s | 393,1 s | 3 684 Mo | 3 842 Mo | 0/1 |
+| `pdf_native_10` | PDF texte, 10 pages | 1,9 s | 0,1 s | 219 Mo | 3 961 Mo | 1/1 |
+| `pdf_scanned_50` | PDF scanné, 50 pages (OCR) | 14,3 s | 0,1 s | 495 Mo | 3 846 Mo | 1/1 |
+| `docx_100` | DOCX, 1 200 paragraphes | 23,4 s | 0,7 s | 244 Mo | 3 839 Mo | 1/1 |
+| `project_50` | 50 DOCX de 24 paragraphes | 24,6 s | 1,2 s | 288 Mo | 3 843 Mo | 50/50 |
+| `csv_10k` | CSV, 10 000 lignes | 107,2 s | 8,9 s | 622 Mo | 3 845 Mo | 1/1 |
+| `xlsx_sheets` | XLSX, 3 feuilles de 5 000 lignes | 154,6 s | 11,4 s | 858 Mo | 3 840 Mo | 1/1 |
+| `csv_100k` | CSV, 100 000 lignes (13,8 Mo) | 1 080,4 s | 83,1 s | 3 314 Mo | 3 845 Mo | 1/1 |
 
 - Le processus du modèle monte à environ 3,8 Go pendant un traitement, contre 2,6 Go au repos une fois chargé (ADR 0019). C'est le chiffre à prévoir pour la mémoire du poste.
-- Avant le processus enfant, un seul processus montait à 2,7–3,4 Go sur les mêmes scénarios (`csv_10k` 168,9 s, `xlsx_sheets` 229,5 s, `project_50` 26,6 s, `docx_100` 34,4 s). Les temps actuels sont du même ordre, un peu meilleurs : le tube ne coûte pas de temps visible.
-- **Les tableurs sont lents.** Le CSV de 100 000 lignes prend 75 min, presque trois fois plus que dix fois le CSV de 10 000 lignes : le temps croît plus vite que le volume. Le processus principal monte alors à 3,7 Go.
-- Ce CSV a été traité mais **retenu par le contrôle avant export** (0 fichier exporté). La cause n'a pas été recherchée (une nouvelle exécution prend 80 min). Le contrôle a joué son rôle : rien n'est sorti.
+- Le temps croît maintenant comme le volume : environ 11 ms par ligne de CSV, dont près de la moitié dans le modèle. Le CSV de 100 000 lignes tient en 18 min, sous la durée maximale par défaut d'une tâche (1 h). Son processus principal monte encore à 3,3 Go.
+
+Premier passage, le 28 nov., avant deux corrections : `csv_10k` 157,3 s, `xlsx_sheets` 207,1 s, et surtout `csv_100k` 4 532,9 s de traitement, 393,1 s d'export, fichier retenu au contrôle avant export. Deux causes :
+
+- **Coûts quadratiques.** Les suggestions de rapprochement comparaient chaque organisation à toutes les autres, et chaque nom partiel à tous les noms complets. La recherche des valeurs connues essayait, à chaque début de mot, tous les termes commençant par les deux mêmes lettres : des milliers sur un gros tableau. Les deux passent par un index ; des tests vérifient qu'ils donnent exactement les mêmes résultats qu'avant (`test_suggest_index.py`, `test_term_lookup.py`).
+- **Blocage à l'export.** « Pierre Sauvage » n'existait que dans les colonnes prénom et nom. Le commentaire libre d'une autre ligne contenait « pierre sauvage » (deux mots du texte factice). Le contrôle avant export connaissait ce nom composé, la propagation non : elle tourne avant la création des entités. Elle reçoit désormais aussi les identités composées des tableaux. La mention est donc protégée au lieu de bloquer le fichier (`test_a_person_from_two_columns_is_protected_in_free_text_elsewhere`). Ici c'était un faux positif ; dans un vrai commentaire (« rappeler pierre sauvage »), c'aurait été une fuite que seul le contrôle arrêtait.
 
 ## Faux négatifs restants avec gliner_multi-v2.1 (mentions non protégées)
 
@@ -127,4 +130,3 @@ Export local (`datacool models export-onnx`) : `model.onnx` (fp32, 1,16 Go) et `
 
 - Tesseract (mode serveur) sur ces jeux ; GLiNER dans l'image Docker : chargement et inférence vérifiés, pas le benchmark complet.
 - Centaines de documents, PDF de centaines de pages (les volumes mesurés sont au-dessus).
-- Cause du blocage à l'export du CSV de 100 000 lignes.

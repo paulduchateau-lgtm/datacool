@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from datacool.db import new_id
-from datacool.entity_resolution.keys import is_abbreviation, person_candidates, person_form, resolution_key
+from datacool.entity_resolution.keys import AbbreviationIndex, PeopleIndex, person_form, resolution_key
 from datacool.entity_resolution.models import Entity, EntityAlias, EntityOccurrence, EntitySuggestion
 from datacool.recognizers.fold import normalise_spaces
 from datacool.vault import mappings
@@ -116,15 +116,17 @@ def suggest(session: Session, keys: ProjectKeys) -> None:
     keyed = {e.id: (e, resolution_key(e.entity_type, canonical(keys, e))) for e in live}
     existing = set(session.execute(select(EntitySuggestion.entity_id, EntitySuggestion.candidate_id)
                                    .where(EntitySuggestion.project_id == keys.project_id)).all())
-    full_people = {eid: person_form(k) for eid, (e, k) in keyed.items() if e.entity_type == "PER" and not e.partial}
+    people = PeopleIndex({eid: person_form(k) for eid, (e, k) in keyed.items()
+                          if e.entity_type == "PER" and not e.partial})
+    named = {t: AbbreviationIndex([(eid, k) for eid, (e, k) in keyed.items() if e.entity_type == t])
+             for t in ("ORG", "PRJ")}
     pairs: list[tuple[str, str, str]] = []
     for eid, (e, k) in keyed.items():
         if e.entity_type == "PER" and e.partial:
             form = person_form(k)
-            pairs += [(eid, cid, form.kind) for cid in person_candidates(form, full_people)]
-        elif e.entity_type in ("ORG", "PRJ"):
-            pairs += [(eid, oid, "abbreviation") for oid, (o, ok) in keyed.items()
-                      if o.entity_type == e.entity_type and oid != eid and is_abbreviation(k, ok)]
+            pairs += [(eid, cid, form.kind) for cid in people.candidates(form)]
+        elif e.entity_type in named:
+            pairs += [(eid, oid, "abbreviation") for oid in named[e.entity_type].candidates(eid, k)]
     for entity_id, candidate_id, reason in pairs:
         if (entity_id, candidate_id) not in existing:
             session.add(EntitySuggestion(project_id=keys.project_id, entity_id=entity_id,

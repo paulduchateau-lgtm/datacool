@@ -175,3 +175,18 @@ def test_a_json_key_that_is_a_name_blocks_the_file(client, project):
     summary = process(client, pid)
     assert summary["documents"]["exception"] == 1
     assert client.get(f"{V1}/projects/{pid}/issues").json()[0]["code"] == "sensitive_json_keys"
+
+
+def test_a_person_from_two_columns_is_protected_in_free_text_elsewhere(client, project):
+    """"Pierre Sauvage" exists only as prénom + nom columns; another row's
+    comment mentions "pierre sauvage". The export control knows the composite
+    name, so detection must protect it too, instead of blocking the file."""
+    pid = project["id"]
+    rows = "client_id;nom;prenom;commentaire\nCLI-1;Sauvage;Pierre;Dossier complet.\n" \
+           "CLI-2;Martin;Claire;Retrouver pierre sauvage au dépôt.\n"
+    upload(client, pid, "clients.csv", rows.encode())
+    assert process(client, pid)["documents"]["exception"] == 0
+    exp, files = _files(client, pid)
+    assert exp["file_count"] == 1
+    text = files["clients.csv"].decode().casefold()
+    assert "sauvage" not in text and "pierre" not in text
