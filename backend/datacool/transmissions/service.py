@@ -69,7 +69,11 @@ def transmit(session: Session, app: AppContext, project_id: str, text: str, *, l
         _close(session, record, "engine_unavailable", {"reason": missing}, len(text))
         raise TransmissionRefused("privacy_engine_unavailable", record.id, {"reason": missing})
 
-    spans = _detect(session, keys, text, lang, ner, rules)
+    try:
+        spans = _detect(session, keys, text, lang, ner, rules)
+    except ner_service.NerUnavailable as exc:  # NER process died during this detection
+        _close(session, record, "engine_unavailable", {"reason": exc.code}, len(text))
+        raise TransmissionRefused("privacy_engine_unavailable", record.id, {"reason": exc.code}) from None
     resolver, categories, shift = Resolver(session, keys), token_categories(rules), offset_days(keys.lookup)
     parts, cursor, used, strategies, protected, kept = [], 0, {}, Counter(), set(), set()
     for span in spans:

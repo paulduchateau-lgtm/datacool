@@ -6,12 +6,12 @@ in exception, exports refused), never continue with weaker detection.
 """
 
 from datacool.config import Settings
-from datacool.ner.engine import NerUnavailable, get_model
+from datacool.ner.engine import NerUnavailable, activity, get_engine
 from datacool.policies.templates import DEFAULT_NER
 from datacool.recognizers.gliner import GlinerRecognizer
 from datacool.recognizers.interfaces import EntityRecognizer
 
-__all__ = ["NerUnavailable", "config_of", "engine_label", "recognizer_for", "required"]
+__all__ = ["NerUnavailable", "activity", "config_of", "engine_label", "recognizer_for", "required"]
 
 
 def config_of(ner: dict | None) -> dict:
@@ -27,8 +27,11 @@ def required(rules: dict, ner: dict | None) -> bool:
 
 def recognizer_for(settings: Settings, ner: dict | None) -> EntityRecognizer:
     cfg = config_of(ner)
-    model = get_model(settings.model_root, cfg["model"])
-    return GlinerRecognizer(model, cfg["model"], cfg["labels"], float(cfg["threshold"]))
+    # Starts the child process now if it is not running (waits during a load);
+    # it restarts by itself later if it was unloaded in between.
+    engine = get_engine(settings.model_root, cfg["model"], settings.ner_idle_seconds)
+    engine.ensure_started()
+    return GlinerRecognizer(engine, cfg["model"], cfg["labels"], float(cfg["threshold"]))
 
 
 def engine_label(ner: dict | None) -> str:

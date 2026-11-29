@@ -4,7 +4,7 @@ Backend : Pytest (`cd backend && uv run pytest`). Parcours utilisateur : Playwri
 
 Tous les tests tournent avec les connexions sortantes et la résolution DNS bloquées (`tests/conftest.py`). Un moteur NER factice (déclaré, ne détecte rien) est injecté par défaut ; les tests marqués `real_ner` utilisent le vrai chemin (modèle dans `DATACOOL_TEST_MODELS_DIR`).
 
-## Couverts — 115 tests (28 nov. 2026)
+## Couverts — 136 tests (29 nov. 2026)
 
 | Fichier | Couvre |
 |---|---|
@@ -16,6 +16,11 @@ Tous les tests tournent avec les connexions sortantes et la résolution DNS bloq
 | `test_nova_corpus.py` | PDF mixte (page native et page scannée), corpus Nova complet avec OCR : PDF scanné traité, formats de phase 4 retenus, métadonnées et images signalées, homonyme « M. Dupont » non fusionné, aucun nom connu dans l'export ; sans OCR, page scannée bloquante et fichiers prêts exportés quand même |
 | `test_export_security.py` | Contrôle avant export bloquant, fichier retenu sans bloquer les autres, CSRF, dossier d'export borné, décalage de dates et restauration, restauration DOCX, journal et fichiers sans valeur en clair |
 | `test_ner.py` | Mode dégradé bloquant sans modèle, fenêtres avec chevauchement et positions, fusion des doublons, GLiNER réel hors ligne (si installé) |
+| `test_ner_process.py` | Processus NER enfant avec un faux moteur (ADR 0019) : déchargement après inactivité et rechargement, requêtes simultanées servies par un seul processus, processus tué en pleine détection (503 sans texte, puis reprise), jamais déchargé avec 0 ni pendant un job, health sans chargement, échec de chargement signalé, isolement (pas de réseau, aucune variable `DATACOOL_*`) |
+| `test_ner_process_real.py` | GLiNER réel : mémoire du parent et de l'enfant avant, pendant et après le déchargement, temps de rechargement (mesures dans l'ADR 0019) |
+| `test_rotation.py` | Registre des champs chiffrés complet ; rotation de la clé maîtresse ; reprise d'une rotation interrompue ; rotation de la clé d'un projet (valeurs, fichiers, restauration) ; refus avec une clé d'environnement |
+| `test_hardening.py` | Journaux sans message d'exception ; durée maximale des tâches ; conservation appliquée ; XML hostile (entités externes, expansion) ; fichiers temporaires nettoyés |
+| `test_non_disclosure.py` | Corpus Nova complet, GLiNER et OCR réels : aucune des 53 valeurs sensibles connues dans les exports ni leurs noms |
 | `test_structured.py` | Jointures préservées sur trois fichiers, reconstruction propre, formule neutralisée, secret supprimé ; homonymes séparés par matricule ; valeurs fictives partagées par un groupe et restaurées ; arrondi et généralisation avec types conservés ; règles invalides refusées ; portée projet ; restauration JSON ; clé JSON bloquante |
 | `test_backup.py` | Archive 0600 sans clé maîtresse ni valeur en clair, vérification complète, mauvaise clé détectée, archive altérée refusée, restauration dans un dossier vide puis démarrage |
 | `test_undo_audit.py` | Annulation d'un rattachement, d'une suggestion rejetée, d'une exclusion de document, d'une séparation ; journal par API paginé, filtré, sans valeur, chaîné ; portée `audit:read` |

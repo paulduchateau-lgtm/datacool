@@ -9,6 +9,10 @@ scripts/start-mac.sh
 
 L'interface et l'API sont sur `http://127.0.0.1:8765` (documentation de l'API : `/api/v1/docs`). Datacool refuse toute autre adresse. L'OCR utilise le moteur Apple Vision du système : le premier document scanné prend environ 30 s (chargement du modèle).
 
+## Mémoire
+
+Le modèle GLiNER occupe environ 2,6 Go quand il est chargé. Il ne l'est qu'à la première détection, dans un processus à part, et s'arrête après 15 minutes sans usage : la mémoire est alors rendue au système. La détection suivante attend environ 10 s le temps du rechargement. Réglage : `DATACOOL_NER_IDLE_SECONDS` (en secondes, `0` pour le garder chargé en permanence). Détails : ADR 0019.
+
 ## Clé maîtresse
 
 Au premier démarrage, Datacool crée une clé de 256 bits dans le trousseau macOS (service `fr.datacool.app`, compte `master-key`). Elle ne quitte pas le trousseau.

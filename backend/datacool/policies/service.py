@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from datacool.accounts.actor import current as current_actor
 from datacool.audit import service as audit
-from datacool.ner.catalog import MODELS
+from datacool.ner.catalog import MODELS, split_variant
 from datacool.policies.models import Policy, PolicyVersion
 from datacool.policies.templates import CATEGORIES, TRANSFORMATIONS
 from datacool.projects.service import get_project
@@ -56,7 +56,7 @@ def validate(rules: dict, ner: dict) -> list[dict]:
             problems.append({"field": f"rules.{category}.detect", "code": "boolean_required"})
         elif not rule["detect"] and t != "keep":
             problems.append({"field": f"rules.{category}.detect", "code": "undetected_must_be_keep"})
-    if ner.get("model") not in MODELS:
+    if split_variant(str(ner.get("model")))[0] not in MODELS:  # a catalogued model or its ONNX variant
         problems.append({"field": "ner.model", "code": "unknown_model"})
     threshold = ner.get("threshold")
     if not isinstance(threshold, int | float) or not 0.3 <= threshold <= 0.95:

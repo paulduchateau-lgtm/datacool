@@ -39,7 +39,7 @@ Le jeton n'est affiché qu'une fois. Révocation : `datacool accounts revoke mis
 
 ## Ressources
 
-L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et quelques secondes de chargement au démarrage. Si le modèle ne se charge pas, Datacool démarre en mode dégradé et refuse d'exporter (`GET /api/v1/health` → `ner.available: false`).
+L'image contient le modèle GLiNER (téléchargé à la construction, révision épinglée) : environ 5,3 Go. Prévoir au moins 8 Go de mémoire (environ 3,7 Go mesurés pour le seul moteur NER) et environ 10 s de chargement à la première détection, puis après chaque déchargement : le modèle tourne dans un processus arrêté après `DATACOOL_NER_IDLE_SECONDS` secondes sans usage (900 par défaut, 0 pour le garder chargé, ADR 0019). Si le modèle ne se charge pas, Datacool démarre en mode dégradé et refuse d'exporter (`GET /api/v1/health` → `ner.available: false`).
 
 ## Isolement
 

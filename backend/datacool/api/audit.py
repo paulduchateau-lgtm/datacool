@@ -4,7 +4,7 @@ Each event comes with its chain hashes, so a client can check a segment."""
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -36,8 +36,10 @@ class EventPage(BaseModel):
 
 
 def _page(s: Session, project_id: str | None, action_prefix: str | None, actor: str | None,
-          after_seq: int, limit: int) -> EventPage:
+          after_seq: int, limit: int, visible: frozenset[str] | None = None) -> EventPage:
     query = select(AuditEvent).where(AuditEvent.seq > after_seq).order_by(AuditEvent.seq).limit(limit + 1)
+    if visible is not None:  # a restricted account only reads its projects' events
+        query = query.where(AuditEvent.project_id.in_(visible))
     if project_id:
         query = query.where(AuditEvent.project_id == project_id)
     if action_prefix:
@@ -59,8 +61,8 @@ _FILTERS = {"action_prefix": Query(default=None, pattern=r"^[a-z0-9_.]{1,48}$"),
 def events(project_id: str | None = Query(default=None, pattern=r"^[0-9a-f]{32}$"),
            action_prefix: str | None = _FILTERS["action_prefix"], actor: str | None = _FILTERS["actor"],
            after_seq: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=500),
-           s: Session = Depends(get_session)):
-    return _page(s, project_id, action_prefix, actor, after_seq, limit)
+           request: Request = None, s: Session = Depends(get_session)):  # type: ignore[assignment]
+    return _page(s, project_id, action_prefix, actor, after_seq, limit, request.state.actor.projects)
 
 
 @router.get("/projects/{project_id}/audit/events", response_model=EventPage)

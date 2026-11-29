@@ -49,21 +49,23 @@ def submit(body: JobIn, request: Request, s: Session = Depends(get_session)):
 
 
 @router.get("/jobs/{job_id}", response_model=JobOut)
-def show(job_id: str, s: Session = Depends(get_session)):
-    job = s.get(Job, job_id)
+def show(job_id: str, request: Request, s: Session = Depends(get_session)):
+    job = _visible(s, request, job_id)
     if job is None:
         raise ApiError("job_not_found")
     return job
 
 
 @router.post("/jobs/{job_id}/cancel", status_code=status.HTTP_202_ACCEPTED)
-def cancel(job_id: str, request: Request):
+def cancel(job_id: str, request: Request, s: Session = Depends(get_session)):
+    _visible(s, request, job_id)
     _runner(request).cancel(job_id)
     return {"ok": True}
 
 
 @router.post("/jobs/{job_id}/resume", status_code=status.HTTP_202_ACCEPTED)
-def resume(job_id: str, request: Request):
+def resume(job_id: str, request: Request, s: Session = Depends(get_session)):
+    _visible(s, request, job_id)
     try:
         _runner(request).resume(job_id)
     except ValueError as exc:
@@ -72,8 +74,11 @@ def resume(job_id: str, request: Request):
 
 
 @router.get("/jobs/{job_id}/events")
-async def events(job_id: str):
+async def events(job_id: str, request: Request):
     """Server-Sent Events: one message per progress change, until the job ends."""
+
+    with session_factory()() as s:
+        _visible(s, request, job_id)
 
     async def stream():
         last = None
@@ -98,3 +103,11 @@ async def events(job_id: str):
 def verify(s: Session = Depends(get_session)):
     intact, count = audit.verify_chain(s)
     return {"intact": intact, "events": count}
+
+
+def _visible(s: Session, request: Request, job_id: str) -> Job:
+    """A job of a project the account cannot see answers "not found"."""
+    job = s.get(Job, job_id)
+    if job is None or not request.state.actor.sees(job.project_id):
+        raise ApiError("job_not_found")
+    return job

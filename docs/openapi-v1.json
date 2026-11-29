@@ -8,6 +8,22 @@
             "title": "Name",
             "type": "string"
           },
+          "project_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Projects this account can see (default: all).",
+            "title": "Project Ids"
+          },
           "scopes": {
             "items": {
               "type": "string"
@@ -40,6 +56,20 @@
             "title": "Name",
             "type": "string"
           },
+          "project_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Ids"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -64,6 +94,7 @@
           "id",
           "name",
           "scopes",
+          "project_ids",
           "created_at",
           "revoked_at"
         ],
@@ -119,6 +150,20 @@
             "title": "Name",
             "type": "string"
           },
+          "project_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Ids"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -148,6 +193,7 @@
           "id",
           "name",
           "scopes",
+          "project_ids",
           "created_at",
           "revoked_at",
           "token"
@@ -515,6 +561,68 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "ner": {
+            "$ref": "#/components/schemas/HealthNer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "mode",
+          "ner"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "HealthNer": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "loaded": {
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "model",
+          "available",
+          "reason",
+          "loaded"
+        ],
+        "title": "HealthNer",
         "type": "object"
       },
       "JobIn": {
@@ -1537,7 +1645,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
               }
             },
             "description": "Successful Response"

@@ -34,7 +34,8 @@ Datacool est un produit autonome. Il pourra être consommé comme **service priv
 
 ## Détection
 
-- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`datacool models download`), chargé une fois, hub forcé hors ligne. Safetensors uniquement.
+- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`datacool models download`), hub forcé hors ligne. Safetensors uniquement.
+- GLiNER tourne dans un processus enfant (`datacool/ner/process.py`, ADR 0019), démarré à la première détection et arrêté après `DATACOOL_NER_IDLE_SECONDS` (900 ; 0 = jamais). Le processus principal n'importe ni `gliner` ni `torch`. L'enfant ne reçoit aucune variable `DATACOOL_*` et n'a pas de réseau. Tests : `tests/fake_ner_worker.py` et le marqueur `ner_process`.
 - Jamais de bascule silencieuse : si la politique exige GLiNER et qu'il manque, documents en exception et export refusé.
 - Les motifs structurels et validés gardent la priorité sur le modèle (`consolidate.py`).
 - Tests : un moteur NER factice est injecté par défaut (`conftest.py`) ; `@pytest.mark.real_ner` pour le vrai chemin. `DATACOOL_TEST_MODELS_DIR` pointe vers les modèles installés.
@@ -50,6 +51,10 @@ Datacool est un produit autonome. Il pourra être consommé comme **service priv
 ## API
 
 Toutes les routes sous `/api/v1`. Toute nouvelle route déclare sa portée dans `datacool/accounts/scopes.py` (sinon réservée à admin, et `test_accounts.py` échoue). Erreurs uniquement par `ApiError("code")` (catalogue `datacool/api/errors.py`), jamais `HTTPException` ni texte d'exception. Toute modification de l'API : `uv run datacool api openapi`, puis relire la différence de `docs/openapi-v1.json` (`test_api_v1.py` échoue sinon). Une évolution incompatible ouvre `/api/v2` (ADR 0010).
+
+## Clés
+
+Toute nouvelle colonne chiffrée s'ajoute au registre de rotation (`datacool/vault/rotation.py`), sinon `test_rotation.py` échoue. Rotations : `datacool keys rotate-master`, `datacool keys rotate-project <id>`, service arrêté (ADR 0017).
 
 ## Base de données
 

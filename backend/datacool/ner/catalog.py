@@ -30,3 +30,15 @@ MODELS = {
 DEFAULT_MODEL = "gliner_multi-v2.1"
 # Encoder files needed to rebuild the architecture and tokenizer (no weights).
 ENCODER_FILES = ("config.json", "spm.model", "tokenizer_config.json")
+
+# Runtime variants of a downloaded model, exported locally (never downloaded):
+# "<name>-onnx" (fp32) and "<name>-onnx-int8" (dynamic int8 quantisation).
+ONNX_SUFFIXES = {"-onnx": "model.onnx", "-onnx-int8": "model_quantized.onnx"}
+
+
+def split_variant(name: str) -> tuple[str, str | None]:
+    """("gliner_multi-v2.1-onnx-int8") → ("gliner_multi-v2.1", "model_quantized.onnx")."""
+    for suffix, filename in sorted(ONNX_SUFFIXES.items(), key=lambda x: -len(x[0])):
+        if name.endswith(suffix):
+            return name[: -len(suffix)], filename
+    return name, None

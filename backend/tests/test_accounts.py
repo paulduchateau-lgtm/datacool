@@ -130,3 +130,26 @@ def test_transmit_only_account_cannot_restore_or_read_values(server):
     r = server.post(f"{V1}/projects/{pid}/transmissions/{tid}/restore", json={"text": "x"}, headers=_as(app_token))
     assert r.status_code == 403 and r.json()["error"]["details"]["required"] == "restore"
     assert server.get(f"{V1}/projects/{pid}/entities", headers=_as(app_token)).status_code == 403
+
+
+def test_account_limited_to_one_project_sees_nothing_else(server):
+    from helpers import wait_job
+
+    a = server.post(f"{V1}/projects", json={"name": "Projet A"}, headers=_as(ADMIN)).json()["id"]
+    b = server.post(f"{V1}/projects", json={"name": "Projet B"}, headers=_as(ADMIN)).json()["id"]
+    r = server.post(f"{V1}/service-accounts", headers=_as(ADMIN), json={
+        "name": "limite-a", "scopes": ["documents", "registry:read", "audit:read"], "project_ids": [a]})
+    token = r.json()["token"]
+    assert [p["id"] for p in server.get(f"{V1}/projects", headers=_as(token)).json()] == [a]
+    for path in (f"/projects/{b}", f"/projects/{b}/entities", f"/projects/{b}/documents"):
+        r = server.get(V1 + path, headers=_as(token))
+        assert r.status_code == 404 and r.json()["error"]["code"] == "project_not_found"
+    server.post(f"{V1}/projects/{b}/documents", files={"file": ("x.txt", b"Note.")}, headers=_as(ADMIN))
+    job_b = server.post(f"{V1}/projects/{b}/process", headers=_as(ADMIN)).json()["job_id"]
+    wait_job(_Authed(server, ADMIN), job_b)
+    assert server.get(f"{V1}/jobs/{job_b}", headers=_as(token)).json()["error"]["code"] == "job_not_found"
+    events = server.get(f"{V1}/audit/events", headers=_as(token)).json()["events"]
+    assert events and {e["project_id"] for e in events} == {a}
+    r = server.post(f"{V1}/service-accounts", headers=_as(ADMIN),
+                    json={"name": "admin-limite", "scopes": ["admin"], "project_ids": [a]})
+    assert r.status_code == 422  # a restricted account cannot administer

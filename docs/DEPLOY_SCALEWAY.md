@@ -49,7 +49,17 @@ Les valeurs sensibles et les fichiers sont déjà chiffrés par Datacool (AES-25
 - `scripts/generate-server-secrets.sh` crée la clé maîtresse (`deploy/secrets/master_key`, droits 0600) et le jeton d'administration d'amorçage (seule son empreinte va dans `deploy/.env`).
 - **Sauvegarder la clé maîtresse hors de Scaleway**, chiffrée (par exemple avec `age` ou GPG, sur un support hors ligne). Sans elle, toutes les sauvegardes sont illisibles ; avec elle seule, rien n'est lisible non plus : clé et sauvegardes doivent rester séparées.
 - Scaleway Secret Manager peut conserver une copie de la clé, mais elle serait alors chez le même fournisseur que les données : à n'envisager qu'en connaissance de cause.
-- Pas de rotation de la clé maîtresse à ce jour (phase 5).
+- Rotation (ADR 0017), service arrêté. Le secret Docker étant monté en lecture seule, la rotation monte le dossier des secrets en écriture, le temps de l'opération (la nouvelle clé est d'abord écrite dans `master_key.next`, à côté) :
+
+```bash
+docker compose -f deploy/docker-compose.yml stop datacool
+docker compose -f deploy/docker-compose.yml run --rm \
+  -v "$PWD/deploy/secrets:/keys" -e DATACOOL_MASTER_KEY_FILE=/keys/master_key \
+  datacool /app/.venv/bin/datacool keys rotate-master
+docker compose -f deploy/docker-compose.yml start datacool
+```
+
+  Puis sauvegarder immédiatement la nouvelle `deploy/secrets/master_key` hors de Scaleway. La rotation elle-même est testée ; cette procédure Docker ne l'a pas encore été.
 
 ## 5. Configuration et démarrage
 
@@ -76,7 +86,8 @@ Un compte par application, avec les seules portées nécessaires (ADR 0011). Pou
 
 ```bash
 docker compose -f deploy/docker-compose.yml exec datacool /app/.venv/bin/datacool accounts create mission-os \
-  --scope transmit --scope restore --scope registry:write
+  --scope transmit --scope restore --scope registry:write \
+  --project <id du projet>   # facultatif, répétable : limite le compte à ces projets
 ```
 
 - `transmit` : pseudonymiser avant un appel à un LLM externe ;

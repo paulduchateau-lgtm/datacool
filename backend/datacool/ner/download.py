@@ -67,3 +67,20 @@ def _convert_to_safetensors(path: Path) -> None:
 def is_installed(models_dir: Path, name: str) -> bool:
     folder = models_dir / name
     return (folder / "model.safetensors").is_file() and (folder / "encoder" / "tokenizer.json").is_file()
+
+
+def export_onnx(models_dir: Path, name: str) -> Path:
+    """Export a downloaded model to ONNX (fp32 and int8) in
+    ``<models_dir>/<name>-onnx/``. Local only: nothing is downloaded."""
+    from gliner import GLiNER
+
+    point_config_to_local_encoder(models_dir / name)
+    model = GLiNER.from_pretrained(str(models_dir / name), local_files_only=True)
+    target = models_dir / f"{name}-onnx"
+    model.export_to_onnx(target, quantize=True)
+    return target
+
+
+def onnx_installed(models_dir: Path, name: str, filename: str) -> bool:
+    folder = models_dir / f"{name}-onnx"
+    return (folder / filename).is_file() and (folder / "gliner_config.json").is_file()

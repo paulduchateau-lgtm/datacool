@@ -60,3 +60,54 @@ def _decode(hex_value: str) -> bytes:
     if len(key) != crypto.KEY_LEN:
         raise MasterKeyError("La clé maîtresse doit faire 256 bits.")
     return key
+
+
+# -- rotation (two-phase: the next key is stored before the database changes) --
+NEXT_ACCOUNT = "master-key-next"
+
+
+def _next_file(settings: Settings) -> Path:
+    assert settings.master_key_file
+    return settings.master_key_file.with_name(settings.master_key_file.name + ".next")
+
+
+def load_next(settings: Settings) -> bytes | None:
+    if settings.key_source is KeySource.KEYCHAIN:
+        import keyring
+
+        stored = keyring.get_password(KEYCHAIN_SERVICE, NEXT_ACCOUNT)
+        return _decode(stored) if stored else None
+    if settings.key_source is KeySource.FILE:
+        path = _next_file(settings)
+        return _from_file(path) if path.exists() else None
+    return None
+
+
+def store_next(settings: Settings, key: bytes) -> None:
+    if settings.key_source is KeySource.KEYCHAIN:
+        import keyring
+
+        keyring.set_password(KEYCHAIN_SERVICE, NEXT_ACCOUNT, key.hex())
+    elif settings.key_source is KeySource.FILE:
+        import os
+
+        path = _next_file(settings)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(key.hex())
+            fh.flush()
+            os.fsync(fh.fileno())
+    else:
+        raise MasterKeyError("Rotation impossible avec une clé fournie par l'environnement.")
+
+
+def promote_next(settings: Settings) -> None:
+    """The next key becomes the master key (after the database was re-encrypted)."""
+    if settings.key_source is KeySource.KEYCHAIN:
+        import keyring
+
+        key = keyring.get_password(KEYCHAIN_SERVICE, NEXT_ACCOUNT)
+        keyring.set_password(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, key)
+        keyring.delete_password(KEYCHAIN_SERVICE, NEXT_ACCOUNT)
+    elif settings.key_source is KeySource.FILE:
+        _next_file(settings).replace(settings.master_key_file)

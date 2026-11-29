@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -71,8 +71,9 @@ def create(body: ProjectIn, s: Session = Depends(get_session), app: AppContext =
 
 
 @router.get("/projects", response_model=list[ProjectOut])
-def index(s: Session = Depends(get_session), app: AppContext = Depends(ctx)):
-    return [projects.view(s, app, p) for p in projects.list_projects(s)]
+def index(request: Request, s: Session = Depends(get_session), app: AppContext = Depends(ctx)):
+    actor = request.state.actor
+    return [projects.view(s, app, p) for p in projects.list_projects(s) if actor.sees(p.id)]
 
 
 @router.get("/projects/{project_id}", response_model=ProjectOut)

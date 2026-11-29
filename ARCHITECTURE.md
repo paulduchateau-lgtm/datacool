@@ -1,6 +1,6 @@
 # Architecture
 
-Fin de phase 3, 28 nov. 2026. Évolutions prévues : `docs/INTEROP_AUDIT.md`. Décisions détaillées dans `docs/adr/`.
+Phase 5, 29 nov. 2026. Évolutions prévues : `docs/INTEROP_AUDIT.md`. Décisions détaillées dans `docs/adr/`.
 
 ## Principe
 
@@ -33,7 +33,7 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `structured` | Profil et règles de colonnes, identité composée, jointures entre fichiers, aperçu (ADR 0016) | fait |
 | `ocr` | Apple Vision (Mac), Tesseract (Docker) | fait |
 | `recognizers` | Interface `EntityRecognizer` ; règles et validateurs, GLiNER (fenêtres avec chevauchement), heuristiques, dictionnaire, consolidation | fait ; LLM local à faire |
-| `ner` | Catalogue des modèles (révisions épinglées), téléchargement à l'installation, chargement unique hors ligne, mode dégradé | fait |
+| `ner` | Catalogue des modèles (révisions épinglées), téléchargement à l'installation, processus enfant hors ligne démarré à la demande et arrêté après inactivité (ADR 0019), mode dégradé | fait |
 | `processing` | Tâche `project.process` : extraction, détection, propagation, résolution, contrôles ; bilan | fait |
 | `entity_resolution` | Entités, occurrences, alias, suggestions ; rattacher, séparer, laisser en clair ; dictionnaire alimenté par API (`DictionarySource`) ; entités poussées par un client sous ses identifiants (ADR 0013) | fait |
 | `vault` | Clés, chiffrement, pseudonymes et correspondances versionnées | fait |
@@ -43,8 +43,12 @@ FastAPI ── api/ ── projects · documents · jobs · audit
 | `restoration` | Texte, Markdown, DOCX, CSV, JSON, valeurs fictives, par version du référentiel | fait |
 | `policies` | Modèles, politique par projet, validation, versions et instantanés (ADR 0014) | fait |
 | `transmissions` | Texte → texte pseudonymisé, sans conserver le texte, échec fermé ; restauration par transmission | fait (synchrone) |
-| `accounts` | Comptes de service, portées par route, acteur courant | fait ; restriction par projet à faire |
-| `jobs`, `audit`, `storage` | Tâches persistantes, journal chaîné, fichiers chiffrés | fait |
+| `accounts` | Comptes de service, portées par route, acteur courant, restriction à une liste de projets (ADR 0018) | fait |
+| `jobs`, `audit`, `storage` | Tâches persistantes avec durée maximale, journal chaîné, fichiers chiffrés | fait |
+| `vault/rotation`, `vault/keys_cli` | Rotation de la clé maîtresse en deux temps, rotation de la clé de données d'un projet, registre des champs chiffrés (ADR 0017) | fait |
+| `retention` | Suppression quotidienne des documents et exports au-delà de la durée de conservation du projet | fait |
+| `security/logs` | Journaux applicatifs sans message d'exception (ADR 0018) | fait |
+| `demo/perf` | Mesure de performance aux tailles de la spécification, sur données fictives | fait |
 
 ## Modèle de données
 

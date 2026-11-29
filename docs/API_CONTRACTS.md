@@ -19,7 +19,7 @@ Statut : principes et routes marqués « existe » implémentés (ADR 0010) ; le
 
 ```json
 POST /service-accounts
-{"name": "mission-os", "scopes": ["transmit", "restore", "registry:write"]}
+{"name": "mission-os", "scopes": ["transmit", "restore", "registry:write"], "project_ids": ["…"]}   // project_ids facultatif
 → 201 {"id": "…", "name": "mission-os", "scopes": [...], "token": "datacool_…"}   // jeton affiché une seule fois
 ```
 
@@ -149,4 +149,4 @@ POST /projects/{p}/dictionary                                 portée : registry
 
 ## Santé
 
-`GET /health` (existe) : `{"status", "version", "mode", "ner": {"model", "available", "reason"}}`. Un client doit refuser d'envoyer quoi que ce soit à un LLM tant que `ner.available` est faux pour une politique qui l'exige ; la transmission le refusera de toute façon (503).
+`GET /health` (existe) : `{"status", "version", "mode", "ner": {"model", "available", "reason", "loaded"}}`. `loaded` dit si le processus du modèle tourne (ADR 0019) ; un appel à health ne le démarre jamais. Un client doit refuser d'envoyer quoi que ce soit à un LLM tant que `ner.available` est faux pour une politique qui l'exige ; la transmission le refusera de toute façon (503).

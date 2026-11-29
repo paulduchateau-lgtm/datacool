@@ -25,9 +25,9 @@
 
 ## Sécurité
 
-- Pas de rotation de la clé maîtresse. Sauvegarde des données par `datacool backup` (sans la clé) ; la sauvegarde de la clé elle-même reste une procédure manuelle (`docs/DEPLOY_SCALEWAY.md`). Perdre la clé rend tout irrécupérable.
-- Mode serveur : comptes de service à portées, non limités à certains projets ; pas de comptes utilisateurs nominatifs ni d’expiration des jetons.
-- Le texte des exceptions peut apparaître dans les journaux applicatifs locaux (stderr), pas en base.
+- Rotation des clés par la ligne de commande, service arrêté ; la clé de recherche (HMAC) n'est jamais tournée (ADR 0017). Sauvegarde de la clé maîtresse : procédure manuelle ; la perdre rend tout irrécupérable.
+- Mode serveur : comptes de service à portées, limitables à des projets ; pas de comptes utilisateurs nominatifs ni d’expiration des jetons.
+- Journaux applicatifs : messages d'exception masqués, mais les messages d'avertissement de bibliothèques tierces ne sont pas filtrés.
 - Le chaînage du journal détecte une modification isolée, pas une réécriture complète par quelqu'un qui a l'accès en écriture.
 
 ## Vérification
@@ -35,7 +35,8 @@
 - Trousseau macOS et scripts Mac non vérifiés sur un Mac vierge.
 - Image Docker (5,3 Go, modèle compris) construite et testée sur arm64 seulement.
 - Parcours vérifié à la main dans le navigateur, pas encore par des tests Playwright.
-- Pas de mesure de performance sur de gros volumes.
+- Tableurs lents : un CSV de 100 000 lignes prend 75 min et 3,7 Go dans le processus principal, et il a été retenu au contrôle avant export sans que la cause soit connue (`docs/BENCHMARK.md`).
+- Le moteur de noms occupe environ 3,8 Go pendant un traitement.
 
 ## Interopérabilité
 

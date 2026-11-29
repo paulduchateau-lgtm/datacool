@@ -69,6 +69,45 @@ Par catégorie, jeux réservés B+C+D réunis :
 | Temps de traitement, jeu A (5 fichiers, OCR compris) | 0.9 s | 1.3 s | 1.4 s |
 | Temps de traitement, jeux B+C+D (34 phrases) | 0.3 s | 1.4 s | 1.4 s |
 
+## ONNX et INT8 (phase 5, 28 nov. 2026)
+
+Export local (`datacool models export-onnx`) : `model.onnx` (fp32, 1,16 Go) et `model_quantized.onnx` (INT8 dynamique, 349 Mo). Même benchmark, même machine, modèle dans son processus enfant (ADR 0019).
+
+| Jeu | multi-v2.1 (PyTorch) | ONNX fp32 | ONNX INT8 | Sans NER |
+|---|---|---|---|---|
+| A, Nova (57) | 56/57 | 56/57 | 56/57 | 56/57 |
+| B, réservé FR (34) | 33/34 | 33/34 | 18/34 | 18/34 |
+| C, réservé FR (35) | 33/35 | 33/35 | 13/35 | 13/35 |
+| D, réservé EN (29) | 24/29 | 24/29 | 6/29 | 6/29 |
+
+| | PyTorch | ONNX fp32 | ONNX INT8 |
+|---|---|---|---|
+| Chargement (benchmark) | 10,8 s | 5,3 s | 5,4 s |
+| Mémoire maximale du processus du modèle (benchmark) | 3 272 Mo (processus unique, phase 3) | 3 826 Mo | 1 775 Mo |
+
+- ONNX fp32 protège exactement les mêmes mentions que PyTorch, avec des scores identiques sur une phrase de contrôle. Il charge deux fois plus vite mais occupe plus de mémoire.
+- INT8 n'apporte rien : il protège autant que l'absence de modèle. Ses scores s'effondrent (0,98 → 0,26 sur un nom complet), presque rien ne passe le seuil de 0,5. Il est écarté.
+- Le modèle par défaut reste `gliner_multi-v2.1` (PyTorch). ONNX fp32 peut être choisi par projet (`policy.ner.model = "gliner_multi-v2.1-onnx"`) quand le temps de chargement compte plus que la mémoire (extra `onnx` installé et export fait).
+
+## Volumes (phase 5, 28–29 nov. 2026)
+
+`datacool demo perf <scénario>` : fichiers fictifs générés (Faker, graine fixe), traités par le vrai pipeline dans un projet jetable, modèle PyTorch dans son processus enfant (ADR 0019), un scénario par processus. Le chargement du modèle (10 à 11 s) est mesuré à part et n'entre pas dans le temps de traitement. Mac Apple Silicon.
+
+| Scénario | Contenu | Traitement | Export | Pic processus principal | Pic processus du modèle | Exporté |
+|---|---|---|---|---|---|---|
+| `pdf_native_10` | PDF texte, 10 pages | 2,1 s | 0,0 s | 223 Mo | 3 844 Mo | 1/1 |
+| `pdf_scanned_50` | PDF scanné, 50 pages (OCR) | 14,2 s | 0,1 s | 505 Mo | 3 838 Mo | 1/1 |
+| `docx_100` | DOCX, 1 200 paragraphes | 25,8 s | 0,9 s | 233 Mo | 3 840 Mo | 1/1 |
+| `project_50` | 50 DOCX de 24 paragraphes | 25,3 s | 3,7 s | 282 Mo | 3 765 Mo | 50/50 |
+| `csv_10k` | CSV, 10 000 lignes | 157,3 s | 12,0 s | 595 Mo | 3 842 Mo | 1/1 |
+| `xlsx_sheets` | XLSX, 3 feuilles de 5 000 lignes | 207,1 s | 15,0 s | 781 Mo | 3 836 Mo | 1/1 |
+| `csv_100k` | CSV, 100 000 lignes (13,8 Mo) | 4 532,9 s | 393,1 s | 3 684 Mo | 3 842 Mo | 0/1 |
+
+- Le processus du modèle monte à environ 3,8 Go pendant un traitement, contre 2,6 Go au repos une fois chargé (ADR 0019). C'est le chiffre à prévoir pour la mémoire du poste.
+- Avant le processus enfant, un seul processus montait à 2,7–3,4 Go sur les mêmes scénarios (`csv_10k` 168,9 s, `xlsx_sheets` 229,5 s, `project_50` 26,6 s, `docx_100` 34,4 s). Les temps actuels sont du même ordre, un peu meilleurs : le tube ne coûte pas de temps visible.
+- **Les tableurs sont lents.** Le CSV de 100 000 lignes prend 75 min, presque trois fois plus que dix fois le CSV de 10 000 lignes : le temps croît plus vite que le volume. Le processus principal monte alors à 3,7 Go.
+- Ce CSV a été traité mais **retenu par le contrôle avant export** (0 fichier exporté). La cause n'a pas été recherchée (une nouvelle exécution prend 80 min). Le contrôle a joué son rôle : rien n'est sorti.
+
 ## Faux négatifs restants avec gliner_multi-v2.1 (mentions non protégées)
 
 - A : LOC 'Bègles'
@@ -87,5 +126,5 @@ Par catégorie, jeux réservés B+C+D réunis :
 ## Non mesuré
 
 - Tesseract (mode serveur) sur ces jeux ; GLiNER dans l'image Docker : chargement et inférence vérifiés, pas le benchmark complet.
-- Gros volumes (centaines de documents, PDF de centaines de pages).
-- ONNX et INT8 (phase 5).
+- Centaines de documents, PDF de centaines de pages (les volumes mesurés sont au-dessus).
+- Cause du blocage à l'export du CSV de 100 000 lignes.

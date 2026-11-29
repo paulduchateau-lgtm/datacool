@@ -21,20 +21,24 @@ class AccountError(ValueError):
         self.code = code
 
 
-def create(session: Session, name: str, scopes: list[str]) -> tuple[ServiceAccount, str]:
+def create(session: Session, name: str, scopes: list[str], project_ids: list[str] | None = None) -> tuple[ServiceAccount, str]:
     if not NAME.match(name):
         raise AccountError("validation_error")
     if not scopes or any(s not in SCOPES for s in scopes):
         raise AccountError("validation_error")
+    if project_ids is not None and ("admin" in scopes or not project_ids):
+        raise AccountError("validation_error")  # a restricted account cannot administer
     if session.scalar(select(ServiceAccount.id).where(ServiceAccount.name == name)):
         raise AccountError("account_exists")
     token = "datacool_" + secrets.token_urlsafe(32)
     account = ServiceAccount(name=name, scopes=sorted(set(scopes)),
+                             project_ids=sorted(set(project_ids)) if project_ids is not None else None,
                              token_sha256=hashlib.sha256(token.encode()).hexdigest())
     session.add(account)
     session.flush()
     audit.record(session, "service_account.created", object_type="service_account", object_id=account.id,
-                 scope_count=len(account.scopes), admin="admin" in account.scopes)
+                 scope_count=len(account.scopes), admin="admin" in account.scopes,
+                 restricted=project_ids is not None)
     session.commit()
     return account, token
 

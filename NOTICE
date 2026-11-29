@@ -1,0 +1,9 @@
+Datacool
+Copyright 2026 Paul Duchateau
+
+Ce produit est distribué sous la licence Apache, version 2.0 (fichier LICENSE).
+
+Les modèles de détection GLiNER (urchade/gliner_multi-v2.1) ne sont pas inclus
+dans ce dépôt ; ils sont téléchargés à l'installation et relèvent de leur propre
+licence (Apache 2.0). Les licences des dépendances sont listées dans
+docs/DEPENDENCIES.md.

@@ -1,6 +1,6 @@
 # Sécurité
 
-État au 28 nov. 2026 (fin de phase 3). Chaque mesure indique si elle est vérifiée par un test.
+État au 28 nov. 2026 (phase 5). Modèle de menace : `THREAT_MODEL.md`. Chaque mesure indique si elle est vérifiée par un test.
 
 ## Mesures en place
 
@@ -29,6 +29,7 @@
 | Export vers un dossier limité à `~/Datacool/Exports` (mode Mac) | `test_export_to_folder_stays_under_export_root` |
 | Interface servie localement : polices embarquées, aucune ressource distante | vérifié sur le bundle le 28 nov. |
 | Modèle NER : révision épinglée, safetensors uniquement (pickle converti avec `weights_only=True`), hub forcé hors ligne au chargement | `test_real_gliner_detects_unknown_names_offline` (réseau bloqué) ; vérifié dans l'image Docker sans réseau |
+| Processus NER isolé (ADR 0019) : `spawn` sans mémoire héritée, aucune variable `DATACOOL_*` (dont la clé maîtresse), connexions sortantes refusées, hub hors ligne ; mort du processus = échec fermé avec code stable | `test_child_is_isolated`, `test_child_killed_mid_detection_fails_closed_then_recovers` |
 | Mode dégradé : sans le moteur exigé, documents en exception, aucune action « accepter », export refusé | `test_missing_model_blocks_documents_and_export` |
 | Motifs structurels (e-mail, téléphone, clés) prioritaires sur le modèle | benchmark jeu A ; `consolidate.py` |
 | Comptes de service à portées, route par route, échec fermé ; jetons stockés en SHA-256 seulement ; révocation | `test_scopes_are_enforced_per_route`, `test_every_route_declares_its_scope`, `test_revoked_token_is_refused_and_tokens_are_not_stored` |
@@ -40,6 +41,13 @@
 | Sauvegardes sans la clé maîtresse, empreintes par fichier, vérification (intégrité, chaîne du journal, clé maîtresse), restauration dans un dossier vide seulement | `test_backup.py` |
 | Écoute de Caddy limitable au réseau privé (`DATACOOL_BIND_ADDRESS`) | vérifié par `docker compose config` le 28 nov. |
 | Données structurées : éléments masqués, commentaires, propriétés jamais exportés ; injection de formules neutralisée (CSV préfixé, XLSX en texte) ; clé JSON suspecte bloquante ; en-têtes chiffrés ; comparaison de jointures par empreintes à clé | `test_structured.py` |
+| Rotation de la clé maîtresse (deux temps, reprise après interruption) et de la clé de données d'un projet ; registre des champs chiffrés vérifié | `test_rotation.py` (ADR 0017) |
+| Comptes de service limités à des projets (autres projets, tâches et journal invisibles) | `test_account_limited_to_one_project_sees_nothing_else` |
+| Journaux applicatifs : exceptions sans message, même déjà formatées ailleurs | `test_logged_exceptions_never_carry_their_message` |
+| Durée maximale des tâches ; conservation par projet appliquée ; fichiers temporaires nettoyés | `test_hardening.py` |
+| XML hostile (entité externe, expansion d'entités) sans lecture de fichier ni requête réseau | `test_hostile_office_files_do_not_read_files_reach_the_network_or_explode` |
+| Non-divulgation : aucune valeur sensible connue du corpus Nova dans les exports (GLiNER et OCR réels) | `test_non_disclosure.py` |
+| Audit des dépendances (pip-audit, npm audit) | `scripts/audit-dependencies.sh` ; aucune vulnérabilité connue le 28 nov. 2026 |
 | Erreurs d'API sans écho des valeurs envoyées ni texte d'exception | `test_validation_errors_never_echo_submitted_values` |
 | Réponses conservées pour l'idempotence chiffrées sous la clé maîtresse, 24 h ; restauration jamais conservée | `test_stored_responses_are_encrypted_and_restore_is_not_stored` |
 | Erreurs de tâche réduites à un code, sans texte d'exception en base | `test_job_errors_never_store_exception_text` (le texte reste dans les journaux applicatifs locaux : à filtrer en phase 5) |
@@ -50,11 +58,10 @@ Identifiants techniques, types MIME, tailles, statuts, dates, catégories d'enti
 
 ## Non fait (à ne pas considérer comme acquis)
 
-- Rotation des clés et sauvegarde chiffrée de la clé maîtresse (phase 5).
+- Sauvegarde de la clé maîtresse : procédure manuelle, hors de Datacool.
 - Pas de comptes utilisateurs nominatifs : les comptes de service identifient des applications, pas des personnes.
 - Chiffrement du volume Docker : recommandé (LUKS) mais non fourni.
 - Détection mesurée sur de petits jeux fictifs (`docs/BENCHMARK.md`) : le contrôle avant export ne rattrape pas un nom jamais détecté.
-- Les comptes de service ne sont pas limités à certains projets : un compte `registry:read` lit tous les référentiels de l'instance.
 - Les valeurs du référentiel sont servies en clair à l'interface locale (écrans Entités et Restauration), avec `Cache-Control: no-store`.
 - Le trousseau macOS n'est pas couvert par les tests automatisés (les tests utilisent une clé d'environnement réservée aux tests).
 

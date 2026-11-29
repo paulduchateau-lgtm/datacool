@@ -20,6 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("src", type=Path)
     bench.add_argument("--model", default=None, help="Modèle GLiNER (par défaut : aucun)")
     bench.add_argument("--models-dir", type=Path, default=None)
+    perf = demo_sub.add_parser("perf", help="Mesure de performance d'un scénario de la spécification.")
+    perf.add_argument("scenario")
+    perf.add_argument("--models-dir", type=Path, default=None)
     db = sub.add_parser("db", help="Schéma de la base (migrations).")
     db_sub = db.add_subparsers(dest="db_cmd", required=True)
     db_sub.add_parser("status", help="Révision actuelle, révision attendue, écarts.")
@@ -31,6 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     acc_new = acc_sub.add_parser("create", help="Crée un compte ; le jeton n'est affiché qu'une fois.")
     acc_new.add_argument("name")
     acc_new.add_argument("--scope", action="append", required=True, dest="scopes")
+    acc_new.add_argument("--project", action="append", dest="projects",
+                         help="Limite le compte à ce projet (répétable). Par défaut : tous.")
     acc_sub.add_parser("list", help="Liste les comptes.")
     acc_rev = acc_sub.add_parser("revoke", help="Révoque un compte.")
     acc_rev.add_argument("name")
@@ -42,6 +47,11 @@ def main(argv: list[str] | None = None) -> int:
     bk_ver.add_argument("archive", type=Path)
     bk_res = bk_sub.add_parser("restore", help="Restaure dans un dossier de données vide.")
     bk_res.add_argument("archive", type=Path)
+    keys = sub.add_parser("keys", help="Rotation des clés (service arrêté).")
+    keys_sub = keys.add_subparsers(dest="keys_cmd", required=True)
+    keys_sub.add_parser("rotate-master", help="Nouvelle clé maîtresse (sauvegarde de la base avant).")
+    kp = keys_sub.add_parser("rotate-project", help="Nouvelle clé de données pour un projet.")
+    kp.add_argument("project_id")
     api = sub.add_parser("api", help="Contrat de l'API.")
     api_sub = api.add_subparsers(dest="api_cmd", required=True)
     api_sub.add_parser("openapi", help="Écrit le contrat OpenAPI v1 (docs/openapi-v1.json).")
@@ -50,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     dl = models_sub.add_parser("download", help="Télécharge un modèle (installation uniquement).")
     dl.add_argument("name", nargs="?", default="gliner_multi-v2.1")
     models_sub.add_parser("list", help="Modèles connus et installés.")
+    ox = models_sub.add_parser("export-onnx", help="Exporte un modèle installé en ONNX (fp32 et int8), localement.")
+    ox.add_argument("name", nargs="?", default="gliner_multi-v2.1")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
@@ -59,8 +71,12 @@ def main(argv: list[str] | None = None) -> int:
         from datacool.config import get_settings
         from datacool.main import create_app
 
+        from datacool.security.logs import install
+
         s = get_settings()
-        uvicorn.run(create_app(s), host=s.host, port=s.port, log_level="info", access_log=False)
+        install(s.log_exception_details)
+        # log_config=None: uvicorn keeps the redacting formatter instead of its own.
+        uvicorn.run(create_app(s), host=s.host, port=s.port, log_level="info", access_log=False, log_config=None)
         return 0
     if getattr(args, "demo_cmd", None) == "generate":
         from datacool.demo.generate import generate
@@ -77,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         init_engine(f"sqlite:///{settings.db_path}", settings.db_path)
         with session_factory()() as s:
             if args.acc_cmd == "create":
-                account, token = service.create(s, args.name, args.scopes)
+                account, token = service.create(s, args.name, args.scopes, args.projects)
                 print(f"Compte {account.name} ({', '.join(account.scopes)}). Jeton, affiché une seule fois :")
                 print(token)
             elif args.acc_cmd == "list":
@@ -112,6 +128,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Échec : {exc}")
             return 1
         return 0
+    if args.cmd == "keys":
+        import json
+
+        from datacool.config import get_settings
+        from datacool.db import init_engine
+        from datacool.vault import keys_cli
+
+        settings = get_settings()
+        init_engine(f"sqlite:///{settings.db_path}", settings.db_path)
+        if args.keys_cmd == "rotate-master":
+            print(json.dumps(keys_cli.rotate_master_key(settings)))
+        else:
+            print(json.dumps(keys_cli.rotate_project_key(settings, args.project_id)))
+        return 0
     if args.cmd == "api":
         from datacool.contract import write_openapi
 
@@ -142,6 +172,10 @@ def main(argv: list[str] | None = None) -> int:
         root = get_settings().model_root
         if args.models_cmd == "download":
             print(download(root, args.name))
+        elif args.models_cmd == "export-onnx":
+            from datacool.ner.download import export_onnx
+
+            print(export_onnx(root, args.name))
         else:
             for name, spec in MODELS.items():
                 state = "installé" if is_installed(root, name) else "absent"
@@ -153,6 +187,13 @@ def main(argv: list[str] | None = None) -> int:
         from datacool.demo.benchmark import run
 
         print(json.dumps(run(args.src, args.model, args.models_dir), ensure_ascii=False, indent=2))
+        return 0
+    if getattr(args, "demo_cmd", None) == "perf":
+        import json
+
+        from datacool.demo.perf import run as run_perf
+
+        print(json.dumps(run_perf(args.scenario, args.models_dir)))
         return 0
     if getattr(args, "demo_cmd", None) == "load":
         from datacool.demo.load import load_demo

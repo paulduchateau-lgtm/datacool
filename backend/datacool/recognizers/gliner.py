@@ -7,7 +7,6 @@ categories ("client", "site industriel"...) can be added per project.
 """
 
 import re
-import threading
 from dataclasses import dataclass
 
 from datacool.recognizers.interfaces import EntityRecognizer, Span
@@ -17,7 +16,6 @@ WINDOW_WORDS = 180
 OVERLAP_WORDS = 40
 DEFAULT_THRESHOLD = 0.5
 DEFAULT_LABELS = {"person": "PER", "organization": "ORG", "project": "PRJ"}
-_inference_lock = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -56,9 +54,10 @@ class GlinerRecognizer(EntityRecognizer):
         results: list[dict[tuple[int, int, str], Span]] = [{} for _ in texts]
         if not jobs:
             return [[] for _ in texts]
-        with _inference_lock:  # one model shared by every job thread
-            predictions = self.model.inference([w.text for _, w in jobs], list(self.labels),
-                                               threshold=self.threshold, flat_ner=True, batch_size=8)
+        # ``model`` is the engine of the child process (serialised there) or, in
+        # benchmarks, anything with GLiNER's ``inference`` signature.
+        predictions = self.model.inference([w.text for _, w in jobs], list(self.labels),
+                                           threshold=self.threshold, flat_ner=True, batch_size=8)
         for (n, window), entities in zip(jobs, predictions, strict=True):
             for e in entities:
                 category = self.labels.get(e["label"])

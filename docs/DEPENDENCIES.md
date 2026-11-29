@@ -20,6 +20,7 @@ Relevé le 28 nov. 2026 depuis les métadonnées des paquets installés (`uv.loc
 | pillow | 13.0.0 | MIT-CMU |
 | alembic (et mako) | 1.20.1 (1.4.3) | MIT |
 | faker | 40.63.0 | MIT |
+| defusedxml (phase 5 : XML des fichiers Office, lu par openpyxl) | 0.7.1 | PSF |
 | openpyxl (exécution depuis la phase 4) | 3.1.5 | MIT |
 | pyobjc-framework-Vision (macOS uniquement) | 13.1 | MIT |
 | opentelemetry-api (tiré par FastAPI, désactivé) | 1.45.2 | Apache-2.0 |
@@ -35,6 +36,10 @@ Relevé le 28 nov. 2026 depuis les métadonnées des paquets installés (`uv.loc
 | pillow | MIT-CMU |
 | lxml | BSD-3-Clause |
 | pytest, httpx | MIT, BSD-3-Clause |
+
+## Extra `onnx` (phase 5, facultatif)
+
+Export et exécution de GLiNER au format ONNX : onnx 1.23.2 (Apache-2.0), onnxruntime 1.32.0 (MIT). Non installés par défaut.
 
 ## Image Docker
 

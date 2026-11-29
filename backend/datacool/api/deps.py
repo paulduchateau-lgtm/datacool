@@ -33,7 +33,8 @@ def authenticate(app: AppContext, authorization: str | None) -> Actor:
                                                          ServiceAccount.revoked_at.is_(None))).first()
     if account is None:
         raise ApiError("invalid_token")
-    return Actor(account.id, account.name, frozenset(account.scopes))
+    projects = frozenset(account.project_ids) if account.project_ids is not None else None
+    return Actor(account.id, account.name, frozenset(account.scopes), projects)
 
 
 async def require_auth(request: Request, app: AppContext = Depends(ctx),
@@ -49,6 +50,9 @@ async def require_auth(request: Request, app: AppContext = Depends(ctx),
     scope = required_scope(request.method, getattr(route, "path", ""))
     if not actor.allows(scope):
         raise ApiError("forbidden_scope", details={"required": scope})
+    project_id = request.path_params.get("project_id")
+    if project_id is not None and not actor.sees(project_id):
+        raise ApiError("project_not_found")  # same answer as a project that does not exist
     current.set(actor)
     request.state.actor = actor
     return actor

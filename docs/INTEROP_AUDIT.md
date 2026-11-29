@@ -31,7 +31,7 @@ Aucun développement d'intégration n'est fait à ce stade.
 | Point | Gravité | Commentaire |
 |---|---|---|
 | ~~Pas de migrations de schéma~~ | Résolu | Alembic en place le 28 nov. 2026 (ADR 0009). |
-| ~~Un seul jeton d'API, sans droits ni identité de client~~ | Résolu | Comptes de service et portées (ADR 0011). Reste : restriction par projet. |
+| ~~Un seul jeton d'API, sans droits ni identité de client~~ | Résolu | Comptes de service et portées (ADR 0011) ; restriction à une liste de projets en phase 5 (ADR 0018). |
 | ~~Pas de version dans les chemins d'API~~ | Résolu | `/api/v1` le 28 nov. 2026 (ADR 0010). |
 | ~~Erreurs en français libre~~ | Résolu | Enveloppe à codes stables (ADR 0010). |
 | ~~Restauration liée à l'objet `Export`~~ | Résolu | Restauration par transmission ou par version (ADR 0012). |

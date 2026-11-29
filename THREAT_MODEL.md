@@ -1,40 +1,62 @@
-# Modèle de menace (version initiale, phase 2)
+# Modèle de menace
 
-À compléter en phase 5. Méthode : actifs, acteurs, menaces, mesures, risque résiduel.
+Version phase 5, 28 nov. 2026. Méthode : actifs, acteurs, menaces, mesures, preuve, risque résiduel. « Testé » renvoie à un test automatisé (`TEST_PLAN.md`) ; « vérifié » à une vérification manuelle datée ; « principe » à une mesure de conception non testée isolément.
 
 ## Actifs
 
-1. Documents originaux et extractions.
-2. Coffre : table de correspondance (permet la réidentification).
-3. Clé maîtresse.
-4. Exports pseudonymisés (sortent volontairement de l'environnement).
+1. Documents originaux, extractions, archives d'export (chiffrés par projet).
+2. Référentiel : entités, alias, correspondances (permettent la réidentification).
+3. Clé maîtresse (trousseau macOS ou fichier secret) et clés de projet.
+4. Sorties pseudonymisées (quittent volontairement l'environnement).
 5. Réponses d'IA restaurées (de nouveau confidentielles).
+6. Jetons des comptes de service.
 
 ## Acteurs
 
-- Utilisateur légitime qui se trompe (export trop large, mauvais projet).
-- Personne ayant accès au disque ou à une sauvegarde, sans la clé.
+- Utilisateur légitime qui se trompe (mauvaise règle, export trop large, mauvais projet).
+- Personne ayant accès au disque, au volume ou à une sauvegarde, sans la clé maîtresse.
 - Page web malveillante ouverte sur le même Mac.
-- Document malveillant (archive piégée, contenu actif, instructions cachées).
-- Assistant IA ou client MCP qui demande plus que nécessaire.
+- Application cliente compromise ou trop curieuse (compte de service).
+- Document malveillant (XML piégé, archive démesurée, formule, contenu actif, instructions cachées).
+- Fournisseur de LLM externe (reçoit les sorties pseudonymisées).
 - Dépendance compromise.
 
-## Menaces et mesures
+## Menaces, mesures, preuve
 
-| Menace | Mesure | État |
+| Menace | Mesure | Preuve |
 |---|---|---|
-| Copie du disque ou d'une sauvegarde | Chiffrement applicatif des valeurs et fichiers (ADR 0002), clé hors du disque (trousseau, secret) | fait |
-| Réidentification par empreinte de nom | HMAC à clé de projet | fait |
-| Corrélation entre projets | Clés de projet distinctes | fait |
-| Page web joignant l'API locale | Écoute localhost, filtrage Host (DNS rebinding) | fait |
-| Accès réseau non authentifié (serveur) | Jeton obligatoire, comptes de service à portées, HTTPS via Caddy | fait (ADR 0011) ; pas de restriction par projet |
-| Exfiltration par le serveur compromis | Réseau Docker interne, pas de route sortante | fait |
-| Archive piégée, faux format | Identification par contenu, limites d'archive et de taille | fait |
-| Document contenant des instructions | Contenu traité comme donnée, jamais exécuté ni transmis à un LLM distant | principe ; à tester en phase 3 avec le LLM local |
-| Injection de formules dans les exports | Neutralisation à l'export | phase 3/4 (piège présent dans la démo) |
-| Fuite par les journaux | Liste blanche, codes d'erreur sans texte | fait |
-| Fuite par télémétrie | Aucune télémétrie, OpenTelemetry désactivé | fait |
-| Valeur sensible non détectée à l'export | Seconde analyse, valeurs connues en clair bloquantes | phase 3/5 |
-| Client MCP lisant les originaux | Accès limité à la version protégée, durée, révocation | phase 6 |
-| Perte de la clé maîtresse | Sauvegarde chiffrée de la clé | phase 5 — risque actuel : perte définitive des données |
-| Dépendance compromise | Verrouillage `uv.lock`, revue des licences | partiel ; audit automatisé phase 5 |
+| Copie du disque ou d'une sauvegarde | Chiffrement applicatif AES-256-GCM des valeurs et fichiers ; clé hors du disque ; sauvegardes sans la clé | testé (absence de clair dans base, WAL, fichiers, archives) |
+| Clé maîtresse compromise ou ancienne | Rotation en deux temps, reprise après interruption ; rotation de la clé de données d'un projet | testé (ADR 0017) |
+| Perte de la clé maîtresse | Sauvegarde de la clé hors de l'hébergeur, procédure écrite | procédure seulement (`docs/DEPLOY_SCALEWAY.md`) ; perte = données irrécupérables |
+| Réidentification par empreinte | HMAC à clé de projet, jamais de hash simple | testé |
+| Corrélation entre projets | Clés et pseudonymes propres à chaque projet | testé |
+| Page web joignant l'API locale | Écoute localhost, filtrage Host, en-tête anti-CSRF obligatoire, origine vérifiée | testé |
+| Accès non authentifié (serveur) | Comptes de service à jeton, portées par route (échec fermé), HTTPS | testé |
+| Application cliente trop curieuse | Portées séparées (`transmit` ne lit aucune valeur) ; comptes limités à des projets ; identifiants externes visibles par leur seule source | testé (ADR 0011, 0013, 0018) |
+| Exfiltration par un serveur compromis | Conteneur sans route sortante, lecture seule, sans capacités | vérifié le 28 nov. 2026 (arm64) |
+| Valeur sensible non détectée | Règles, GLiNER, dictionnaire, propagation, seconde analyse bloquante | mesuré (`docs/BENCHMARK.md`) ; testé sur le corpus Nova (aucune des 53 valeurs connues exportée) |
+| Moteur de détection indisponible | Mode dégradé : export et transmission refusés, sans contournement | testé |
+| Fichier masqué, métadonnées, commentaires | Reconstruction depuis le contenu analysé seulement | testé |
+| Injection de formules | Préfixe en CSV, texte forcé en XLSX | testé |
+| XML hostile (entités externes, expansion) | defusedxml (openpyxl), entités non résolues (python-docx), lxml limité | testé |
+| Archive démesurée, faux format | Identification par contenu, limites d'entrées, de taille et de ratio | testé |
+| Traitement sans fin | Durée maximale par tâche | testé |
+| Document contenant des instructions | Contenu traité comme donnée ; aucun LLM n'est appelé | principe (pas de LLM dans Datacool) |
+| Fuite par les journaux | Journal d'activité en liste blanche ; journaux applicatifs sans message d'exception | testé |
+| Fuite par télémétrie ou ressources distantes | Aucune télémétrie ; polices et scripts locaux | testé (FastAPI) ; vérifié (interface) |
+| Conservation excessive | Durée de conservation par projet appliquée chaque jour | testé |
+| Rejeu d'une requête | `Idempotency-Key`, réponses chiffrées 24 h | testé |
+| Valeurs restaurées laissées côté serveur | Restauration jamais conservée, ni en base ni en idempotence | testé |
+| Dépendance vulnérable | Versions verrouillées ; audit pip-audit et npm audit | vérifié le 28 nov. 2026 (aucune vulnérabilité connue) |
+| Modèle NER piégé | Révision épinglée, safetensors uniquement, hub hors ligne | testé (chargement hors ligne) |
+| Processus NER compromis ou bavard | Processus enfant `spawn` sans mémoire héritée, variables `DATACOOL_*` retirées, connexions sortantes refusées, codes d'erreur seulement (ADR 0019) | testé (`test_ner_process.py`) |
+
+## Risques résiduels acceptés ou ouverts
+
+- **Rappel de détection imparfait** : 83 à 97 % des mentions protégées sur de petits jeux réservés. Une mention manquée sort en clair, et la seconde analyse ne voit pas ce que rien n'a détecté.
+- **Identification indirecte** : contexte, fonctions et chiffres conservés peuvent suffire à identifier quelqu'un. Pas de LLM local pour la repérer.
+- **Utilisateurs nominatifs** : il n'y en a pas, les comptes de service identifient des applications. En mode Mac, l'utilisateur local a tous les droits.
+- **Clé de recherche jamais tournée** (ADR 0017).
+- **Rotation et sauvegarde de la clé maîtresse** : procédures manuelles.
+- **Valeurs fictives** : un téléphone fictif peut exister.
+- **Non testé en conditions réelles** : image amd64, déploiement Scaleway, Mac vierge.

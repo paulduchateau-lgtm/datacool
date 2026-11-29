@@ -23,6 +23,8 @@ export const NER_REASON: Record<string, string> = {
   ner_dependencies_missing: "les bibliothèques du moteur ne sont pas installées",
   model_load_failed: "le modèle n'a pas pu être chargé",
   ner_disabled: "le moteur est désactivé",
+  ner_worker_crashed: "le processus du moteur s'est arrêté pendant l'analyse ; relancez la détection",
+  ner_inference_failed: "le moteur n'a pas pu analyser ce texte",
 };
 
 export const ACTION: Record<string, string> = {

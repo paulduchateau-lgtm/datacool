@@ -75,17 +75,25 @@ def _detect(ctx: JobContext) -> None:
         ner_config = project_ner(s, project)
         # Loaded once per process; None + reason = degraded mode, recorded on each document.
         ner, missing = ner_service.load_or_none(ctx.app.settings, rules, ner_config) if docs else (None, None)
-        engines = ",".join(["rules", "heuristics", "dictionary",
-                            *([ner_service.engine_label(ner_config)] if ner else []),
-                            *([f"ner_missing:{missing}"] if missing else [])])
         for i, doc in enumerate(docs):
             ctx.check_cancelled()
             nd = extraction_store.load(ctx.app, keys, doc)
-            if doc.mime_type in STRUCTURED:
-                detect_structured(s, keys, doc, nd, rules, project.language, dictionary, ner)
-            else:
-                detection.detect_document(s, doc, nd, rules, project.language, dictionary, ner)
-            doc.detection_engines = engines[:160]
+
+            def run(model):  # type: ignore[no-untyped-def]
+                if doc.mime_type in STRUCTURED:
+                    detect_structured(s, keys, doc, nd, rules, project.language, dictionary, model)
+                else:
+                    detection.detect_document(s, doc, nd, rules, project.language, dictionary, model)
+            try:
+                run(ner)
+            except ner_service.NerUnavailable as exc:
+                # The NER process died mid-job: this document and the next ones go
+                # to degraded mode (exception, export refused), never silently weaker.
+                ner, missing = None, exc.code
+                run(None)
+            doc.detection_engines = ",".join(["rules", "heuristics", "dictionary",
+                                              *([ner_service.engine_label(ner_config)] if ner else []),
+                                              *([f"ner_missing:{missing}"] if missing else [])])[:160]
             doc.status = DocumentStatus.DETECTED
             s.commit()
             ctx.report((i + 1) / max(1, len(docs)))
@@ -146,5 +154,6 @@ def _value_reader(s: Session, cache: extraction_store.ExtractionCache):  # type:
     return value_of
 
 
+# The NER process is never unloaded while a processing job runs (ADR 0019).
 register("project.process", [("extract", _extract), ("detect", _detect), ("propagate", _propagate),
-                             ("resolve", _resolve), ("assess", _assess)])
+                             ("resolve", _resolve), ("assess", _assess)], around=ner_service.activity)

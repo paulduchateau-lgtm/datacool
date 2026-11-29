@@ -52,18 +52,16 @@ def run(corpus: Path, model: str | None = None, models_dir: Path | None = None) 
     }
     load_seconds = None
     if model:
-        from datacool.ner.engine import get_model
+        from datacool.ner.engine import get_engine
 
         started = time.monotonic()
-        get_model(models_dir, model)
+        get_engine(models_dir, model).ensure_started()
         load_seconds = round(time.monotonic() - started, 1)
     out = {name: _run(items, model, models_dir) for name, items in sets.items()}
-    import resource
-    import sys
+    from datacool.demo.perf import peak_rss_mb
 
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return {"model": model or "aucun (règles et heuristiques)", "model_load_seconds": load_seconds,
-            "peak_rss_mb": round(rss / (1e6 if sys.platform == "darwin" else 1e3)), "sets": out}
+            **peak_rss_mb(), "sets": out}
 
 
 def _run(items: dict[str, tuple[bytes, list[tuple[str, str]]]], model: str | None, models_dir: Path | None) -> dict:
@@ -72,7 +70,7 @@ def _run(items: dict[str, tuple[bytes, list[tuple[str, str]]]], model: str | Non
     from datacool.processing import pipeline  # noqa: F401  registers the job
 
     with tempfile.TemporaryDirectory() as tmp:
-        settings = Settings(data_dir=Path(tmp), key_source=KeySource.ENV, allow_env_key=True,
+        settings = Settings(data_dir=Path(tmp), key_source=KeySource.ENV, allow_env_key=True, ner_idle_seconds=0,
                             master_key_hex=crypto.new_key().hex(), job_workers=1, models_dir=models_dir)
         ctx = build_context(settings)
         set_context(ctx)

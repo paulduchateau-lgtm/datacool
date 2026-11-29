@@ -39,28 +39,43 @@ def freeze(session: Session, project_id: str) -> int:
     return version
 
 
-def _new_pseudonym(session: Session, project_id: str, category: str) -> str:
+def _new_pseudonym(session: Session, project_id: str, category: str, taken: set[str] | None = None) -> str:
+    """``taken``: the project's pseudonyms, preloaded by a caller creating
+    many entities (one query instead of one per entity)."""
     while True:
         candidate = f"[[{category}_{secrets.token_hex(HEX_LEN // 2).upper()}]]"
-        taken = session.scalar(select(Mapping.id).where(Mapping.project_id == project_id,
+        if taken is not None:
+            if candidate not in taken:
+                taken.add(candidate)
+                return candidate
+            continue
+        clash = session.scalar(select(Mapping.id).where(Mapping.project_id == project_id,
                                                         Mapping.pseudonym == candidate).limit(1))
-        if taken is None:
+        if clash is None:
             return candidate
 
 
-def assign(session: Session, keys: ProjectKeys, entity: Entity, value: str) -> str:
-    """Give an entity its pseudonym (idempotent)."""
-    existing = session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id,
-                                                               Mapping.strategy == "token").limit(1))
-    if existing:
-        return existing
+def taken_pseudonyms(session: Session, project_id: str) -> set[str]:
+    return set(session.scalars(select(Mapping.pseudonym).where(Mapping.project_id == project_id)))
+
+
+def assign(session: Session, keys: ProjectKeys, entity: Entity, value: str, *, new: bool = False,
+           taken: set[str] | None = None) -> str:
+    """Give an entity its pseudonym (idempotent). ``new``: the entity was just
+    created, it cannot have one yet."""
+    if not new:
+        existing = session.scalar(select(Mapping.pseudonym).where(Mapping.entity_id == entity.id,
+                                                                   Mapping.strategy == "token").limit(1))
+        if existing:
+            return existing
     mapping = Mapping(id=new_id(), project_id=entity.project_id, entity_id=entity.id,
-                      pseudonym=_new_pseudonym(session, entity.project_id, entity.entity_type),
+                      pseudonym=_new_pseudonym(session, entity.project_id, entity.entity_type, taken),
                       strategy="token", encrypted_original_value=b"",
                       mapping_version=current_version(session, entity.project_id))
     mapping.encrypted_original_value = Vault.seal(keys, value, kind="mapping", object_id=mapping.id, field="value")
     session.add(mapping)
-    session.flush()
+    if taken is None:
+        session.flush()
     return mapping.pseudonym
 
 

@@ -39,6 +39,7 @@ class Resolver:
         self.session, self.keys, self.created = session, keys, 0
         entities = session.scalars(select(Entity).where(Entity.project_id == keys.project_id)).all()
         self.index = {e.canonical_lookup_digest: e for e in entities}
+        self.taken = mappings.taken_pseudonyms(session, keys.project_id)
         self.aliases = dict(session.execute(
             select(EntityAlias.alias_lookup_digest, EntityAlias.entity_id).join(Entity)
             .where(Entity.project_id == keys.project_id, EntityAlias.validation_status == "validated")).all())
@@ -58,7 +59,7 @@ class Resolver:
         digest = digest_for(self.keys, category, value)
         entity = self.session.get(Entity, self.aliases[digest]) if digest in self.aliases else self.index.get(digest)
         if entity is None:
-            entity = create_entity(self.session, self.keys, category, value, digest, confidence)
+            entity = create_entity(self.session, self.keys, category, value, digest, confidence, self.taken)
             self.index[digest] = entity
             self.created += 1
         return entity
@@ -95,14 +96,16 @@ def resolve(session: Session, keys: ProjectKeys, rules: dict, value_of: Callable
 
 
 def create_entity(session: Session, keys: ProjectKeys, category: str, value: str, digest: str,
-                  confidence: float | None) -> Entity:
+                  confidence: float | None, taken: set[str] | None = None) -> Entity:
+    """``taken``: preloaded pseudonyms (batch creation, no flush per entity)."""
     partial = category == "PER" and person_form(resolution_key("PER", value)).kind != "full"
     entity = Entity(id=new_id(), project_id=keys.project_id, entity_type=category, encrypted_canonical_value=b"",
                     canonical_lookup_digest=digest, confidence=confidence, partial=partial)
     entity.encrypted_canonical_value = Vault.seal(keys, value, kind="entity", object_id=entity.id, field="canonical")
     session.add(entity)
-    session.flush()
-    mappings.assign(session, keys, entity, value)
+    if taken is None:
+        session.flush()
+    mappings.assign(session, keys, entity, value, new=True, taken=taken)
     return entity
 
 

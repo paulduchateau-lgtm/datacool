@@ -26,11 +26,13 @@ from datacool.context import AppContext, set_context
 from datacool.db import init_engine, session_factory
 from datacool.jobs import integrity  # noqa: F401  registers the vault.verify job
 from datacool.processing import pipeline  # noqa: F401  registers the project.process job
+from datacool import retention
 from datacool.jobs.runner import JobRunner
-from datacool.ner.engine import status as ner_status
+from datacool.api.health import Health, HealthNer
+from datacool.ner import engine as ner_engine
 from datacool.policies.templates import DEFAULT_NER, seed_templates
 from datacool.storage.blobs import BlobStore
-from datacool.vault.master_key import load_master_key
+from datacool.vault.keys_cli import select_master
 from datacool.vault.service import Vault
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -55,7 +57,16 @@ def build_context(settings: Settings) -> AppContext:
     init_engine(f"sqlite:///{settings.db_path}", settings.db_path)
     with session_factory()() as s:
         seed_templates(s)
-    return AppContext(settings=settings, vault=Vault(load_master_key(settings)), blobs=BlobStore(settings.blob_dir))
+    with session_factory()() as s:
+        master = select_master(settings, s)  # recovers an interrupted key rotation
+    return AppContext(settings=settings, vault=Vault(master), blobs=BlobStore(settings.blob_dir))
+
+
+def _preload_ner(settings: Settings) -> None:
+    try:
+        ner_engine.get_engine(settings.model_root, DEFAULT_NER["model"], 0).ensure_started()
+    except ner_engine.NerUnavailable:
+        pass  # reported by /api/v1/health and on each document (degraded mode)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -70,11 +81,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if interrupted:
             logging.getLogger("datacool").warning("%d tâche(s) interrompue(s) à reprendre", interrupted)
         app.state.runner = runner
-        # Load the NER model once, in the background, so the first job does not wait.
-        threading.Thread(target=ner_status, args=(settings.model_root, DEFAULT_NER["model"]),
-                         kwargs={"load": True}, daemon=True, name="datacool-ner-load").start()
+        stop = threading.Event()
+        retention.start_daily(ctx, stop)
+        if settings.ner_idle_seconds == 0:
+            # Never unloaded: load it now, in the background, so the first job does not wait.
+            # Otherwise the NER process starts at the first detection that needs it (ADR 0019).
+            threading.Thread(target=_preload_ner, args=(settings,), daemon=True, name="datacool-ner-load").start()
         yield
+        stop.set()
         runner.shutdown()
+        ner_engine.shutdown_all()
 
     app = FastAPI(title="Datacool", version=__version__, lifespan=lifespan,
                   docs_url="/api/v1/docs", openapi_url="/api/v1/openapi.json", redoc_url=None,
@@ -106,11 +122,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     errors.install(app)
 
-    @app.get("/api/v1/health")
-    def health():
-        ner = ner_status(settings.model_root, DEFAULT_NER["model"])
-        return {"status": "ok", "version": __version__, "mode": settings.mode,
-                "ner": {"model": ner.model, "available": ner.available, "reason": ner.reason}}
+    @app.get("/api/v1/health", response_model=Health)
+    def health() -> Health:
+        ner = ner_engine.status(settings.model_root, DEFAULT_NER["model"])  # never starts a load
+        return Health(status="ok", version=__version__, mode=settings.mode,
+                      ner=HealthNer(model=ner.model, available=ner.available, reason=ner.reason, loaded=ner.loaded))
 
     app.include_router(projects_api.router)
     app.include_router(jobs_api.router)

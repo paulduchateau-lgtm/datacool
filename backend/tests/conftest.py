@@ -98,7 +98,7 @@ class StubNer:
 
 @pytest.fixture(autouse=True)
 def stub_ner(request, monkeypatch):
-    if "real_ner" in request.keywords:
+    if "real_ner" in request.keywords or "ner_process" in request.keywords:
         return
     from datacool.ner import service
 

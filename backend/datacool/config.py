@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     api_token_sha256: str | None = None
 
     max_upload_bytes: int = 200 * 1024 * 1024
+    # A processing job stops (code time_limit_exceeded) beyond this duration.
+    max_job_seconds: int = 3600
+    # GLiNER child process stopped after this many idle seconds; 0 = kept loaded (ADR 0019).
+    ner_idle_seconds: int = Field(default=900, ge=0)
+    # Logs keep exception types and stacks, never messages, unless this is set.
+    log_exception_details: bool = False
     # Extra origins allowed to send write requests (server mode: the public
     # https URL served by Caddy; development: the Vite dev server).
     allowed_origins: list[str] = Field(default_factory=list)

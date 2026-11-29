@@ -49,7 +49,7 @@ def propagate(session: Session, doc: Document, nd: NormalisedDocument, known: Te
     added = 0
     for index, fragment in enumerate(nd.fragments):
         taken = existing.setdefault(index, [])
-        for span in sorted(known.analyze(fragment.text, language), key=lambda s: s.start - s.end):
+        for span in sorted(known.analyze(fragment.text, language), key=lambda s: (s.start - s.end, s.start, s.category)):
             if any(s < span.end and span.start < e for s, e in taken):
                 continue
             session.add(_occurrence(doc, index, fragment, span))

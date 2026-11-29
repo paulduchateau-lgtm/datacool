@@ -9,8 +9,10 @@ be idempotent. Cancellation is cooperative: checked between steps and through
 
 import logging
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import UTC
 
 from sqlalchemy import select, update
 
@@ -51,17 +53,26 @@ class JobContext:
             s.commit()
 
     def check_cancelled(self) -> None:
+        """Called between units of work: cancellation and the duration limit."""
         with session_factory()() as s:
-            if s.scalar(select(Job.cancel_requested).where(Job.id == self.job_id)):
+            job = s.get(Job, self.job_id)
+            if job.cancel_requested:
                 raise JobCancelled()
+            started = job.started_at.replace(tzinfo=UTC) if job.started_at.tzinfo is None else job.started_at
+            if (utcnow() - started).total_seconds() > self.app.settings.max_job_seconds:
+                raise JobError("time_limit_exceeded")
 
 
 Step = tuple[str, Callable[[JobContext], None]]
 _REGISTRY: dict[str, list[Step]] = {}
+_AROUND: dict[str, Callable[[], AbstractContextManager]] = {}
 
 
-def register(kind: str, steps: list[Step]) -> None:
+def register(kind: str, steps: list[Step], around: Callable[[], AbstractContextManager] | None = None) -> None:
+    """``around``: a context held for the whole job (e.g. keeps the NER process loaded)."""
     _REGISTRY[kind] = steps
+    if around is not None:
+        _AROUND[kind] = around
 
 
 class JobRunner:
@@ -121,15 +132,8 @@ class JobRunner:
         who = payload.get("_actor")
         current_actor.set(Actor(who["id"], who["name"], frozenset()) if who else None)
         try:
-            for index, (name, fn) in enumerate(steps):
-                if name in done:
-                    continue
-                self._set(job_id, current_step=name, progress=index / len(steps))
-                ctx = JobContext(self.app, job_id, payload, index / len(steps), 1 / len(steps))
-                ctx.check_cancelled()
-                fn(ctx)
-                done.append(name)
-                self._set(job_id, completed_steps=list(done), progress=(index + 1) / len(steps))
+            with _AROUND.get(kind, nullcontext)():
+                self._steps(job_id, steps, payload, done)
             self._set(job_id, status=JobStatus.SUCCEEDED, current_step=None, progress=1.0, finished_at=utcnow())
         except JobCancelled:
             self._set(job_id, status=JobStatus.CANCELLED, finished_at=utcnow())
@@ -138,6 +142,17 @@ class JobRunner:
         except Exception:  # never store the exception text: it may quote document content
             log.exception("Tâche %s en échec", job_id)
             self._set(job_id, status=JobStatus.FAILED, error_code="internal_error", finished_at=utcnow())
+
+    def _steps(self, job_id: str, steps: list[Step], payload: dict, done: list[str]) -> None:
+        for index, (name, fn) in enumerate(steps):
+            if name in done:
+                continue
+            self._set(job_id, current_step=name, progress=index / len(steps))
+            ctx = JobContext(self.app, job_id, payload, index / len(steps), 1 / len(steps))
+            ctx.check_cancelled()
+            fn(ctx)
+            done.append(name)
+            self._set(job_id, completed_steps=list(done), progress=(index + 1) / len(steps))
 
     @staticmethod
     def _set(job_id: str, **values: object) -> None:

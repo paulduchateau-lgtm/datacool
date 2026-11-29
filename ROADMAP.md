@@ -6,7 +6,7 @@
 | 2. Fondations techniques | Architecture, modèle de données, projets, stockage chiffré, tâches, installation Mac et Docker, projet de démonstration | livrée le 28 nov. 2026 (voir limites) |
 | 3. MVP documentaire | Extraction PDF/DOCX/TXT/Markdown, OCR, détection hybride, résolution d'entités, référentiel, jetons, export Markdown/TXT, restauration, frontend du parcours par lot | terminée le 28 nov. 2026, sous réserves (voir ci-dessous) |
 | 4. Données structurées | Excel, CSV, JSON, règles par colonne, correspondances inter-fichiers, valeurs fictives, transformations numériques et temporelles | terminée le 28 nov. 2026 (ADR 0016), sous réserves |
-| 5. Sécurisation avancée | Contrôles d'export, accès multi-utilisateurs, sauvegardes, rotation des clés, tests de non-divulgation, benchmarks, documentation de sécurité | à faire |
+| 5. Sécurisation avancée | Contrôles d'export, accès multi-utilisateurs, sauvegardes, rotation des clés, tests de non-divulgation, benchmarks, documentation de sécurité | en cours (28 nov. 2026) |
 | 6. Évolutions | Serveur MCP, extension navigateur, intégration Finder, proxy API LLM, RAG, connecteurs | maquettées, non développées |
 
 ## Phase 2 : reste à faire avant de la clore
@@ -47,6 +47,18 @@ Fait et testé : connecteurs CSV, XLSX, JSON ; éléments masqués exclus et sig
 
 Réserves : pas de mesure chiffrée de la détection sur des fichiers structurés réservés (seulement les tests sur le corpus Nova) ; limites listées dans l'ADR 0016.
 
-## Phase 5 : ajouts issus de la phase 3
+## Phase 5 : bilan au 29 nov. 2026
 
-- Export ONNX et quantification INT8 de GLiNER, validés par le benchmark avant adoption.
+Fait et testé :
+
+- rotation de la clé maîtresse et des clés de projet (ADR 0017) ;
+- comptes limités à des projets, journaux applicatifs sans contenu, durée maximale d'une tâche, conservation appliquée chaque jour, XML hostile neutralisé, audit des dépendances, non-divulgation vérifiée sur tout le corpus Nova (ADR 0018) ;
+- GLiNER dans un processus enfant isolé, chargé à la première détection et arrêté après 15 min sans usage (ADR 0019) ;
+- export ONNX et quantification INT8 mesurés par le benchmark : ONNX fp32 donne les mêmes résultats que PyTorch, INT8 est écarté, PyTorch reste le défaut ;
+- volumes mesurés (`datacool demo perf`, `docs/BENCHMARK.md`) ;
+- licence Apache 2.0.
+
+Réserves :
+
+- Les tableurs volumineux sont lents : 75 min pour un CSV de 100 000 lignes, au-delà de la durée maximale par défaut d'une tâche (1 h). Ce fichier a aussi été retenu au contrôle avant export, cause non recherchée.
+- Le moteur de noms occupe environ 3,8 Go pendant un traitement.
