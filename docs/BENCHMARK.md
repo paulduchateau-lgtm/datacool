@@ -126,6 +126,31 @@ Premier passage, le 28 nov., avant deux corrections : `csv_10k` 157,3 s, `xlsx_s
 - **Ces jeux restent petits (98 mentions réservées).** Les pourcentages varient de plusieurs points pour une mention. Ils indiquent un ordre de grandeur, pas une garantie. Un corpus fictif plus large, proche des documents réels des utilisateurs, reste nécessaire.
 - Aucune mesure ne prouve l'absence de fuite : le contrôle avant export et la relecture restent nécessaires.
 
+## Réglages de PasteGuard (29 nov. 2026)
+
+PasteGuard (`sgasser/pasteguard`, Apache-2.0) détecte les noms inconnus avec GLiNER `gliner_multi_pii-v1`. Il interroge les étiquettes `person`, `location` et `address`, et ne garde une personne qu'à partir d'un score de 0,99 (0,80 pour les lieux et adresses). Ce sont ses valeurs par défaut documentées. Elles ont été mesurées telles quelles, sans réglage :
+
+```bash
+cd backend
+uv run --extra ner python -m datacool.demo.gliner_configs <dossier des modèles>
+```
+
+Jeux réservés B, C et D, modèle seul : ni règles, ni heuristiques, ni propagation. On isole ainsi ce que le modèle apporte sur les noms inconnus. Une personne compte comme trouvée si une détection la recouvre, comme dans le résultat principal. « En trop » : détections qui ne recouvrent aucune mention annotée, toutes étiquettes confondues.
+
+| Réglage | Personnes trouvées | En trop |
+|---|---|---|
+| `multi-v2.1`, réglages Datacool (seuil 0,5) | 33/34 | 7 |
+| `multi_pii-v1`, réglages Datacool (0,5) | 33/34 | 9 |
+| `multi_pii-v1`, réglages PasteGuard (personne ≥ 0,99) | 24/34 | 1 |
+| `multi-v2.1`, réglages PasteGuard | 0/34 | 5 |
+| `multi_pii-v1`, étiquettes PasteGuard, personne ≥ 0,5 | 33/34 | 2 |
+
+- Au seuil de 0,99, PasteGuard laisse passer 10 personnes sur 34, dont des noms complets (« Ngozi Adeyemi », « Abdelkader Haddad », « Grégoire Vasseur », « Ibrahima Sow ») et des prénoms ou noms seuls (« Olivier », « Lefèvre », « Sam »). En échange, il ne détecte presque rien en trop. Ce compromis évite d'abîmer le texte, au prix de fuites de noms.
+- Le seuil ne se transpose pas d'un modèle à l'autre. `multi_pii-v1` donne des scores très hauts : 22 des 37 personnes qu'il propose dépassent 0,99. `multi-v2.1` plafonne à 0,985 sur ces jeux, si bien qu'au seuil de 0,99 il ne retient personne.
+- Au seuil de 0,5, les deux modèles trouvent les mêmes personnes (tous deux manquent un « Priya » isolé). L'écart de bruit vient des étiquettes : les faux positifs naissent surtout de `organization` et `project`, que PasteGuard ne demande pas.
+- Le choix de `multi-v2.1` est inchangé : poids publiés en safetensors, environ 560 Mo de mémoire en moins, et les organisations sont couvertes.
+- Avec 34 personnes, une mention fait varier le résultat d'environ 3 points. Les écarts mesurés ici dépassent largement cette marge.
+
 ## Non mesuré
 
 - Tesseract (mode serveur) sur ces jeux ; GLiNER dans l'image Docker : chargement et inférence vérifiés, pas le benchmark complet.
