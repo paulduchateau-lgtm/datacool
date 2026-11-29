@@ -35,7 +35,7 @@ export interface DetectionView {
   value: string;
   replacement: string;
   /** Read as a variant of a known value (typo, initials…) and given its code. */
-  link?: { canonical: string; reason: string };
+  link?: { canonical: string; reason: string; category?: Category };
 }
 
 export interface Pending {

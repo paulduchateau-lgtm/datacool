@@ -160,3 +160,15 @@ describe("Core remembers entities and links variants", () => {
     expect(org(c)).not.toBe(org(a));
   });
 });
+
+describe("Core: one-word company names", () => {
+  it("FD gets the code of fairdeal seen earlier", async () => {
+    const ner = { name: "ner.fake", kind: "ner" as const, ready: () => true, analyze: (t: string) => [...t.matchAll(/fairdeal|FD/g)].map((m) => ({ start: m.index!, end: m.index! + m[0].length, category: "ORG" as const, confidence: 0.9, detector: "ner.fake" })) };
+    const core = await Core.open(MASTER, await fresh(), false, ner);
+    const a = await core.protect("Le rôle de fairdeal dans l'opération.");
+    const b = await core.protect("Est-ce que FD est cotée ?");
+    const org = (r: typeof a) => (r.ok ? r.text.match(/\[\[ORG_[0-9A-F]{6}\]\]/)?.[0] : undefined);
+    expect(org(b)).toBe(org(a));
+    expect(b.ok && b.detections[0]!.link).toMatchObject({ canonical: "fairdeal", reason: "initials", category: "ORG" });
+  });
+});

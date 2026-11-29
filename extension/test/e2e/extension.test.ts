@@ -154,6 +154,28 @@ describe("Datacool extension on a chat-like page", () => {
     await p.close();
   });
 
+  it("Pierre-Antoine and PA in one message share a code; the panel forgets the previous conversation's answer", async () => {
+    const p = await bench();
+    const panel = await panelFor(p);
+    const dict = (await message(panel, { type: "panel:dictionary" })) as { category: string; term: string }[];
+    await message(panel, { type: "panel:set-dictionary", terms: [...dict, { category: "PER", term: "Pierre-Antoine" }] });
+    await type(p, "Pierre-Antoine est mon associé. Je ne sais pas comment dire à PA que je suis fier.");
+    await p.keyboard.press("Enter");
+    await panel.waitForSelector("#review:not([hidden])");
+    const codes = (await panel.locator("#r-preview").innerText()).match(/\[\[PER_[0-9A-F]{6}\]\]/g)!;
+    expect(codes).toHaveLength(2);
+    expect(codes[0]).toBe(codes[1]);
+    await panel.click("#r-send");
+    await p.waitForTimeout(500);
+    await panel.click("#a-refresh");
+    await panel.waitForFunction(() => document.getElementById("a-text")!.textContent!.includes("Pierre-Antoine"));
+    // Another conversation (new URL, no answer yet): the old answer must not stay on screen.
+    await p.goto(`${url}?conversation=2`);
+    await panel.waitForFunction(() => document.getElementById("a-text")!.textContent!.includes("Aucune réponse"), null, { timeout: 8000 });
+    await panel.close();
+    await p.close();
+  });
+
   it("cancel in the panel: nothing leaves", async () => {
     const p = await bench();
     const panel = await panelFor(p);

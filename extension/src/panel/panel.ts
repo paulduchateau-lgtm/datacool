@@ -8,7 +8,7 @@ import { SITES } from "../messages.js";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const ask = <T>(m: FromPanel) => chrome.runtime.sendMessage(m) as Promise<T>;
 const TOKEN = /(\[\[(PER|ORG|PRJ|MAIL|TEL|REF|MNT|LOC|DATE)_[0-9A-F]{6}\]\]|\[supprimé\]|\[montant : [^\]]+\])/g;
-const REASON: Record<string, string> = { typo: "faute de frappe", initials: "initiales", first_name: "prénom seul", surname: "nom seul", initial_surname: "initiale et nom", abbreviation: "abréviation" };
+const REASON: Record<string, string> = { typo: "faute de frappe", initials: "initiales", first_name: "prénom seul", surname: "nom seul", initial_surname: "initiale et nom", abbreviation: "abréviation", known_category: "déjà connu sous cette catégorie" };
 const CAT_LABEL: Record<string, string> = { PER: "Pers.", ORG: "Org.", PRJ: "Projet", MAIL: "E-mail", TEL: "Tél.", REF: "Réf.", MNT: "Montant", LOC: "Lieu", DATE: "Date" };
 
 let current: Pending | null = null;
@@ -17,9 +17,22 @@ let tabId: number | null = null;
 // ?tab=<id> pins the panel to a tab (test bench, or a panel opened in its own tab).
 const pinned = Number(new URLSearchParams(location.search).get("tab")) || null;
 
+let shownFor = ""; // tab and URL whose answer the panel shows
+
+function clearAnswer() {
+  $("a-text").replaceChildren(Object.assign(document.createElement("span"), { className: "muted", textContent: "Aucune réponse lue pour l'instant." }));
+  $("a-issues").textContent = "";
+}
+
 async function activeTab() {
   const t = pinned ? await chrome.tabs.get(pinned).catch(() => undefined) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   tabId = t?.id ?? null;
+  // Another tab or another conversation: the answer shown belongs to the previous one.
+  const where = `${tabId}:${t?.url ?? ""}`;
+  if (where !== shownFor) {
+    shownFor = where;
+    clearAnswer();
+  }
   const host = t?.url ? new URL(t.url).hostname : "";
   $("where").textContent = SITES[host] ?? (host || "");
 }
@@ -69,7 +82,8 @@ function renderPending(p: Pending | null) {
         // "JM → Jean-Michel Bernard · initiales · séparer": the link is shown and can be undone.
         const to = document.createElement("span");
         to.className = "linked";
-        to.textContent = ` → ${d.link.canonical}`;
+        // Same value, category corrected: no arrow to itself.
+        to.textContent = d.link.reason === "known_category" ? "" : ` → ${d.link.canonical}`;
         const why = document.createElement("span");
         why.className = "why";
         why.textContent = REASON[d.link.reason] ?? d.link.reason;
@@ -111,7 +125,7 @@ let answerTimer: ReturnType<typeof setInterval> | undefined;
 async function readAnswer() {
   if (tabId === null || $("ready").hidden) return;
   const r = await ask<{ text?: string; unknown?: number; altered?: number; error?: string }>({ type: "panel:last-answer", tabId });
-  if (!r?.text) return;
+  if (!r?.text) return clearAnswer(); // no answer in this conversation (yet)
   const box = $("a-text");
   if (box.textContent !== r.text) box.textContent = r.text;
   const issues = [r.unknown ? `${r.unknown} code${r.unknown > 1 ? "s" : ""} inconnu${r.unknown > 1 ? "s" : ""} (créé${r.unknown > 1 ? "s" : ""} ailleurs ou inventé${r.unknown > 1 ? "s" : ""} par le modèle)` : "", r.altered ? `${r.altered} code${r.altered > 1 ? "s" : ""} déformé${r.altered > 1 ? "s" : ""} par le modèle` : ""].filter(Boolean);

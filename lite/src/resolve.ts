@@ -12,7 +12,7 @@ import { fold, foldKey } from "./fold.js";
 import { resolutionKey } from "./keys.js";
 import type { Category, Recognizer, Span } from "./types.js";
 
-export type LinkReason = "typo" | "initials" | "first_name" | "surname" | "initial_surname" | "abbreviation";
+export type LinkReason = "typo" | "initials" | "first_name" | "surname" | "initial_surname" | "abbreviation" | "known_category";
 
 export interface Known {
   category: Category;
@@ -23,9 +23,12 @@ export interface Link {
   /** The known value the variant stands for: it gets that value's token. */
   canonical: string;
   reason: LinkReason;
+  /** That value's category, which the variant takes ("PA" read as an organisation is still Pierre-Antoine, a person). */
+  category: Category;
 }
 
 const LINKABLE = new Set<Category>(["PER", "ORG", "PRJ"]);
+const FIRST_NAMES = new Set<string>(STUDIO.first_names.map((n: string) => foldKey(n)));
 const SENTENCE_WORDS = new Set<string>(STUDIO.sentence_words.map((n: string) => foldKey(n)));
 
 /** Common acronyms that must never be read as someone's initials. */
@@ -76,6 +79,18 @@ const tolerance = (len: number) => (len < 5 ? 0 : len <= 8 ? 1 : 2);
 const letters = (s: string) => fold(s).replace(/[^a-z]/g, "");
 const initialsOf = (parts: string[]) => parts.flatMap((p) => p.split(/[-\s]+/u)).filter(Boolean).map((p) => fold(p)[0]).join("");
 
+/** Initials of the words of a known name, capitals inside a word counting as word starts ("FairDeal" → "fd"). */
+function wordInitials(e: Entry): string {
+  const words = e.value.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2").split(/[\s-]+/u).filter((w) => w && !/^(sas|sarl|sa|sasu|eurl|sci|snc|gie|de|du|des|la|le|les|et|d|l)$/i.test(w));
+  return words.length >= 2 ? words.map((w) => fold(w)[0]).join("") : "";
+}
+
+function isSubsequence(needle: string, hay: string) {
+  let i = 0;
+  for (const c of hay) if (c === needle[i]) i++;
+  return i === needle.length;
+}
+
 function isAbbreviation(short: string, long: string) {
   const a = short.split(" "), b = long.split(" ");
   if (!a.length || a.length > b.length || a.join(" ") === b.join(" ")) return false;
@@ -91,6 +106,7 @@ export class EntityResolver {
   }
 
   update(known: Known[]) {
+    this.known = [...known];
     const seen = new Set<string>();
     this.entries = [];
     this.people = [];
@@ -101,15 +117,39 @@ export class EntityResolver {
       seen.add(`${k.category}:${key}`);
       this.entries.push({ category: k.category, value: k.value.trim(), key });
       const parts = k.value.trim().replace(/\s+/g, " ").split(" ");
-      // Only full names (two parts or more) can be the target of a partial form.
+      // Targets of partial forms: full names (two parts or more), and a compound first name on
+      // its own ("Pierre-Antoine" is the target of "PA").
       if (k.category === "PER" && parts.length >= 2 && !/^\p{L}\.?$/u.test(parts[0]!)) {
         this.people.push({ value: k.value.trim(), first: foldKey(parts[0]!), last: foldKey(parts.slice(1).join(" ")), initials: initialsOf(parts), firstInitials: initialsOf([parts[0]!]) });
+      } else if (k.category === "PER" && parts.length === 1 && /^\p{L}{2,}(?:-\p{L}{2,})+$/u.test(parts[0]!)) {
+        this.people.push({ value: k.value.trim(), first: foldKey(parts[0]!), last: "", initials: initialsOf(parts), firstInitials: initialsOf(parts) });
       }
     }
   }
 
   get size() {
     return this.entries.length;
+  }
+
+  private known: Known[] = [];
+
+  /** A resolver that also knows `more` (names found in the text being processed). */
+  extended(more: Known[]): EntityResolver {
+    return new EntityResolver([...this.known, ...more]);
+  }
+
+  /**
+   * The category this exact value is already known under, when it is known under one only
+   * (a model that calls a known person an organisation keeps the person's token).
+   */
+  knownCategory(value: string): Category | null {
+    const cats = new Set(this.entries.filter((e) => e.key === resolutionKey(e.category, value)).map((e) => e.category));
+    if (cats.size === 1) return [...cats][0]!;
+    // Known both ways (an earlier message filed a person as an organisation): a value starting
+    // with a known first name is a person.
+    const first = foldKey(value.trim().split(/[\s-]+/u)[0] ?? "");
+    if (cats.has("PER") && FIRST_NAMES.has(first)) return "PER";
+    return null;
   }
 
   /** The single known entity a detected value stands for, or null (unknown, exact, or ambiguous). */
@@ -119,15 +159,15 @@ export class EntityResolver {
     if (!key) return null;
     const same = this.entries.filter((e) => e.category === category);
     if (same.some((e) => e.key === key)) return null; // already the same value: same token anyway
-    const found = new Map<string, LinkReason>();
-    const add = (v: string, r: LinkReason) => found.has(v) || found.set(v, r);
+    const found = new Map<string, { reason: LinkReason; category: Category }>();
+    const add = (v: string, r: LinkReason, c: Category = category) => found.has(v) || found.set(v, { reason: r, category: c });
 
     const raw = value.trim();
     const compact = raw.replace(/[.\s-]/g, "");
     const looksLikeInitials = /^\p{Lu}{2,4}$/u.test(compact) && !ACRONYMS.has(compact.toLowerCase());
     if (category === "PER" || looksLikeInitials) {
       const ini = letters(compact);
-      if (looksLikeInitials) for (const p of this.people) if (p.initials === ini || p.firstInitials === ini) add(p.value, "initials");
+      if (looksLikeInitials) for (const p of this.people) if (p.initials === ini || p.firstInitials === ini) add(p.value, "initials", "PER");
     }
     if (category === "PER" && !looksLikeInitials) {
       const tokens = key.split(" ");
@@ -149,7 +189,10 @@ export class EntityResolver {
     if (category !== "PER" && !looksLikeInitials) for (const e of same) if (isAbbreviation(key, e.key)) add(e.value, "abbreviation");
     if (category !== "PER" && looksLikeInitials) {
       const ini = letters(compact);
-      for (const e of same) if (e.key.split(" ").length >= 2 && e.key.split(" ").map((w) => w[0]).join("") === ini) add(e.value, "initials");
+      // Word initials first: "NI" for Nova Industrie, "FD" for FairDeal (capitals inside one word).
+      for (const e of same) if (wordInitials(e) === ini) add(e.value, "initials");
+      // Then one word written in one piece: "FD" for "fairdeal" (first letter, then the others in order).
+      if (!found.size) for (const e of same) if (!e.key.includes(" ") && e.key.length >= 5 && e.key[0] === ini[0] && isSubsequence(ini.slice(1), e.key.slice(1))) add(e.value, "initials");
     }
     if (!found.size) {
       const max = tolerance(key.length);
@@ -158,8 +201,8 @@ export class EntityResolver {
           if (e.key[0] === key[0] && e.key.split(" ").length === key.split(" ").length && editDistance(key, e.key, max) <= max) add(e.value, "typo");
     }
     if (found.size !== 1) return null;
-    const [[canonical, reason]] = [...found.entries()] as [[string, LinkReason]];
-    return { canonical, reason };
+    const [[canonical, { reason, category: cat }]] = [...found.entries()] as [[string, { reason: LinkReason; category: Category }]];
+    return { canonical, reason, category: cat };
   }
 
   /**

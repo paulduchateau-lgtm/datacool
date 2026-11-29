@@ -48,6 +48,7 @@ export interface LiteOptions {
 }
 
 const rules = new RuleRecognizer();
+const LINKABLE_CATS = new Set(["PER", "ORG", "PRJ"]);
 const heuristics = new HeuristicRecognizer();
 
 export class DatacoolLite {
@@ -94,7 +95,23 @@ export class DatacoolLite {
   /** `separate`: values the user chose to keep apart from what they were linked to. */
   async pseudonymize(text: string, opts: { separate?: string[] } = {}): Promise<Pseudonymized> {
     const separate = new Set((opts.separate ?? []).map((v) => v.trim()));
-    const spans = await this.analyze(text);
+    let spans = await this.analyze(text);
+    // Names found in this very text count at once: "Pierre-Antoine … PA" in one message.
+    let resolver = this.o.resolver;
+    if (resolver) {
+      const found = spans
+        .filter((s) => (s.category === "PER" || s.category === "ORG" || s.category === "PRJ") && !s.detector.startsWith("resolver."))
+        .map((s) => ({ category: s.category, value: text.slice(s.start, s.end) }))
+        .filter((k) => !resolver!.link(k.category, k.value) && !resolver!.knownCategory(k.value)); // already known: nothing to learn
+      // Learn only the names that are not themselves a variant of another one found here ("PA"
+      // is not learnt as a person when "Pierre-Antoine" is in the same text).
+      const learnt = found.filter((k, i) => !resolver!.extended(found.filter((_, j) => j !== i)).link(k.category, k.value));
+      const wider = resolver.extended(learnt);
+      if (wider.size > resolver.size) {
+        resolver = wider;
+        spans = consolidate([...spans, ...(wider.recognizer().analyze(text) as Span[])]);
+      }
+    }
     const detections: Detection[] = [];
     let out = "";
     let cursor = 0;
@@ -102,7 +119,17 @@ export class DatacoolLite {
       const value = text.slice(s.start, s.end);
       const t: Transformation = s.secret ? "delete" : this.o.policy.rules[s.category];
       let replacement = value;
-      const link = t === "token" && !separate.has(value.trim()) ? (this.o.resolver?.link(s.category, value) ?? undefined) : undefined;
+      let link = t === "token" && !separate.has(value.trim()) ? (resolver?.link(s.category, value) ?? undefined) : undefined;
+      // Same value already known under another category (a person the model calls an organisation):
+      // keep the known category, hence the same token.
+      if (t === "token" && !link && resolver && LINKABLE_CATS.has(s.category)) {
+        const known = resolver.knownCategory(value);
+        if (known && known !== s.category && LINKABLE_CATS.has(known)) {
+          s.category = known;
+          link = { canonical: value, reason: "known_category", category: known };
+        }
+      }
+      if (link) s.category = link.category; // the variant is the known entity, with its category
       if (t === "token") replacement = await this.o.vault.tokenFor(s.category, link ? link.canonical : value);
       else if (t === "range") replacement = toRange(value);
       else if (t === "delete") replacement = DELETED;

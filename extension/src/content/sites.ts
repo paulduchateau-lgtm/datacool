@@ -56,9 +56,45 @@ export function lastAnswerOf(s: Site): string {
   for (const sel of s.answers) {
     const all = document.querySelectorAll<HTMLElement>(sel);
     const last = all[all.length - 1];
-    if (last) return last.innerText;
+    if (last) return readableText(last);
   }
   return "";
+}
+
+/** Not part of what the reader sees: screen-reader labels, icons, buttons, status regions. */
+const SKIP = '.sr-only, [aria-hidden="true"], button, svg, style, script, [role="status"], [role="tooltip"]';
+const BLOCK = new Set(["P", "LI", "H1", "H2", "H3", "H4", "H5", "H6", "PRE", "BLOCKQUOTE", "TR", "UL", "OL", "TABLE", "HR"]);
+
+/**
+ * The answer as the reader sees it. Leaves out what innerText would bring along on Claude: the
+ * "Claude a répondu" label for screen readers, the collapsible reasoning header (a group holding
+ * its toggle button), icon glyphs.
+ */
+export function readableText(root: HTMLElement): string {
+  let out = "";
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      out += (node as Text).data;
+      return;
+    }
+    if (!(node instanceof HTMLElement)) return;
+    if (node.matches(SKIP)) return;
+    if (node.getAttribute("role") === "group" && [...node.children].some((c) => c.tagName === "BUTTON")) return;
+    if (node.tagName === "BR") {
+      out += "\n";
+      return;
+    }
+    const block = BLOCK.has(node.tagName);
+    if (block) out += "\n";
+    node.childNodes.forEach(walk);
+    if (block) out += "\n";
+  };
+  walk(root);
+  return out
+    .replace(/[ \t\u00a0]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /** True when `target` is (inside) one of the site's send buttons. */
