@@ -23,9 +23,11 @@ export interface Settings {
   lang: string;
   /** Other sites the user turned datacool on for (host names): "Protéger" button on input fields. */
   customSites: string[];
+  /** On Claude, ChatGPT, Gemini: tell the AI, once per conversation, that the codes are pseudonyms (default true). */
+  llmNote: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { review: true, restoreInPage: false, amountRanges: false, sites: {}, ner: false, lang: "auto", customSites: [] };
+export const DEFAULT_SETTINGS: Settings = { review: true, restoreInPage: false, amountRanges: false, sites: {}, ner: false, lang: "auto", customSites: [], llmNote: true };
 
 export interface NerStatus {
   enabled: boolean;
@@ -74,7 +76,7 @@ export type ToPage =
   | { type: "page:settings"; settings: Settings };
 
 export type InterceptResult =
-  | { action: "pass"; reason: "off" | "nothing" } // protection off for this site, or nothing to protect
+  | { action: "pass"; reason: "off" | "nothing"; nerOff?: boolean } // protection off for this site, or nothing to protect
   | { action: "send"; id: string; text: string } // no review: send this text now
   | { action: "review"; id: string } // wait for the side panel
   | { action: "block"; code: "locked" | "setup" | "no_panel" | "transmission_blocked" | "ner_unavailable" | "ner_missing" | "error"; category?: string };

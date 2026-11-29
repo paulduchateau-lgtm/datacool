@@ -103,7 +103,7 @@ for (const [lang, description] of Object.entries(DESCRIPTIONS)) {
 const manifest = {
   manifest_version: 3,
   name: "__MSG_extName__",
-  version: "0.2.2",
+  version: "0.2.3",
   description: "__MSG_extDescription__",
   default_locale: "fr",
   minimum_chrome_version: "116",

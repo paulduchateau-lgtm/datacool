@@ -6,14 +6,34 @@ Antes de que un mensaje salga hacia Claude, ChatGPT o Gemini, la extensión sust
 
 ## Instalación
 
-1. Descarga el zip desde la [página de versiones](https://github.com/paulduchateau-lgtm/datacool/releases/latest) y descomprímelo en una carpeta que vayas a conservar (Chrome lee la extensión desde esa carpeta).
-2. En Chrome, abre `chrome://extensions` y activa el modo de desarrollador (arriba a la derecha).
-3. Haz clic en «Cargar descomprimida» y elige la carpeta descomprimida (la que contiene `manifest.json`).
-4. Fija el icono de datacool y luego recarga las pestañas de Claude, ChatGPT o Gemini que ya estuvieran abiertas.
+Calcula cinco minutos, más la descarga del modelo de detección (580 MB). La extensión aún no está en la Chrome Web Store: se instala en modo de desarrollador, desde una carpeta de tu ordenador.
 
-Cada versión indica la huella SHA-256 del zip. Para actualizar: sustituye el contenido de la misma carpeta, haz clic en el botón de recarga de la extensión en `chrome://extensions` y luego recarga las pestañas abiertas. Tu cofre y tu diccionario se conservan. Cargarla desde otra carpeta da una extensión nueva, con el cofre vacío.
+### 1. Obtener la carpeta de la extensión
 
-Desde el código fuente:
+1. Abre la [última versión](https://github.com/paulduchateau-lgtm/datacool/releases/latest). En «Assets», haz clic en `datacool-extension-<versión>.zip`.
+2. Descomprime el zip (doble clic en Mac; clic derecho y luego «Extraer todo» en Windows). Obtienes una carpeta que contiene `manifest.json`.
+3. Guarda esa carpeta donde vaya a quedarse, por ejemplo en `Documentos`. Chrome lee la extensión desde esa carpeta cada vez que arranca: si se mueve o se borra, la extensión desaparece.
+
+### 2. Añadirla a Chrome
+
+1. Escribe `chrome://extensions` en la barra de direcciones.
+2. Arriba a la derecha, activa «Modo de desarrollador».
+3. Haz clic en «Cargar descomprimida» y elige la carpeta del paso 1.
+4. datacool aparece en la lista. Para tener su icono a la vista, haz clic en la pieza de puzle a la derecha de la barra de direcciones y luego en la chincheta junto a datacool.
+5. Recarga las pestañas de Claude, ChatGPT o Gemini que ya estuvieran abiertas.
+
+### 3. Prepararla
+
+1. Haz clic en el icono de datacool: el panel se abre a la derecha de la página.
+2. Elige una frase secreta de al menos 12 caracteres y haz clic en «Crear el cofre». No se guarda en ningún sitio: si la olvidas, los códigos ya creados no podrán volver a traducirse.
+3. Los ajustes se abren en «Detección de nombres». Haz clic en «Descargar desde Hugging Face (580 MB)» y acepta el acceso a huggingface.co que Chrome pide para esa descarga. **Sin este modelo, solo se sustituyen los nombres de tu diccionario, los correos, los teléfonos y los identificadores**: un nombre como «Paul» sale en claro. Mientras falte el modelo, el panel lo indica arriba.
+4. Opcional: en la misma pestaña, enumera las personas, empresas y proyectos que siempre deben sustituirse, con sus apodos (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). También puedes importar un archivo JSON `[{ "category": "PER", "term": "…" }]`.
+
+### Actualizar
+
+Descarga el nuevo zip y sustituye el contenido de la **misma carpeta**. En `chrome://extensions`, haz clic en el botón de recarga de datacool y recarga las pestañas abiertas. El cofre y el diccionario se conservan. Cargar la extensión desde otra carpeta crea una nueva, con el cofre vacío. Cada versión indica la huella SHA-256 del zip.
+
+### Desde el código fuente
 
 ```bash
 cd extension
@@ -21,20 +41,21 @@ npm install
 npm run build
 ```
 
-Después carga `extension/dist` de la misma manera.
+Después carga `extension/dist` del mismo modo.
 
 ## Uso
 
-1. Haz clic en el icono: se abre el panel. Elige una frase de contraseña (12 caracteres como mínimo). No se guarda en ningún sitio: si la olvidas, los códigos ya creados no se pueden volver a leer.
-2. En «Diccionario y ajustes», enumera las personas, empresas y proyectos que hay que sustituir siempre, con sus apodos (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). También puedes importar un archivo JSON `[{ "category": "PER", "term": "…" }]`.
-3. Escribe en el sitio como siempre, con el panel abierto. Al enviar, el panel muestra lo que se va a sustituir: «Enviar la versión protegida» o «Cancelar».
-4. La respuesta en claro aparece en el panel, en «Última respuesta, en claro».
+1. Escribe en Claude, ChatGPT o Gemini como siempre, con el panel abierto.
+2. Al enviar, el panel muestra lo que se va a sustituir: «Enviar la versión protegida» o «Cancelar».
+3. La respuesta aparece en claro en el panel, en «Última respuesta, en claro».
+
+En el primer mensaje de una conversación que contiene códigos, datacool añade una frase que explica a la IA que son seudónimos que debe reutilizar tal cual. Sin ella, la IA suele empezar extrañándose. Se desactiva en «Diccionario y ajustes».
 
 La interfaz sigue el idioma del navegador (francés, inglés, español, alemán, italiano, portugués); «Diccionario y ajustes» te permite elegir otro.
 
 ### En cualquier sitio
 
-Claude, ChatGPT y Gemini están protegidos de entrada: el envío se intercepta. Para otro sitio (un CRM, un webmail, Mission OS…), abre el panel en ese sitio y haz clic en «Activar en este sitio». Chrome pide acceso solo a ese sitio; «Desactivar en este sitio» lo devuelve.
+Claude, ChatGPT y Gemini están protegidos de entrada: el envío se intercepta. Para otro sitio (un CRM, un webmail, Mission OS…), haz clic en el icono de datacool en la barra de herramientas de Chrome, estando en ese sitio: el panel se abre con el botón «Activar en este sitio». Haz clic en él. Chrome pide acceso solo a ese sitio; «Desactivar en este sitio» lo devuelve.
 
 En un sitio que hayas activado, aparece un botón «Proteger» en la esquina del campo en el que escribes (área de texto, campo de texto, editor enriquecido; nunca un campo de contraseña). Sustituye el texto del campo por su versión protegida, tras revisarla en el panel. Después envías con el propio botón del sitio: en un sitio desconocido, datacool no adivina qué desencadena un envío, así que nunca envía nada por sí mismo. Atajo: ⌘⇧E (Ctrl+Shift+E), que puedes cambiar en `chrome://extensions/shortcuts`.
 

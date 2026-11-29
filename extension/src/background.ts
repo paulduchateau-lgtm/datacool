@@ -146,7 +146,7 @@ async function onIntercept(text: string, site: string, tabId: number, field = fa
   }
   const r = await c.protect(text);
   if (!r.ok) return { action: "block", code: r.code, category: r.category };
-  if (!r.detections.length && !r.warnings) return { action: "pass", reason: "nothing" };
+  if (!r.detections.length && !r.warnings) return { action: "pass", reason: "nothing", nerOff: !s.ner };
   const id = newId();
   if (!s.review) return { action: "send", id, text: r.text };
   if (!panels.size) return { action: "block", code: "no_panel" };

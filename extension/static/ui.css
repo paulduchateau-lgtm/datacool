@@ -63,3 +63,5 @@ label.check input { margin-top: 3px; }
 .linked { color: var(--ink-2); }
 .why { display: inline-block; font-size: 11px; line-height: 16px; color: var(--brand-ink); background: #fff7d6; border: 1px solid var(--brand-ink); border-radius: 999px; padding: 0 7px; margin-top: 3px; }
 .link.small { font-size: 12px; }
+#ner-section.focus { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 10px; }
+#ner-section { scroll-margin-top: 24px; }

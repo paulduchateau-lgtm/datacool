@@ -6,14 +6,34 @@ Avant qu'un message parte vers Claude, ChatGPT ou Gemini, l'extension remplace l
 
 ## Installer
 
-1. Télécharger `datacool-extension-0.1.0.zip` depuis la [page des versions](https://github.com/paulduchateau-lgtm/datacool/releases/latest) et le décompresser dans un dossier que vous garderez (Chrome lit l'extension depuis ce dossier).
-2. Dans Chrome, ouvrir `chrome://extensions` et activer le mode développeur (en haut à droite).
-3. « Charger l'extension non empaquetée », choisir le dossier décompressé (celui qui contient `manifest.json`).
-4. Épingler l'icône datacool, puis recharger les onglets Claude, ChatGPT ou Gemini déjà ouverts.
+Comptez cinq minutes, plus le téléchargement du modèle de détection (580 Mo). L'extension n'est pas encore sur le Chrome Web Store : elle s'installe en mode développeur, depuis un dossier de votre ordinateur.
 
-L'empreinte SHA-256 du zip est donnée avec chaque version. Pour une nouvelle version : remplacer le contenu du dossier, cliquer sur le bouton de rechargement de l'extension dans `chrome://extensions`, puis recharger les onglets ouverts. Le coffre et le dictionnaire sont conservés.
+### 1. Récupérer le dossier de l'extension
 
-Depuis les sources :
+1. Ouvrez la [dernière version](https://github.com/paulduchateau-lgtm/datacool/releases/latest). Sous « Assets », cliquez sur `datacool-extension-<version>.zip`.
+2. Décompressez le zip (double-clic sur Mac, clic droit puis « Extraire tout » sur Windows). Vous obtenez un dossier qui contient `manifest.json`.
+3. Rangez ce dossier là où il restera, par exemple dans `Documents`. Chrome lit l'extension depuis ce dossier à chaque démarrage : s'il est déplacé ou supprimé, l'extension disparaît.
+
+### 2. L'ajouter à Chrome
+
+1. Tapez `chrome://extensions` dans la barre d'adresse.
+2. En haut à droite, activez « Mode développeur ».
+3. Cliquez sur « Charger l'extension non empaquetée » et choisissez le dossier de l'étape 1.
+4. datacool apparaît dans la liste. Pour garder son icône en vue, cliquez sur la pièce de puzzle à droite de la barre d'adresse, puis sur l'épingle à côté de datacool.
+5. Rechargez les onglets Claude, ChatGPT ou Gemini déjà ouverts.
+
+### 3. Le préparer
+
+1. Cliquez sur l'icône datacool : le panneau s'ouvre à droite de la page.
+2. Choisissez une phrase secrète de 12 caractères au moins, puis cliquez sur « Créer le coffre ». Elle n'est enregistrée nulle part : si vous l'oubliez, les codes déjà créés ne pourront plus être retraduits.
+3. Les réglages s'ouvrent sur « Détection des noms ». Cliquez sur « Télécharger depuis Hugging Face (580 Mo) » et acceptez l'accès à huggingface.co que Chrome demande pour ce téléchargement. **Sans ce modèle, seuls les noms de votre dictionnaire, les e-mails, les téléphones et les identifiants sont remplacés** : un prénom comme « Paul » part en clair. Tant que le modèle manque, le panneau le signale en haut.
+4. Facultatif : dans le même onglet, listez les personnes, entreprises et projets à toujours remplacer, avec leurs surnoms (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). Import possible d'un fichier JSON `[{ "category": "PER", "term": "…" }]`.
+
+### Mettre à jour
+
+Téléchargez le nouveau zip et remplacez le contenu du **même dossier**. Dans `chrome://extensions`, cliquez sur le bouton de rechargement de datacool, puis rechargez les onglets ouverts. Le coffre et le dictionnaire sont conservés. Charger l'extension depuis un autre dossier en crée une nouvelle, avec un coffre vide. L'empreinte SHA-256 du zip est donnée avec chaque version.
+
+### Depuis les sources
 
 ```bash
 cd extension
@@ -21,20 +41,21 @@ npm install
 npm run build
 ```
 
-Puis charger `extension/dist` de la même façon.
+Puis chargez `extension/dist` de la même façon.
 
 ## Utiliser
 
-1. Cliquer sur l'icône : le panneau s'ouvre. Choisir une phrase secrète (12 caractères au moins). Elle n'est enregistrée nulle part : l'oublier rend les codes déjà créés illisibles.
-2. Dans « Dictionnaire et réglages », lister les personnes, entreprises et projets à toujours remplacer, avec leurs surnoms (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). Import possible d'un fichier JSON `[{ "category": "PER", "term": "…" }]`.
-3. Écrire sur le site comme d'habitude, panneau ouvert. À l'envoi, le panneau affiche ce qui sera remplacé : « Envoyer la version protégée » ou « Annuler ».
-4. La réponse en clair s'affiche dans le panneau, sous « Dernière réponse ».
+1. Écrivez sur Claude, ChatGPT ou Gemini comme d'habitude, panneau ouvert.
+2. À l'envoi, le panneau montre ce qui sera remplacé : « Envoyer la version protégée » ou « Annuler ».
+3. La réponse s'affiche en clair dans le panneau, sous « Dernière réponse, en clair ».
+
+Au premier message d'une conversation qui contient des codes, datacool ajoute une phrase qui explique à l'IA qu'il s'agit de pseudonymes à reprendre tels quels. Sans elle, l'IA commence souvent par s'en étonner. Elle se désactive dans « Dictionnaire et réglages ».
 
 L'interface suit la langue du navigateur (français, anglais, espagnol, allemand, italien, portugais) ; « Dictionnaire et réglages » permet d'en choisir une autre.
 
 ### Sur n'importe quel site
 
-Claude, ChatGPT et Gemini sont protégés d'office : l'envoi est intercepté. Pour un autre site (un CRM, une messagerie, Mission OS…), ouvrez le panneau sur ce site et cliquez sur « Activer sur ce site ». Chrome demande l'accès à ce site seulement ; « Désactiver sur ce site » le rend.
+Claude, ChatGPT et Gemini sont protégés d'office : l'envoi est intercepté. Pour un autre site (un CRM, une messagerie, Mission OS…), cliquez sur l'icône datacool dans la barre d'outils de Chrome, sur ce site : le panneau s'ouvre avec le bouton « Activer sur ce site ». Cliquez dessus. Chrome demande l'accès à ce site seulement ; « Désactiver sur ce site » le rend.
 
 Sur un site activé, un bouton « Protéger » apparaît dans le coin du champ où vous écrivez (zone de texte, champ texte, éditeur riche ; jamais un champ de mot de passe). Il remplace le texte du champ par sa version protégée, après relecture dans le panneau. Vous envoyez ensuite avec le bouton du site : sur un site inconnu, datacool ne devine pas ce qui déclenche un envoi, donc il n'envoie rien lui-même. Raccourci : ⌘⇧E (Ctrl+Maj+E), modifiable dans `chrome://extensions/shortcuts`.
 

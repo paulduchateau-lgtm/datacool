@@ -41,9 +41,9 @@ async function load() {
   $("stats").textContent = ready ? t("opt.stats")(st.terms, st.mappings) : "";
   if (ready) $<HTMLTextAreaElement>("dict").value = formatDictionary(await ask<Term[]>({ type: "panel:dictionary" }));
 
-  const bind = (id: string, key: "review" | "amountRanges" | "restoreInPage") => {
+  const bind = (id: string, key: "review" | "amountRanges" | "restoreInPage" | "llmNote") => {
     const el = $<HTMLInputElement>(id);
-    el.checked = settings[key];
+    el.checked = settings[key] !== false && (key === "llmNote" || !!settings[key]);
     el.onchange = () => {
       settings = { ...settings, [key]: el.checked };
       void saveSettings();
@@ -53,6 +53,12 @@ async function load() {
   bind("s-review", "review");
   bind("s-amounts", "amountRanges");
   bind("s-inpage", "restoreInPage");
+  bind("s-llmnote", "llmNote");
+  // Opened from the panel's "install name detection" callout: go straight to that section.
+  if (location.hash === "#ner") {
+    $("ner-section").scrollIntoView({ block: "start" });
+    $("ner-section").classList.add("focus");
+  }
 
   $("sites").replaceChildren(
     ...HOSTS.map(([host, name]) => {

@@ -45,6 +45,17 @@ async function activeTab() {
   $("where").textContent = SITES[host] ?? (host || "");
 }
 
+const openNerSettings = () => void chrome.tabs.create({ url: chrome.runtime.getURL("options.html#ner") });
+
+/** Without the name model, only dictionary names are caught: say so, in plain sight. */
+function renderNudge(s: Status) {
+  const off = s.state !== "ready" || (s.ner.installed && s.ner.enabled);
+  $("ner-nudge").hidden = off;
+  if (off) return;
+  $("nudge-title").textContent = s.ner.installed ? t("nudge.titleOff") : t("nudge.title");
+  $("nudge-go").textContent = s.ner.installed ? t("nudge.goOff") : t("nudge.go");
+}
+
 function show(state: Status["state"]) {
   for (const id of ["setup", "locked", "ready"]) $(id).hidden = id !== state;
   $("foot").hidden = state !== "ready";
@@ -161,6 +172,7 @@ async function refresh() {
     document.documentElement.dataset.localized = "1";
   }
   show(s.state);
+  renderNudge(s);
   if (s.state === "ready") renderPending(await ask<Pending | null>({ type: "panel:pending" }));
   await renderSite();
 }
@@ -194,7 +206,7 @@ $("setup-go").onclick = async () => {
   const r = await ask<{ ok?: boolean; error?: string }>({ type: "panel:setup", passphrase: a });
   $("setup-go").textContent = t("setup.go");
   if (!r.ok) $("setup-error").textContent = t("setup.errFail");
-  else void chrome.runtime.openOptionsPage();
+  else openNerSettings();
 };
 
 const unlock = async () => {
@@ -246,6 +258,7 @@ $("a-selection").onclick = async () => {
   $("a-text").textContent = r.text;
   $("a-issues").textContent = [r.unknown ? t("read.unknown")(r.unknown) : "", r.altered ? t("read.altered")(r.altered) : ""].filter(Boolean).join(" · ");
 };
+$("nudge-go").onclick = openNerSettings;
 $("open-options").onclick = () => void chrome.runtime.openOptionsPage();
 $("lock").onclick = () => void ask({ type: "panel:lock" });
 

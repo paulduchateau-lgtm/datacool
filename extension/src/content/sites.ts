@@ -1,7 +1,8 @@
 /**
  * Where each site keeps its input box, its send button and its answers. These selectors follow
- * the sites' current markup and will break when a site changes it: in that case the extension
- * blocks the send (it cannot read or replace the text) rather than letting the original through.
+ * the sites' current markup and will break when a site changes it. When the input box can no
+ * longer be found, Enter in any editable field is held back and reported (src/content/index.ts);
+ * a click on a send button that no selector matches cannot be caught.
  */
 export interface Site {
   host: string;
@@ -19,11 +20,27 @@ export const ADAPTERS: Site[] = [
   },
   {
     host: "chatgpt.com",
-    // Desktop signed in: ProseMirror (#prompt-textarea). Signed out (checked 29 Nov. 2026): a plain
-    // textarea named "prompt", send button labelled "Envoyer un message".
-    composer: ['#prompt-textarea[contenteditable="true"]', "#prompt-textarea", 'textarea[name="prompt"]'],
-    send: ['[data-testid="send-button"]', "#composer-submit-button", 'button[aria-label="Envoyer un message"]', 'button[aria-label="Send message"]', 'button[aria-label="Send prompt"]'],
-    answers: ['[data-message-author-role="assistant"]'],
+    // Signed in (checked 30 Nov. 2026): ProseMirror editor without the old #prompt-textarea id,
+    // marked data-composer-markdown; send button = the composer form's submit button (aria-label
+    // "Envoyer" in French, so matched by structure, not by label); answers in [data-response-body].
+    // Signed out: a plain textarea ("prompt", or #mobile-composer-prompt).
+    composer: [
+      'form [data-composer-markdown][contenteditable="true"]',
+      'form .ProseMirror[contenteditable="true"]',
+      '#prompt-textarea[contenteditable="true"]',
+      "#prompt-textarea",
+      'textarea[name="prompt"]',
+      "textarea#mobile-composer-prompt",
+    ],
+    send: [
+      '[data-testid="send-button"]',
+      "#composer-submit-button",
+      'form:has([data-composer-markdown], #prompt-textarea, textarea[name="prompt"], #mobile-composer-prompt) button[type="submit"]',
+      'button[aria-label="Envoyer un message"]',
+      'button[aria-label="Send message"]',
+      'button[aria-label="Send prompt"]',
+    ],
+    answers: ["[data-response-body]", "[data-dil-response]", '[data-message-author-role="assistant"]'],
   },
   {
     host: "gemini.google.com",

@@ -31,11 +31,14 @@ Datacool Lite protège ce que Mission OS envoie aux modèles. Ce que l'utilisate
    - Sur une application qui stocke les données (Mission OS, un CRM), ce sont les codes qui sont enregistrés ; ses fonctions travaillent alors sur des codes.
 11. **Interface en six langues (v0.2)** : français, anglais, espagnol, allemand, italien, portugais, selon la langue du navigateur ou le choix fait dans les réglages (`src/i18n.ts`, typé sur le français : une clé manquante casse la construction).
 
+12. **Consigne pour l'IA (v0.2.3, 30 nov. 2026)**, à la demande de Paul : face aux codes, les modèles commençaient souvent par s'étonner. Au premier message d'une conversation qui contient des codes, sur Claude, ChatGPT et Gemini, une phrase est ajoutée à la fin (dans la langue de l'interface) : ce sont des pseudonymes, à reprendre tels quels, sans commentaire. « Premier message » : aucun code n'est visible dans la page et l'adresse de la conversation n'a pas déjà reçu la consigne (`sessionStorage`). Réglage « Expliquer les codes à l'IA », activé par défaut. La phrase ne contient aucune donnée et ne figure pas dans l'aperçu de relecture.
+13. **Modèle de détection mis en avant (v0.2.3)** : tant qu'il n'est pas installé et activé, le panneau l'annonce en tête, avec un bouton qui ouvre les réglages sur la section « Détection des noms » ; la création du coffre y mène aussi. Le message « Rien à remplacer » précise alors que seuls les noms du dictionnaire sont reconnus.
+
 ## Limites connues (v0.1)
 
 - Ce que l'on tape dans la zone de saisie du site, le site le voit avant l'envoi et pourrait le transmettre (brouillons, saisie semi-automatique). Le panneau propose une zone « Rédiger ici » pour ce cas.
 - Les fichiers ne sont pas protégés. Un fichier collé ou déposé est retenu ; un fichier choisi par le bouton du site ne peut pas l'être, l'utilisateur est prévenu.
-- Les sélecteurs suivent le balisage actuel des sites et casseront quand il changera. Vérifiés le 29 nov. 2026, sans compte : ChatGPT (`textarea` « prompt ») et Gemini (éditeur Quill), insertion comprise. Claude demande une connexion : ses sélecteurs ne sont pas vérifiés, pas plus que ceux de ChatGPT connecté.
+- Les sélecteurs suivent le balisage actuel des sites et casseront quand il changera. Le 30 nov. 2026, ChatGPT connecté avait changé le sien (éditeur sans `#prompt-textarea`, bouton d'envoi sans `data-testid`) : l'Entrée n'était plus interceptée et le message partait en clair. Depuis la v0.2.3, quand la zone de saisie est introuvable, l'Entrée dans un champ modifiable est retenue et signalée ; un clic sur un bouton d'envoi qu'aucun sélecteur ne reconnaît ne peut pas l'être. Vérifiés connecté le 30 nov. 2026 : ChatGPT, Claude, Gemini.
 - Sans le modèle installé et activé, un nom absent du dictionnaire et sans forme reconnaissable part tel quel. Avec, des noms peuvent encore être manqués (un prénom isolé, un nom sans contexte).
 - Modèle : 580 Mo sur disque, 1,5 à 3 Go de mémoire pendant l'usage. Ordinateur seulement.
 - Dictionnaire saisi ou importé à la main ; pas de synchronisation avec Mission OS.

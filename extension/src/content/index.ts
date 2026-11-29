@@ -45,8 +45,31 @@ function triggerSend(composer: HTMLElement) {
   }
 }
 
-/** Replaces the input box with `text`, checks it, then sends. */
-async function sendProtected(text: string): Promise<boolean> {
+const TOKEN = /\[\[[A-Z]+_[0-9A-F]{6}\]\]/;
+const noteKey = () => `datacool-note:${location.pathname}`;
+
+/**
+ * The AI has already been told about the codes in this conversation when codes show in the page
+ * (earlier messages or answers), or when this conversation's address was marked after a note.
+ */
+function noteAlreadySent(): boolean {
+  try {
+    if (sessionStorage.getItem(noteKey())) return true;
+  } catch {
+    /* storage blocked: rely on the page */
+  }
+  return TOKEN.test(document.body.innerText);
+}
+
+/** Adds the one-time explanation for the AI to a protected message that contains codes. */
+function withNote(text: string): string {
+  if (!SITE || settings.llmNote === false || !TOKEN.test(text) || noteAlreadySent()) return text;
+  return `${text}\n\n${t("llm.note")}`;
+}
+
+/** Replaces the input box with `text` (plus the note for the AI, if due), checks it, then sends. */
+async function sendProtected(protectedText: string): Promise<boolean> {
+  const text = withNote(protectedText);
   const composer = SITE && composerOf(SITE);
   if (!composer) {
     notify(t("page.unreadable"), "block");
@@ -63,6 +86,13 @@ async function sendProtected(text: string): Promise<boolean> {
     return false;
   }
   triggerSend(composer);
+  if (text !== protectedText) {
+    try {
+      sessionStorage.setItem(noteKey(), "1");
+    } catch {
+      /* the page will show the codes from now on */
+    }
+  }
   notify(t("page.sent"), "ok");
   return true;
 }
@@ -82,7 +112,7 @@ async function onSendAttempt() {
       case "pass":
         triggerSend(composer);
         // Say it: a silent pass looks exactly like an extension that does not run.
-        if (r.reason === "nothing") notify(t("page.nothing"), "info");
+        if (r.reason === "nothing") notify(t(r.nerOff ? "page.nothingNoNer" : "page.nothing"), r.nerOff ? "warn" : "info");
         return;
       case "send":
         await sendProtected(r.text);
@@ -117,7 +147,9 @@ function startKnownSite(site: NonNullable<typeof SITE>) {
     "keydown",
     (e) => {
       if (bypass || !protectedHere() || e.key !== "Enter" || e.shiftKey || e.isComposing || e.altKey) return;
-      if (!isComposerTarget(site, e.target)) return;
+      // Selectors out of date (the site changed its markup): Enter in any editable field, while
+      // the site's input box cannot be found, is held back and reported instead of going out as is.
+      if (!isComposerTarget(site, e.target) && !(editableOf(e.target) && !composerOf(site))) return;
       intercept(e);
     },
     true,

@@ -6,14 +6,34 @@ Antes de uma mensagem seguir para o Claude, o ChatGPT ou o Gemini, a extensão s
 
 ## Instalar
 
-1. Descarregue o zip da [página de versões](https://github.com/paulduchateau-lgtm/datacool/releases/latest) e descompacte-o numa pasta que vai manter (o Chrome lê a extensão a partir dessa pasta).
-2. No Chrome, abra `chrome://extensions` e ative o modo de programador (no canto superior direito).
-3. Clique em «Carregar expandida» e escolha a pasta descompactada (a que contém `manifest.json`).
-4. Fixe o ícone do datacool e, depois, recarregue os separadores do Claude, do ChatGPT ou do Gemini que já estavam abertos.
+Conte com cinco minutos, mais a transferência do modelo de deteção (580 MB). A extensão ainda não está na Chrome Web Store: instala-se em modo de programador, a partir de uma pasta do seu computador.
 
-Cada versão indica a impressão digital SHA-256 do zip. Para atualizar: substitua o conteúdo da mesma pasta, clique no botão de recarregar da extensão em `chrome://extensions` e, depois, recarregue os separadores abertos. O seu cofre e o seu dicionário são mantidos. Carregá-la a partir de outra pasta cria uma nova extensão, com um cofre vazio.
+### 1. Obter a pasta da extensão
 
-A partir do código-fonte:
+1. Abra a [versão mais recente](https://github.com/paulduchateau-lgtm/datacool/releases/latest). Em «Assets», clique em `datacool-extension-<versão>.zip`.
+2. Descompacte o zip (duplo clique no Mac; clique direito e depois «Extrair tudo» no Windows). Obtém uma pasta que contém `manifest.json`.
+3. Guarde esta pasta onde vai ficar, por exemplo em `Documentos`. O Chrome lê a extensão a partir desta pasta sempre que arranca: se for movida ou apagada, a extensão desaparece.
+
+### 2. Adicioná-la ao Chrome
+
+1. Escreva `chrome://extensions` na barra de endereço.
+2. No canto superior direito, ative o modo de programador («Developer mode»).
+3. Clique no botão para carregar uma extensão descompactada («Load unpacked») e escolha a pasta do passo 1.
+4. O datacool aparece na lista. Para manter o ícone à vista, clique na peça de puzzle à direita da barra de endereço e depois no pin ao lado do datacool.
+5. Recarregue os separadores do Claude, ChatGPT ou Gemini que já estavam abertos.
+
+### 3. Prepará-la
+
+1. Clique no ícone do datacool: o painel abre à direita da página.
+2. Escolha uma frase secreta com pelo menos 12 caracteres e clique em «Criar o cofre». Não fica guardada em lado nenhum: se a esquecer, os códigos já criados deixam de poder ser traduzidos de volta.
+3. As definições abrem em «Deteção de nomes». Clique em «Transferir do Hugging Face (580 MB)» e aceite o acesso a huggingface.co que o Chrome pede para esta transferência. **Sem este modelo, só são substituídos os nomes do seu dicionário, os e-mails, os telefones e os identificadores**: um nome como «Paul» sai em claro. Enquanto o modelo faltar, o painel indica-o no topo.
+4. Opcional: no mesmo separador, liste as pessoas, empresas e projetos a substituir sempre, com as suas alcunhas (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). Também pode importar um ficheiro JSON `[{ "category": "PER", "term": "…" }]`.
+
+### Atualizar
+
+Transfira o novo zip e substitua o conteúdo da **mesma pasta**. Em `chrome://extensions`, clique no botão de recarregar do datacool e recarregue os separadores abertos. O cofre e o dicionário mantêm-se. Carregar a extensão a partir de outra pasta cria uma nova, com o cofre vazio. Cada versão indica a impressão digital SHA-256 do zip.
+
+### A partir do código-fonte
 
 ```bash
 cd extension
@@ -25,16 +45,17 @@ Depois carregue `extension/dist` da mesma forma.
 
 ## Utilizar
 
-1. Clique no ícone: o painel abre-se. Escolha uma frase-passe (pelo menos 12 caracteres). Não é guardada em lado nenhum: se a esquecer, os códigos já criados deixam de poder ser lidos.
-2. Em «Dicionário e definições», indique as pessoas, empresas e projetos a substituir sempre, com as suas alcunhas (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). Também pode importar um ficheiro JSON `[{ "category": "PER", "term": "…" }]`.
-3. Escreva no site como habitualmente, com o painel aberto. Quando envia, o painel mostra o que vai ser substituído: «Enviar a versão protegida» ou «Cancelar».
-4. A resposta em claro aparece no painel, em «Última resposta, em claro».
+1. Escreva no Claude, ChatGPT ou Gemini como de costume, com o painel aberto.
+2. Ao enviar, o painel mostra o que vai ser substituído: «Enviar a versão protegida» ou «Cancelar».
+3. A resposta aparece em claro no painel, em «Última resposta, em claro».
+
+Na primeira mensagem de uma conversa que contém códigos, o datacool acrescenta uma frase que explica à IA que são pseudónimos a reutilizar tal como estão. Sem ela, a IA começa muitas vezes por estranhar. Desativa-se em «Dicionário e definições».
 
 A interface segue a língua do navegador (francês, inglês, espanhol, alemão, italiano, português); «Dicionário e definições» permite escolher outra.
 
 ### Em qualquer site
 
-O Claude, o ChatGPT e o Gemini estão protegidos de origem: o envio é intercetado. Para outro site (um CRM, um webmail, o Mission OS…), abra o painel nesse site e clique em «Ativar neste site». O Chrome pede acesso apenas a esse site; «Desativar neste site» retira-o.
+O Claude, o ChatGPT e o Gemini estão protegidos de origem: o envio é intercetado. Para outro site (um CRM, um webmail, o Mission OS…), clique no ícone do datacool na barra de ferramentas do Chrome, estando nesse site: o painel abre com o botão «Ativar neste site». Clique nele. O Chrome pede acesso apenas a esse site; «Desativar neste site» retira-o.
 
 Num site que ativou, aparece um botão «Proteger» no canto do campo onde está a escrever (área de texto, campo de texto, editor avançado; nunca um campo de palavra-passe). Substitui o texto do campo pela sua versão protegida, após revisão no painel. Depois envia com o próprio botão do site: num site desconhecido, o datacool não adivinha o que desencadeia um envio, por isso nunca envia nada sozinho. Atalho: ⌘⇧E (Ctrl+Shift+E), que pode alterar em `chrome://extensions/shortcuts`.
 

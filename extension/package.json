@@ -1,6 +1,6 @@
 {
   "name": "@datacool/extension",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Extension Chrome Datacool : pseudonymise les messages envoyés à Claude, ChatGPT et Gemini, et remet les vrais noms dans un panneau local.",
   "license": "Apache-2.0",

@@ -190,6 +190,19 @@ describe("Datacool extension on a chat-like page", () => {
     await p.close();
   });
 
+  it("site markup changed (input box not found): Enter is held back, nothing leaves", async () => {
+    const p = await bench();
+    const panel = await panelFor(p);
+    // Simulates a site update: the input box no longer matches the known selector.
+    await type(p, MESSAGE);
+    await p.evaluate(() => (document.getElementById("composer")!.id = "renamed-composer"));
+    await p.keyboard.press("Enter");
+    await p.waitForTimeout(800);
+    expect(await sent(p)).toEqual([]);
+    await panel.close();
+    await p.close();
+  });
+
   it("a message with nothing to protect goes through unchanged, without review", async () => {
     const p = await bench();
     await type(p, "Bonjour, peux-tu reformuler ce paragraphe ?");
@@ -208,7 +221,17 @@ describe("Datacool extension on a chat-like page", () => {
     await panel.waitForSelector("#review:not([hidden])");
     await panel.click("#r-send");
     await p.waitForFunction(() => (window as unknown as { sent: string[] }).sent.length === 1);
-    expect((await sent(p))[0]).toMatch(/^Note pour \[\[PER_5[0-9A-F]{5}\]\] : appeler \[\[ORG_5[0-9A-F]{5}\]\]\.$/);
+    // First message of the conversation with codes: the one-time explanation for the AI follows it.
+    const [first] = await sent(p);
+    expect(first).toMatch(/^Note pour \[\[PER_5[0-9A-F]{5}\]\] : appeler \[\[ORG_5[0-9A-F]{5}\]\]\.\s+\(Note : les éléments entre doubles crochets/);
+    expect(first).not.toMatch(/Hélène|Nova/);
+    // Second message in the same conversation: no note again.
+    await panel.fill("#c-text", "Relancer Hélène Marchetti demain.");
+    await panel.click("#c-go");
+    await panel.waitForSelector("#review:not([hidden])");
+    await panel.click("#r-send");
+    await p.waitForFunction(() => (window as unknown as { sent: string[] }).sent.length === 2);
+    expect((await sent(p))[1]).toMatch(/^Relancer \[\[PER_5[0-9A-F]{5}\]\] demain\.$/);
     await panel.close();
     await p.close();
   });
