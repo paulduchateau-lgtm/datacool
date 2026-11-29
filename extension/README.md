@@ -4,13 +4,22 @@ Avant qu'un message parte vers Claude, ChatGPT ou Gemini, l'extension remplace l
 
 ## Installer
 
+1. Télécharger `datacool-extension-0.1.0.zip` depuis la [page des versions](https://github.com/paulduchateau-lgtm/datacool/releases/latest) et le décompresser dans un dossier que vous garderez (Chrome lit l'extension depuis ce dossier).
+2. Dans Chrome, ouvrir `chrome://extensions` et activer le mode développeur (en haut à droite).
+3. « Charger l'extension non empaquetée », choisir le dossier décompressé (celui qui contient `manifest.json`).
+4. Épingler l'icône datacool, puis recharger les onglets Claude, ChatGPT ou Gemini déjà ouverts.
+
+L'empreinte SHA-256 du zip est donnée avec chaque version. Pour une nouvelle version : remplacer le contenu du dossier, cliquer sur le bouton de rechargement de l'extension dans `chrome://extensions`, puis recharger les onglets ouverts. Le coffre et le dictionnaire sont conservés.
+
+Depuis les sources :
+
 ```bash
 cd extension
 npm install
 npm run build
 ```
 
-Puis dans Chrome : `chrome://extensions`, activer le mode développeur, « Charger l'extension non empaquetée », choisir `extension/dist`. Épingler l'icône Datacool.
+Puis charger `extension/dist` de la même façon.
 
 ## Utiliser
 
