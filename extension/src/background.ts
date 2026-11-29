@@ -379,11 +379,12 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onDisconnect.addListener(() => panels.delete(port));
 });
 
-chrome.runtime.onInstalled.addListener(() => {
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-void badge();
-chrome.runtime.onStartup.addListener(() => void badge());
+// The toolbar icon opens the panel here rather than through openPanelOnActionClick: only a click the
+// extension handles itself grants activeTab, which lets the panel read the page's address and offer
+// "Activer sur ce site". sidePanel.open must run first, while the click still counts as a user gesture.
+chrome.action.onClicked.addListener((tab) => {
+  void chrome.sidePanel.open({ windowId: tab.windowId });
 });
-void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
 void badge();
 chrome.runtime.onStartup.addListener(() => void badge());
