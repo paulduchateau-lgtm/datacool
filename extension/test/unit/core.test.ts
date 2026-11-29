@@ -1,0 +1,101 @@
+import "fake-indexeddb/auto";
+import { describe, expect, it } from "vitest";
+import { Core, GENERATOR } from "../../src/core.js";
+import { formatDictionary, parseDictionary } from "../../src/dict.js";
+import { createKeyRecord, unlockWith } from "../../src/keyring.js";
+import { IdbMappingStore, openDb } from "../../src/store.js";
+
+// Fictitious data only (Nova Industrie project).
+let n = 0;
+const fresh = async () => new IdbMappingStore(await openDb(`t${n++}`));
+const MASTER = new Uint8Array(32).fill(7);
+
+describe("keyring", () => {
+  it("unlocks with the right passphrase only, and stores no secret", async () => {
+    const { record, master } = await createKeyRecord("phrase secrète de test", 1000);
+    expect(JSON.stringify(record)).not.toMatch(/phrase/);
+    expect(await unlockWith(record, "phrase secrète de test")).toEqual(master);
+    expect(await unlockWith(record, "phrase secrète de tesT")).toBeNull();
+  });
+
+  it("refuses a short passphrase", async () => {
+    await expect(createKeyRecord("trop court")).rejects.toThrow("passphrase_too_short");
+  });
+});
+
+describe("dictionary text", () => {
+  it("parses categories, defaults to person, drops duplicates and comments", () => {
+    const terms = parseDictionary("# équipe\nPER: Hélène Marchetti\nHélène\nORG:  Nova   Industrie \norg: oublié\nPER: hélène marchetti\nX");
+    expect(terms).toEqual([
+      { category: "PER", term: "Hélène Marchetti" },
+      { category: "PER", term: "Hélène" },
+      { category: "ORG", term: "Nova Industrie" },
+      { category: "PER", term: "org: oublié" },
+    ]);
+    expect(parseDictionary(formatDictionary(terms))).toEqual(terms);
+  });
+});
+
+describe("IndexedDB store", () => {
+  it("is unique on token and on digest", async () => {
+    const s = await fresh();
+    const row = { token: "[[PER_5ABCDE]]", category: "PER" as const, digest: "d1", sealed: new Uint8Array([1, 2]) };
+    expect(await s.insert(row)).toBe("ok");
+    expect(await s.insert({ ...row, token: "[[PER_5FFFFF]]" })).toBe("digest_taken");
+    expect(await s.insert({ ...row, digest: "d2" })).toBe("token_taken");
+    expect((await s.byToken("[[PER_5ABCDE]]"))?.digest).toBe("d1");
+    expect(await s.count()).toBe(1);
+  });
+});
+
+describe("Core", () => {
+  it("protects dictionary names and identifiers, keeps amounts, restores", async () => {
+    const store = await fresh();
+    const core = await Core.open(MASTER, store, false);
+    await core.setDictionary(parseDictionary("PER: Hélène Marchetti\nPER: Hélène\nORG: Nova Industrie"));
+    const r = await core.protect("Point avec Hélène Marchetti (Nova Industrie), budget 48 000 €, helene@nova.example, 06 12 34 56 78. Hélène valide.");
+    if (!r.ok) throw new Error(r.code);
+    expect(r.text).not.toMatch(/Hélène|Nova|helene@|06 12/);
+    expect(r.text).toContain("48 000 €");
+    expect(r.text).toMatch(new RegExp(`\\[\\[PER_${GENERATOR}[0-9A-F]{5}\\]\\]`));
+    const back = await core.restore(`Réponse : ${r.text}`);
+    expect(back.text).toBe("Réponse : Point avec Hélène Marchetti (Nova Industrie), budget 48 000 €, helene@nova.example, 06 12 34 56 78. Hélène valide.");
+    expect(back.unknown).toBe(0);
+  });
+
+  it("keeps tokens and dictionary across a restart; the store holds no clear value", async () => {
+    const store = await fresh();
+    const a = await Core.open(MASTER, store, false);
+    await a.setDictionary([{ category: "ORG", term: "Nova Industrie" }]);
+    const t1 = await a.protect("Nova Industrie");
+    const b = await Core.open(MASTER, store, false); // service worker restarted
+    expect(b.dictionary).toEqual([{ category: "ORG", term: "Nova Industrie" }]);
+    const t2 = await b.protect("nova industrie");
+    expect(t1.ok && t2.ok && t1.text === t2.text).toBe(true);
+    const raw = JSON.stringify(await store.byToken((t1 as { text: string }).text));
+    expect(raw).not.toMatch(/Nova/);
+    expect(new TextDecoder().decode((await store.getMeta("dictionary"))!)).not.toMatch(/Nova/);
+  });
+
+  it("another key cannot read the dictionary or the mappings", async () => {
+    const store = await fresh();
+    const a = await Core.open(MASTER, store, false);
+    await a.setDictionary([{ category: "ORG", term: "Nova Industrie" }]);
+    await expect(Core.open(new Uint8Array(32).fill(9), store, false)).rejects.toThrow();
+  });
+
+  it("amount ranges when asked", async () => {
+    const core = await Core.open(MASTER, await fresh(), true);
+    const r = await core.protect("Budget de 48 000 € HT.");
+    expect(r.ok && r.text).toContain("[montant : entre 10 k€ et 50 k€]");
+  });
+
+  it("deletes secrets and flags unknown tokens", async () => {
+    const core = await Core.open(MASTER, await fresh(), false);
+    const r = await core.protect("La clé sk_live_51HxyzABCDEF1234567890 ne doit pas circuler.");
+    expect(r.ok && r.text).toBe("La clé [supprimé] ne doit pas circuler.");
+    const back = await core.restore("Voir [[PER_5ABCDE]].");
+    expect(back.unknown).toBe(1);
+    expect(await core.resolve(["[[PER_5ABCDE]]", "pas un jeton"])).toEqual({});
+  });
+});

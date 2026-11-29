@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Datacool</title>
+  <link rel="stylesheet" href="ui.css" />
+</head>
+<body>
+  <header class="bar"><strong>Datacool</strong><span class="meta" id="where"></span></header>
+
+  <main id="setup" hidden>
+    <section class="stack">
+      <h1>Choisir une phrase secrète</h1>
+      <p>Elle chiffre la table qui relie chaque code à son vrai nom, dans ce navigateur. Datacool ne la garde pas : si vous l'oubliez, les codes déjà créés ne pourront plus être retraduits.</p>
+      <input type="password" id="setup-pass" autocomplete="new-password" placeholder="Au moins 12 caractères" />
+      <input type="password" id="setup-pass2" autocomplete="new-password" placeholder="La même, encore une fois" />
+      <div class="error" id="setup-error"></div>
+      <button class="primary" id="setup-go">Créer le coffre</button>
+    </section>
+  </main>
+
+  <main id="locked" hidden>
+    <section class="stack">
+      <h1>Datacool est verrouillé</h1>
+      <p>Rien ne part vers Claude, ChatGPT ou Gemini tant que le coffre est fermé.</p>
+      <input type="password" id="unlock-pass" autocomplete="current-password" placeholder="Phrase secrète" />
+      <div class="error" id="unlock-error"></div>
+      <button class="primary" id="unlock-go">Déverrouiller</button>
+    </section>
+  </main>
+
+  <main id="ready" hidden>
+    <section id="review" hidden>
+      <h1>Envoyer la version protégée ?</h1>
+      <dl class="rows">
+        <div><dt>Destination</dt><dd id="r-dest"></dd></div>
+        <div><dt>Contenu</dt><dd id="r-content"></dd></div>
+        <div><dt>Préparé</dt><dd class="okline" id="r-prepared">✓ dans ce navigateur, contrôles passés</dd></div>
+      </dl>
+      <div class="callout warn" id="r-warn" hidden>Un nom possible n'est pas dans votre dictionnaire et partira tel quel. Ajoutez-le au dictionnaire si c'est une personne ou une entreprise.</div>
+      <ul class="dets" id="r-dets"></ul>
+      <div class="preview"><span class="label">Ce que le site recevra</span><span id="r-preview"></span></div>
+      <button class="primary" id="r-send">Envoyer la version protégée</button>
+      <button class="ghost" id="r-cancel">Annuler</button>
+    </section>
+
+    <section id="notices"></section>
+
+    <section class="stack" id="compose">
+      <h2>Rédiger ici</h2>
+      <p class="muted">Ce que vous tapez dans la zone du site, le site le voit avant l'envoi. Écrit ici, le texte ne lui parvient qu'en version protégée.</p>
+      <textarea id="c-text" placeholder="Votre message…"></textarea>
+      <button class="secondary" id="c-go">Préparer l'envoi</button>
+      <div class="error" id="c-error"></div>
+    </section>
+
+    <section class="stack" id="read">
+      <div class="inline"><h2 style="margin:0">Dernière réponse, en clair</h2><button class="link" id="a-refresh">Actualiser</button></div>
+      <div class="answer" id="a-text"><span class="muted">Aucune réponse lue pour l'instant.</span></div>
+      <div class="muted" id="a-issues"></div>
+    </section>
+  </main>
+
+  <footer id="foot" hidden>
+    <button class="link" id="open-options">Dictionnaire et réglages</button>
+    <button class="link" id="lock">Verrouiller</button>
+  </footer>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

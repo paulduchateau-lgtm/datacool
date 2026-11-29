@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Banc de test Datacool</title>
+  <style>
+    body { font: 14px system-ui; max-width: 720px; margin: 40px auto; }
+    #composer { border: 1px solid #ccc; border-radius: 8px; padding: 10px; min-height: 60px; }
+    .user { background: #eef; padding: 6px; margin: 6px 0; } .answer { background: #efe; padding: 6px; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <!-- Imitates a chat site: a rich editor that handles paste itself, a send button, answers. -->
+  <div id="log"></div>
+  <div id="composer" contenteditable="true"></div>
+  <button id="send">Envoyer</button>
+  <script>
+    window.sent = []; // what "left for the model"
+    const composer = document.getElementById("composer");
+    // Like ProseMirror or Quill: the editor reads the pasted text and inserts it itself.
+    composer.addEventListener("paste", (e) => {
+      const text = e.clipboardData && e.clipboardData.getData("text/plain");
+      if (text == null) return;
+      e.preventDefault();
+      const sel = window.getSelection();
+      if (sel.rangeCount && composer.contains(sel.anchorNode)) {
+        const r = sel.getRangeAt(0);
+        r.deleteContents();
+        r.insertNode(document.createTextNode(text));
+        sel.collapseToEnd();
+      } else composer.textContent += text;
+    });
+    function send() {
+      const text = composer.innerText.trim();
+      if (!text) return;
+      window.sent.push(text);
+      composer.textContent = "";
+      const u = document.createElement("div");
+      u.className = "user";
+      u.textContent = text;
+      document.getElementById("log").append(u);
+      const tokens = text.match(/\[\[[A-Z]+_[0-9A-F]{6}\]\]/g) || [];
+      const a = document.createElement("div");
+      a.className = "answer";
+      document.getElementById("log").append(a);
+      // Streams the answer in small pieces, like the real sites.
+      const full = tokens.length ? `Bien noté. Je prépare le point avec ${tokens[0]}${tokens[1] ? ` et ${tokens[1]}` : ""}.` : "Bien noté.";
+      let i = 0;
+      const t = setInterval(() => {
+        i += 5;
+        a.textContent = full.slice(0, i);
+        if (i >= full.length) clearInterval(t);
+      }, 10);
+    }
+    document.getElementById("send").addEventListener("click", send);
+    composer.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    });
+  </script>
+</body>
+</html>

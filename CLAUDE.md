@@ -12,7 +12,7 @@ Passerelle locale de pseudonymisation réversible de documents. Spécification :
 - Ne pas déclarer une fonctionnalité terminée si elle repose sur un mock ou des données simulées. Ne pas inventer de résultat de benchmark.
 - Ne jamais présenter Datacool comme garantissant la conformité RGPD ; ne jamais afficher « Document 100 % sécurisé ».
 - Ne pas créer de ressources Scaleway ni engager de coûts sans autorisation.
-- Ne pas développer les intégrations (MCP, navigateur, Finder) avant la phase prévue.
+- Ne pas développer les intégrations (MCP, Finder, fichiers dans le navigateur) avant la phase prévue. Exception : l'extension Chrome texte, avancée à la demande de Paul (`extension/`, ADR 0021).
 
 ## Commandes
 

@@ -1,0 +1,32 @@
+# ADR 0021 — Extension Chrome sur Datacool Lite
+
+Statut : accepté (29 nov. 2026). S'appuie sur l'ADR 0020 (Lite). Avance une partie de la phase 6 (« extension navigateur ») à la demande de Paul, pour le texte seulement.
+
+## Contexte
+
+Datacool Lite protège ce que Mission OS envoie aux modèles. Ce que l'utilisateur écrit directement dans Claude, ChatGPT ou Gemini part en clair. Les maquettes B1 et B2 (fichier Paper, page 07) placent la relecture avant envoi dans un panneau latéral, à côté de la conversation.
+
+## Décision
+
+1. **Une extension Manifest V3** dans `extension/`, qui consomme `@datacool/lite` comme dépendance. Aucun serveur, aucun appel réseau : la politique de sécurité du contenu des pages de l'extension fixe `connect-src 'none'`.
+2. **Le moteur et le coffre vivent dans le service worker**, dans l'origine de l'extension. Le stockage IndexedDB d'un script de page appartient au site, qui pourrait le lire : il n'est jamais utilisé. Les correspondances suivent le format de Lite (index aveugle, jeton, valeur scellée) ; le dictionnaire est scellé avec la même clé.
+3. **Clé maîtresse dérivée d'une phrase secrète** (PBKDF2-SHA256, 600 000 itérations, sel aléatoire). Sur disque : le sel et un vérificateur, jamais la clé. Une fois déverrouillée, la clé reste dans `chrome.storage.session` (mémoire, effacée à la fermeture du navigateur, inaccessible aux scripts de page). Phrase oubliée : les jetons déjà créés ne se retraduisent plus.
+4. **Interception de l'envoi** (Entrée, clic sur le bouton, envoi du formulaire), en phase de capture, avant les gestionnaires du site. Le texte protégé est inséré par un collage synthétique, traité par l'éditeur du site lui-même, puis relu : s'il diffère, rien ne part. Une zone de saisie introuvable, un coffre verrouillé ou une donnée restée visible bloquent l'envoi. Jamais d'envoi en clair par repli.
+5. **Relecture dans le panneau latéral** (réglage par défaut) : détections, aperçu de ce que le site recevra, « Envoyer la version protégée » ou « Annuler ». Panneau fermé, l'envoi est bloqué. Sans relecture (réglage), la version protégée part directement.
+6. **Le script de page ne reçoit pas de valeur réelle.** Les réponses en clair s'affichent dans le panneau. Le réglage « Afficher les vrais noms dans la page » (désactivé par défaut) les écrit dans la page du site, qui peut alors les lire.
+7. **Générateur 5** pour les jetons de l'extension (Mission OS serveur : 3). L'extension a son propre coffre : ses jetons ne sont pas ceux de Mission OS.
+8. **Montants conservés** par défaut, comme dans Mission OS ; tranche en option.
+
+## Limites connues (v0.1)
+
+- Ce que l'on tape dans la zone de saisie du site, le site le voit avant l'envoi et pourrait le transmettre (brouillons, saisie semi-automatique). Le panneau propose une zone « Rédiger ici » pour ce cas.
+- Les fichiers ne sont pas protégés. Un fichier collé ou déposé est retenu ; un fichier choisi par le bouton du site ne peut pas l'être, l'utilisateur est prévenu.
+- Les sélecteurs suivent le balisage actuel des sites et casseront quand il changera. Vérifiés le 29 nov. 2026, sans compte : ChatGPT (`textarea` « prompt ») et Gemini (éditeur Quill), insertion comprise. Claude demande une connexion : ses sélecteurs ne sont pas vérifiés, pas plus que ceux de ChatGPT connecté.
+- Pas de NER : un nom absent du dictionnaire et sans forme reconnaissable part tel quel.
+- Dictionnaire saisi ou importé à la main ; pas de synchronisation avec Mission OS.
+
+## Alternatives écartées
+
+- **Intercepter les requêtes réseau du site** (`fetch` dans la page) : formats propres à chaque site et changeants, flux de réponse à réécrire, et le code qui patche `fetch` tourne dans le monde de la page.
+- **Relecture dans la page** : elle afficherait les vraies valeurs là où le site peut les lire.
+- **Clé stockée en clair ou CryptoKey persistée à côté des données** : contraire à la règle « clé jamais à côté des données ».

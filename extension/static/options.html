@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Datacool, réglages</title>
+  <link rel="stylesheet" href="ui.css" />
+  <style>
+    body { max-width: 720px; margin: 0 auto; }
+    main { gap: 36px; padding: 28px 18px 48px; }
+    #dict { min-height: 280px; font: 13px/20px var(--mono); }
+  </style>
+</head>
+<body>
+  <header class="bar"><strong>Datacool</strong><span class="meta" id="stats"></span></header>
+  <main>
+    <div class="callout warn" id="locked" hidden>Le coffre est verrouillé ou pas encore créé. Ouvrez le panneau Datacool (icône de l'extension) pour le déverrouiller, puis rechargez cette page.</div>
+
+    <section class="stack" id="dict-section">
+      <h1>Dictionnaire</h1>
+      <p>Les noms que Datacool doit toujours remplacer : personnes, entreprises, projets, et leurs surnoms. Un terme par ligne, précédé de sa catégorie (<span class="tok">PER</span>, <span class="tok">ORG</span>, <span class="tok">PRJ</span>, <span class="tok">LOC</span>, <span class="tok">REF</span>). Sans catégorie, la ligne compte comme une personne. Les e-mails, téléphones, IBAN et autres identifiants sont reconnus sans être listés.</p>
+      <p class="muted">Un nom absent de cette liste et sans forme reconnaissable (« M. Durand », « Sophie Garnier », « Durand SAS ») part tel quel.</p>
+      <textarea id="dict" spellcheck="false" placeholder="PER: Hélène Marchetti&#10;PER: Hélène&#10;ORG: Nova Industrie&#10;PRJ: Horizon"></textarea>
+      <div class="inline">
+        <button class="secondary" id="dict-save">Enregistrer</button>
+        <button class="link" id="dict-import">Importer un fichier JSON</button>
+        <button class="link" id="dict-export">Exporter</button>
+        <input type="file" id="dict-file" accept="application/json,.json" hidden />
+        <span class="muted" id="dict-status"></span>
+      </div>
+    </section>
+
+    <section class="stack">
+      <h1>Réglages</h1>
+      <div>
+        <label class="check"><input type="checkbox" id="s-review" /><span><strong>Relire chaque envoi dans le panneau</strong><br /><span class="muted">Le panneau doit être ouvert. Sans relecture, la version protégée part directement.</span></span></label>
+        <label class="check"><input type="checkbox" id="s-amounts" /><span><strong>Remplacer les montants par une tranche</strong><br /><span class="muted">Désactivé : les montants partent tels quels, le modèle peut calculer.</span></span></label>
+        <label class="check"><input type="checkbox" id="s-inpage" /><span><strong>Afficher les vrais noms dans la page du site</strong><br /><span class="muted">Plus confortable, mais une fois affichés dans la page, les scripts du site peuvent les lire. Désactivé, les réponses en clair ne s'affichent que dans le panneau.</span></span></label>
+      </div>
+      <h2>Sites protégés</h2>
+      <div id="sites"></div>
+    </section>
+
+    <section class="stack">
+      <h1>Remise à zéro</h1>
+      <p>Efface le coffre, le dictionnaire et toutes les correspondances de ce navigateur. Les codes déjà envoyés ne pourront plus être retraduits.</p>
+      <div class="inline"><button class="secondary" id="reset">Tout effacer…</button><span class="error" id="reset-status"></span></div>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
