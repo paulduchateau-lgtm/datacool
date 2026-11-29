@@ -15,7 +15,18 @@ Les jetons restent les mêmes d'un document à l'autre dans un même projet : l'
 
 > La pseudonymisation réversible n'est pas une anonymisation. Datacool réduit ce qui sort de votre environnement ; il ne garantit pas la conformité RGPD et ne repère pas tout (voir [Limites](#limites)).
 
-## Comment ça marche
+## Deux produits
+
+| | Pour quoi | Où | Démarrer |
+|---|---|---|---|
+| **Datacool Studio** | Les documents : PDF, Word, tableurs, scans. Vous déposez, relisez le référentiel, exportez la version protégée, puis restaurez la réponse. | Sur votre Mac ou votre serveur | [Installer en local (Mac)](#installer-en-local-mac) |
+| **Datacool pour Chrome** | Les conversations dans Claude, ChatGPT et Gemini. Chaque message est relu dans un panneau latéral avant de partir, et la réponse s'y affiche avec les vrais noms. | Dans votre navigateur | [`extension/README.md`](extension/README.md) |
+
+Les deux utilisent le même format de jetons et les mêmes règles de détection. Le moteur de l'extension, **Datacool Lite** ([`lite/`](lite/README.md)), est une bibliothèque TypeScript sans dépendance que d'autres applications peuvent intégrer : Mission OS s'en sert côté serveur.
+
+La suite de ce document décrit Studio ; l'extension a son propre [README](extension/README.md).
+
+## Comment ça marche (Studio)
 
 1. Import des PDF (texte ou scanné), DOCX, TXT, Markdown, images, CSV, XLSX et JSON. Le format est reconnu d'après le contenu du fichier, quelle que soit son extension, et chaque fichier est chiffré dès son arrivée.
 2. Détection, par plusieurs moteurs qui se complètent : règles et validateurs (IBAN, SIREN, e-mails, téléphones…), le modèle GLiNER exécuté en local pour les noms de personnes et d'organisations, un dictionnaire propre au projet, puis la propagation des valeurs déjà connues.
@@ -108,6 +119,8 @@ La commande `uv run datacool --help` liste le reste : sauvegardes, rotation des 
 - La perte de la clé maîtresse rend les données irrécupérables. Sa sauvegarde et sa rotation sont des procédures manuelles.
 - Pas encore vérifiés en conditions réelles : installation sur un Mac vierge, image amd64, déploiement Scaleway.
 
+- Extension Chrome : elle ne protège que le texte (un fichier joint par le bouton du site part tel quel). Sans son modèle de détection, un nom absent du dictionnaire et sans forme reconnaissable part en clair. Elle n'est pas encore sur le Chrome Web Store.
+
 Liste complète : [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avancement par phase : [`ROADMAP.md`](ROADMAP.md).
 
 ## Documentation
@@ -121,6 +134,8 @@ Liste complète : [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avancement par p
 | [`docs/DEPLOY_SCALEWAY.md`](docs/DEPLOY_SCALEWAY.md) | Déploiement comme service privé |
 | [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | Dépendances et licences |
 | [`docs/adr/`](docs/adr/) | Décisions d'architecture |
+| [`extension/README.md`](extension/README.md) | Extension Chrome : installation, usage, tests (ADR 0021, 0022) |
+| [`lite/README.md`](lite/README.md) | Datacool Lite, le moteur TypeScript (ADR 0020) |
 | [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md), [`UX_SPEC.md`](UX_SPEC.md) | Spécification produit, décisions UX |
 | [`TEST_PLAN.md`](TEST_PLAN.md) | Ce que couvrent les tests |
 
