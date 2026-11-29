@@ -16,6 +16,22 @@
   <main>
     <div class="callout warn" id="locked" hidden>Le coffre est verrouillé ou pas encore créé. Ouvrez le panneau Datacool (icône de l'extension) pour le déverrouiller, puis rechargez cette page.</div>
 
+    <section class="stack" id="ner-section">
+      <h1>Détection des noms</h1>
+      <p>Un modèle (GLiNER, le même que Datacool Studio) repère les personnes, entreprises et projets absents du dictionnaire. Il tourne dans ce navigateur, sur la carte graphique quand elle est disponible. Rien n'est envoyé pour l'analyse.</p>
+      <p class="muted">Il ne trouve pas tout : sur les jeux d'essai de Datacool, il a repéré 33 personnes sur 34 et 30 organisations sur 31. Coût : 580 Mo à installer une fois, 1,5 à 3 Go de mémoire pendant l'usage, quelques secondes au premier envoi. Ordinateur seulement.</p>
+      <div class="callout" id="ner-state">…</div>
+      <div class="inline" id="ner-install">
+        <button class="secondary" id="ner-download">Télécharger depuis Hugging Face (580 Mo)</button>
+        <button class="link" id="ner-import">Importer le fichier model_fp16.onnx</button>
+        <input type="file" id="ner-file" accept=".onnx" hidden />
+      </div>
+      <div class="muted" id="ner-progress"></div>
+      <label class="check" id="ner-toggle-row"><input type="checkbox" id="s-ner" /><span><strong>Utiliser la détection des noms</strong><br /><span class="muted">Chaque envoi l'attend. Si elle ne peut pas tourner, rien n'est envoyé.</span></span></label>
+      <div class="inline"><button class="link" id="ner-test">Tester sur une phrase</button><button class="link" id="ner-delete">Supprimer le modèle</button></div>
+      <div class="muted" id="ner-test-out"></div>
+    </section>
+
     <section class="stack" id="dict-section">
       <h1>Dictionnaire</h1>
       <p>Les noms que Datacool doit toujours remplacer : personnes, entreprises, projets, et leurs surnoms. Un terme par ligne, précédé de sa catégorie (<span class="tok">PER</span>, <span class="tok">ORG</span>, <span class="tok">PRJ</span>, <span class="tok">LOC</span>, <span class="tok">REF</span>). Sans catégorie, la ligne compte comme une personne. Les e-mails, téléphones, IBAN et autres identifiants sont reconnus sans être listés.</p>

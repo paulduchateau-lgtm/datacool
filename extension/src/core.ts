@@ -2,7 +2,7 @@
  * Engine of the extension, independent of the chrome.* APIs (tested under Node).
  * One project ("extension:default"), generator 5 for the tokens it creates (Mission OS server: 3).
  */
-import { DatacoolLite, DETERMINISTIC, deriveProjectKeys, open, PrivacyError, seal, Vault, TOKEN_RE, type Policy, type ProjectKeys, type Term } from "@datacool/lite";
+import { DatacoolLite, DETERMINISTIC, deriveProjectKeys, open, PrivacyError, seal, Vault, TOKEN_RE, type Policy, type ProjectKeys, type Recognizer, type Term } from "@datacool/lite";
 import { normalizeTerms } from "./dict.js";
 import type { DetectionView } from "./messages.js";
 import type { IdbMappingStore } from "./store.js";
@@ -12,13 +12,17 @@ export const GENERATOR = 5;
 const DICT_KEY = "dictionary";
 const DICT_AAD = `${PROJECT_ID}:dictionary`;
 
-export function policyFor(amountRanges: boolean): Policy {
-  return { ...DETERMINISTIC, rules: { ...DETERMINISTIC.rules, MNT: amountRanges ? "range" : "keep" } };
+/**
+ * With the name detector turned on, NER is "required": if the model cannot run, nothing is sent
+ * (ner_unavailable), never a silent fallback to the dictionary alone.
+ */
+export function policyFor(amountRanges: boolean, ner: boolean): Policy {
+  return { ...DETERMINISTIC, ner: ner ? "required" : "off", rules: { ...DETERMINISTIC.rules, MNT: amountRanges ? "range" : "keep" } };
 }
 
 export type ProtectOutcome =
   | { ok: true; text: string; detections: DetectionView[]; warnings: number }
-  | { ok: false; code: "transmission_blocked" | "error"; category?: string };
+  | { ok: false; code: "transmission_blocked" | "ner_unavailable" | "error"; category?: string };
 
 export class Core {
   private constructor(
@@ -26,14 +30,17 @@ export class Core {
     private store: IdbMappingStore,
     private lite: DatacoolLite,
     private terms: Term[],
+    private amountRanges: boolean,
+    private ner: Recognizer | null,
   ) {}
 
-  static async open(master: Uint8Array<ArrayBuffer>, store: IdbMappingStore, amountRanges: boolean): Promise<Core> {
+  static async open(master: Uint8Array<ArrayBuffer>, store: IdbMappingStore, amountRanges: boolean, ner: Recognizer | null = null): Promise<Core> {
     const keys = await deriveProjectKeys(master, PROJECT_ID);
     const sealed = await store.getMeta(DICT_KEY);
     const terms: Term[] = sealed ? JSON.parse(await open(keys.data, sealed, DICT_AAD)) : [];
-    const lite = new DatacoolLite({ vault: new Vault(keys, store, GENERATOR), policy: policyFor(amountRanges), dictionary: terms });
-    return new Core(keys, store, lite, terms);
+    const core = new Core(keys, store, null as unknown as DatacoolLite, terms, amountRanges, ner);
+    core.rebuild();
+    return core;
   }
 
   get dictionary(): Term[] {
@@ -48,8 +55,28 @@ export class Core {
     this.lite.setDictionary(clean);
   }
 
+  private rebuild() {
+    this.lite = new DatacoolLite({
+      vault: new Vault(this.keys, this.store, GENERATOR),
+      policy: policyFor(this.amountRanges, !!this.ner),
+      dictionary: this.terms,
+      recognizers: this.ner ? [this.ner] : [],
+    });
+  }
+
   setPolicy(amountRanges: boolean) {
-    this.lite = new DatacoolLite({ vault: new Vault(this.keys, this.store, GENERATOR), policy: policyFor(amountRanges), dictionary: this.terms });
+    this.amountRanges = amountRanges;
+    this.rebuild();
+  }
+
+  /** null: dictionary, rules and heuristics only (by explicit choice). */
+  setNer(ner: Recognizer | null) {
+    this.ner = ner;
+    this.rebuild();
+  }
+
+  get nerRequired() {
+    return !!this.ner;
   }
 
   async protect(text: string): Promise<ProtectOutcome> {
@@ -62,6 +89,7 @@ export class Core {
         warnings: r.warnings.length,
       };
     } catch (e) {
+      if (e instanceof PrivacyError && e.code === "ner_unavailable") return { ok: false, code: "ner_unavailable" };
       if (e instanceof PrivacyError && e.code === "transmission_blocked") return { ok: false, code: "transmission_blocked", category: typeof e.details.category === "string" ? e.details.category : undefined };
       return { ok: false, code: "error" };
     }

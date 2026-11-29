@@ -2,15 +2,71 @@
  * Service worker: holds the engine, the vault and the lock. The only extension context that sees
  * the master key. Nothing leaves the browser: no fetch, no telemetry.
  */
+import { PrivacyError, type Recognizer, type Span } from "@datacool/lite";
 import { Core } from "./core.js";
+import { MODEL, modelFile } from "./ner/model.js";
 import { createKeyRecord, MIN_PASSPHRASE, toHex, unlockWith, type KeyRecord } from "./keyring.js";
-import { DEFAULT_SETTINGS, type FromPage, type FromPanel, type InterceptResult, type PanelEvent, type Pending, type Settings, type State, type Status, type ToPage } from "./messages.js";
+import { DEFAULT_SETTINGS, type FromPage, type FromPanel, type InterceptResult, type NerStatus, type PanelEvent, type Pending, type Settings, type State, type Status, type ToPage } from "./messages.js";
 import { IdbMappingStore, openDb } from "./store.js";
 
 let store: Promise<IdbMappingStore> | null = null;
 let core: Promise<Core> | null = null;
 const pendings = new Map<string, Pending>();
 const panels = new Set<chrome.runtime.Port>();
+
+// ---- Name detector (GLiNER in the offscreen document) ----
+let nerReady = false;
+let nerBackend = "";
+let nerLoading: Promise<boolean> | null = null;
+
+async function ensureOffscreen() {
+  const has = await (chrome.offscreen as unknown as { hasDocument?: () => Promise<boolean> }).hasDocument?.();
+  if (has) return;
+  await chrome.offscreen
+    .createDocument({ url: "offscreen.html", reasons: [chrome.offscreen.Reason.WORKERS], justification: "Détection locale des noms (GLiNER) dans un worker, sans réseau." })
+    .catch((e) => {
+      if (!String(e).includes("single offscreen")) throw e;
+    });
+}
+
+type NerReply = { ok: boolean; code?: string; result?: unknown };
+const toOffscreen = (m: object) => chrome.runtime.sendMessage({ target: "offscreen", ...m }) as Promise<NerReply | undefined>;
+
+/** Loads the model once (a few seconds); true when it runs. */
+function loadNer(): Promise<boolean> {
+  nerLoading ??= (async () => {
+    if (!(await modelFile())) return (nerReady = false);
+    await ensureOffscreen();
+    const r = await toOffscreen({ type: "ner:load" });
+    nerReady = !!r?.ok;
+    nerBackend = (r?.result as { backend?: string } | undefined)?.backend ?? "";
+    return nerReady;
+  })()
+    .catch(() => (nerReady = false))
+    .finally(() => (nerLoading = null));
+  return nerLoading;
+}
+
+const nerRecognizer: Recognizer = {
+  name: "ner.gliner",
+  kind: "ner",
+  ready: () => nerReady,
+  async analyze(text: string): Promise<Span[]> {
+    const r = await toOffscreen({ type: "ner:analyze", text });
+    if (!r?.ok) {
+      nerReady = false;
+      throw new PrivacyError("ner_unavailable");
+    }
+    const labels = MODEL.labels as Record<string, Span["category"]>;
+    return (r.result as { start: number; end: number; label: string; score: number }[])
+      .filter((e) => labels[e.label] && e.end > e.start)
+      .map((e) => ({ start: e.start, end: e.end, category: labels[e.label]!, confidence: e.score, detector: "ner.gliner" }));
+  },
+};
+
+async function nerStatus(): Promise<NerStatus> {
+  return { enabled: (await settings()).ner, installed: !!(await modelFile()), ready: nerReady, backend: nerBackend };
+}
 
 const getStore = () => (store ??= openDb().then((db) => new IdbMappingStore(db)));
 
@@ -37,7 +93,8 @@ async function engine(): Promise<Core | null> {
   if (!hex) return null;
   core ??= (async () => {
     const master = new Uint8Array(hex.match(/../g)!.map((b) => parseInt(b, 16)));
-    return Core.open(master, await getStore(), (await settings()).amountRanges);
+    const s = await settings();
+    return Core.open(master, await getStore(), s.amountRanges, s.ner ? nerRecognizer : null);
   })().catch((e) => {
     core = null;
     throw e;
@@ -67,13 +124,17 @@ async function sendToTab(tabId: number, m: ToPage) {
 
 async function onIntercept(text: string, site: string, tabId: number): Promise<InterceptResult> {
   const s = await settings();
-  if (s.sites[site] === false) return { action: "pass" };
+  if (s.sites[site] === false) return { action: "pass", reason: "off" };
   const st = await state();
   if (st !== "ready") return { action: "block", code: st };
   const c = (await engine())!;
+  if (s.ner && !nerReady) {
+    if (!(await modelFile())) return { action: "block", code: "ner_missing" };
+    if (!(await loadNer())) return { action: "block", code: "ner_unavailable" };
+  }
   const r = await c.protect(text);
   if (!r.ok) return { action: "block", code: r.code, category: r.category };
-  if (!r.detections.length && !r.warnings) return { action: "pass" };
+  if (!r.detections.length && !r.warnings) return { action: "pass", reason: "nothing" };
   const id = newId();
   if (!s.review) return { action: "send", id, text: r.text };
   if (!panels.size) return { action: "block", code: "no_panel" };
@@ -113,7 +174,7 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
 
     case "panel:status": {
       const c = await engine().catch(() => null);
-      const st: Status = { state: await state(), terms: c?.dictionary.length ?? 0, mappings: c ? await c.mappings() : 0, settings: await settings() };
+      const st: Status = { state: await state(), terms: c?.dictionary.length ?? 0, mappings: c ? await c.mappings() : 0, settings: await settings(), ner: await nerStatus() };
       return st;
     }
     case "panel:setup": {
@@ -160,6 +221,7 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
     }
     case "panel:prepare": {
       if ((await state()) !== "ready") return { error: "locked" };
+      if ((await settings()).ner && !nerReady && !(await loadNer())) return { error: "ner_unavailable" };
       const r = await (await engine())!.protect(m.text);
       if (!r.ok) return { error: r.code, category: r.category };
       const tab = await chrome.tabs.get(m.tabId).catch(() => null);
@@ -197,9 +259,20 @@ async function handle(m: FromPage | FromPanel, sender: chrome.runtime.MessageSen
       const before = await settings();
       await chrome.storage.local.set({ settings: m.settings });
       if (before.amountRanges !== m.settings.amountRanges) (await engine())?.setPolicy(m.settings.amountRanges);
+      if (before.ner !== m.settings.ner) {
+        (await engine())?.setNer(m.settings.ner ? nerRecognizer : null);
+        if (m.settings.ner) void loadNer();
+      }
       for (const t of await chrome.tabs.query({})) if (t.id !== undefined) void sendToTab(t.id, { type: "page:settings", settings: m.settings });
       return { ok: true };
     }
+    case "panel:ner-status":
+      return nerStatus();
+    case "panel:ner-load":
+      return { ok: await loadNer(), ...(await nerStatus()) };
+    case "panel:ner-installed":
+      nerReady = false;
+      return { ok: true };
     case "panel:stats": {
       const c = await engine();
       return { mappings: c ? await c.mappings() : 0 };

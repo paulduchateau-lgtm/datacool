@@ -144,6 +144,7 @@ describe("Datacool extension on a chat-like page", () => {
     await p.keyboard.press("Enter");
     await p.waitForFunction(() => (window as unknown as { sent: string[] }).sent.length === 1);
     expect(await sent(p)).toEqual(["Bonjour, peux-tu reformuler ce paragraphe ?"]);
+    expect(await p.evaluate(() => !!document.querySelector("datacool-notice"))).toBe(true); // the user is told
     await p.close();
   });
 

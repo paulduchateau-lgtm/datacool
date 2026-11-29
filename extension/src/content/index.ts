@@ -26,6 +26,8 @@ const BLOCK_TEXT: Record<string, string> = {
   locked: "Datacool est verrouillé. Ouvrez le panneau pour le déverrouiller. Rien n'a été envoyé.",
   no_panel: "Ouvrez le panneau Datacool (icône de l'extension) pour relire l'envoi, ou désactivez la relecture dans ses réglages. Rien n'a été envoyé.",
   transmission_blocked: "Une donnée protégée serait restée visible. Rien n'a été envoyé.",
+  ner_missing: "La détection des noms est activée mais son modèle n'est pas installé (Dictionnaire et réglages). Rien n'a été envoyé.",
+  ner_unavailable: "La détection des noms ne tourne pas sur cet appareil ou a échoué. Rien n'a été envoyé.",
   error: "Datacool n'a pas pu préparer le message. Rien n'a été envoyé.",
   unreadable: "Datacool ne trouve pas la zone de saisie de ce site. Rien n'a été envoyé.",
   replace_failed: "Datacool n'a pas pu remplacer le texte dans la zone de saisie. Rien n'a été envoyé.",
@@ -70,11 +72,16 @@ async function onSendAttempt() {
   const text = readComposer(composer);
   if (!text.trim()) return;
   busy = true;
+  // The first send loads the name detector (a few seconds): say so instead of looking frozen.
+  const slow = setTimeout(() => notify("Datacool analyse le message (premier envoi : chargement de la détection des noms)…", "info"), 700);
   try {
     const r = await ask<InterceptResult>({ type: "page:intercept", text, site: location.hostname });
+    clearTimeout(slow);
     switch (r.action) {
       case "pass":
         triggerSend(composer);
+        // Say it: a silent pass looks exactly like an extension that does not run.
+        if (r.reason === "nothing") notify("Rien à remplacer (aucun nom du dictionnaire, aucun identifiant) : envoyé tel quel.", "info");
         return;
       case "send":
         await sendProtected(r.text);
@@ -90,6 +97,7 @@ async function onSendAttempt() {
   } catch {
     notify(BLOCK_TEXT.error!, "block");
   } finally {
+    clearTimeout(slow);
     busy = false;
   }
 }

@@ -99,3 +99,31 @@ describe("Core", () => {
     expect(await core.resolve(["[[PER_5ABCDE]]", "pas un jeton"])).toEqual({});
   });
 });
+
+describe("Core with a name detector", () => {
+  const fakeNer = (ready: boolean) => ({
+    name: "ner.fake",
+    kind: "ner" as const,
+    ready: () => ready,
+    // Finds "Kowalczyk" wherever it is, as a model would.
+    analyze: (t: string) => [...t.matchAll(/Wojciech Kowalczyk/g)].map((m) => ({ start: m.index!, end: m.index! + m[0].length, category: "PER" as const, confidence: 0.9, detector: "ner.fake" })),
+  });
+
+  it("protects names the dictionary does not know", async () => {
+    const core = await Core.open(MASTER, await fresh(), false, fakeNer(true));
+    const r = await core.protect("Réponse de Wojciech Kowalczyk ce matin.");
+    expect(r.ok && r.text).toMatch(/^Réponse de \[\[PER_5[0-9A-F]{5}\]\] ce matin\.$/);
+  });
+
+  it("fails closed when the detector is required but not ready", async () => {
+    const core = await Core.open(MASTER, await fresh(), false, fakeNer(false));
+    expect(await core.protect("Réponse de Wojciech Kowalczyk.")).toEqual({ ok: false, code: "ner_unavailable" });
+  });
+
+  it("turning the detector off goes back to dictionary and rules, by explicit choice", async () => {
+    const core = await Core.open(MASTER, await fresh(), false, fakeNer(false));
+    core.setNer(null);
+    const r = await core.protect("Réponse de Wojciech Kowalczyk.");
+    expect(r.ok && r.text).toBe("Réponse de Wojciech Kowalczyk."); // not found without the model
+  });
+});

@@ -8,7 +8,7 @@ Datacool Lite protège ce que Mission OS envoie aux modèles. Ce que l'utilisate
 
 ## Décision
 
-1. **Une extension Manifest V3** dans `extension/`, qui consomme `@datacool/lite` comme dépendance. Aucun serveur, aucun appel réseau : la politique de sécurité du contenu des pages de l'extension fixe `connect-src 'none'`.
+1. **Une extension Manifest V3** dans `extension/`, qui consomme `@datacool/lite` comme dépendance. Aucun serveur. Le seul accès réseau possible est le téléchargement du modèle de détection des noms (point 9) : la politique de sécurité du contenu limite `connect-src` à l'extension et à Hugging Face, et l'accès à Hugging Face n'est demandé qu'au clic, puis rendu.
 2. **Le moteur et le coffre vivent dans le service worker**, dans l'origine de l'extension. Le stockage IndexedDB d'un script de page appartient au site, qui pourrait le lire : il n'est jamais utilisé. Les correspondances suivent le format de Lite (index aveugle, jeton, valeur scellée) ; le dictionnaire est scellé avec la même clé.
 3. **Clé maîtresse dérivée d'une phrase secrète** (PBKDF2-SHA256, 600 000 itérations, sel aléatoire). Sur disque : le sel et un vérificateur, jamais la clé. Une fois déverrouillée, la clé reste dans `chrome.storage.session` (mémoire, effacée à la fermeture du navigateur, inaccessible aux scripts de page). Phrase oubliée : les jetons déjà créés ne se retraduisent plus.
 4. **Interception de l'envoi** (Entrée, clic sur le bouton, envoi du formulaire), en phase de capture, avant les gestionnaires du site. Le texte protégé est inséré par un collage synthétique, traité par l'éditeur du site lui-même, puis relu : s'il diffère, rien ne part. Une zone de saisie introuvable, un coffre verrouillé ou une donnée restée visible bloquent l'envoi. Jamais d'envoi en clair par repli.
@@ -17,12 +17,20 @@ Datacool Lite protège ce que Mission OS envoie aux modèles. Ce que l'utilisate
 7. **Générateur 5** pour les jetons de l'extension (Mission OS serveur : 3). L'extension a son propre coffre : ses jetons ne sont pas ceux de Mission OS.
 8. **Montants conservés** par défaut, comme dans Mission OS ; tranche en option.
 
+9. **Détection des noms inconnus (complément du 29 nov. 2026)**, à la demande de Paul : le dictionnaire seul laissait passer tout nom absent de la liste.
+   - Modèle `gliner_multi-v2.1` en ONNX FP16 (`onnx-community`, révision `6ddaeb94…`, SHA-256 `9cec3c77…`, 580 Mo), étiquettes et seuil de Studio (`person`, `organization`, `project`, 0,5). INT8 exclu : il ne détecte rien.
+   - Installation explicite depuis les réglages : téléchargement depuis Hugging Face ou import du fichier. Taille et empreinte vérifiées avant usage ; un fichier non conforme est supprimé. Stockage dans le système de fichiers privé de l'extension. Les fichiers du tokenizer (16 Mo) sont joints à l'extension à la construction, eux aussi vérifiés.
+   - Exécution dans un worker d'un document hors écran (le service worker ne garde pas 2 Go de modèle entre deux réveils), WebGPU si l'appareil l'a, WASM sinon. ONNX Runtime 1.31 remplace la version 1.19.2 imposée par GLiNER.js, qui bloque au démarrage ; le découpage en mots de GLiNER.js est remplacé par un découpage Unicode (le sien coupait « Hélène »).
+   - Détection activée, la politique passe en `ner: "required"` : un modèle absent ou en échec bloque l'envoi (`ner_unavailable`), jamais de repli silencieux sur le dictionnaire.
+   - Mesuré dans Chromium sur Mac (banc local, vrai modèle, dictionnaire vide) : « Siobhan », « Wojciech Kowalczyk », « Brasserie des Trois Lacs », « Ngozi Adeyemi », « Harmonia Prévoyance » remplacés ; premier envoi 1,8 s chargement compris, suivant 81 ms, WebGPU. Sur les jeux réservés de Studio, le même modèle trouvait 33 personnes sur 34 et 30 organisations sur 31 (`BENCHMARK.md`) : il ne trouve pas tout.
+
 ## Limites connues (v0.1)
 
 - Ce que l'on tape dans la zone de saisie du site, le site le voit avant l'envoi et pourrait le transmettre (brouillons, saisie semi-automatique). Le panneau propose une zone « Rédiger ici » pour ce cas.
 - Les fichiers ne sont pas protégés. Un fichier collé ou déposé est retenu ; un fichier choisi par le bouton du site ne peut pas l'être, l'utilisateur est prévenu.
 - Les sélecteurs suivent le balisage actuel des sites et casseront quand il changera. Vérifiés le 29 nov. 2026, sans compte : ChatGPT (`textarea` « prompt ») et Gemini (éditeur Quill), insertion comprise. Claude demande une connexion : ses sélecteurs ne sont pas vérifiés, pas plus que ceux de ChatGPT connecté.
-- Pas de NER : un nom absent du dictionnaire et sans forme reconnaissable part tel quel.
+- Sans le modèle installé et activé, un nom absent du dictionnaire et sans forme reconnaissable part tel quel. Avec, des noms peuvent encore être manqués (un prénom isolé, un nom sans contexte).
+- Modèle : 580 Mo sur disque, 1,5 à 3 Go de mémoire pendant l'usage. Ordinateur seulement.
 - Dictionnaire saisi ou importé à la main ; pas de synchronisation avec Mission OS.
 
 ## Alternatives écartées

@@ -19,18 +19,23 @@ Puis dans Chrome : `chrome://extensions`, activer le mode développeur, « Charg
 3. Écrire sur le site comme d'habitude, panneau ouvert. À l'envoi, le panneau affiche ce qui sera remplacé : « Envoyer la version protégée » ou « Annuler ».
 4. La réponse en clair s'affiche dans le panneau, sous « Dernière réponse ».
 
+### Détection des noms sans dictionnaire
+
+Dans « Dictionnaire et réglages », section « Détection des noms » : « Télécharger depuis Hugging Face (580 Mo) » ou importer le fichier `model_fp16.onnx` de `onnx-community/gliner_multi-v2.1`. Taille et empreinte sont vérifiées, puis la détection s'active. Le modèle repère personnes, entreprises et projets absents du dictionnaire, dans le navigateur, sans rien envoyer. Premier envoi : environ 2 secondes de chargement ; ensuite moins de 100 ms. Il ne trouve pas tout : le dictionnaire reste utile pour les surnoms et les noms isolés. Si le modèle ne peut pas tourner, rien ne part.
+
 À savoir :
 
 - Panneau fermé, coffre verrouillé ou zone de saisie introuvable : rien ne part.
 - Ce que vous tapez dans la zone du site, le site le voit avant l'envoi. Pour un texte sensible, écrivez dans « Rédiger ici », dans le panneau.
 - Les fichiers ne sont pas protégés.
-- Un nom absent du dictionnaire et sans forme reconnaissable (« M. Durand », « Sophie Garnier », « Durand SAS ») part tel quel.
+- Sans la détection des noms, un nom absent du dictionnaire et sans forme reconnaissable (« M. Durand », « Sophie Garnier », « Durand SAS ») part tel quel.
 
 ## Développement
 
 ```bash
 npm test          # moteur, coffre IndexedDB, phrase secrète, dictionnaire
 npm run e2e       # extension chargée dans Chromium sur un banc local qui imite un site de chat
+DATACOOL_GLINER_FP16=/chemin/model_fp16.onnx npm run e2e   # en plus : le vrai modèle, dictionnaire vide
 npm run typecheck
 ```
 

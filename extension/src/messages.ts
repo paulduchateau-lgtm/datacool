@@ -17,9 +17,18 @@ export interface Settings {
   amountRanges: boolean;
   /** Protection active per site host. */
   sites: Record<string, boolean>;
+  /** Name detector (GLiNER). When on, a send waits for it and is blocked if it cannot run. */
+  ner: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { review: true, restoreInPage: false, amountRanges: false, sites: {} };
+export const DEFAULT_SETTINGS: Settings = { review: true, restoreInPage: false, amountRanges: false, sites: {}, ner: false };
+
+export interface NerStatus {
+  enabled: boolean;
+  installed: boolean;
+  ready: boolean;
+  backend: string;
+}
 
 export interface DetectionView {
   category: Category;
@@ -55,10 +64,10 @@ export type ToPage =
   | { type: "page:settings"; settings: Settings };
 
 export type InterceptResult =
-  | { action: "pass" } // protection off for this site, or nothing to protect
+  | { action: "pass"; reason: "off" | "nothing" } // protection off for this site, or nothing to protect
   | { action: "send"; id: string; text: string } // no review: send this text now
   | { action: "review"; id: string } // wait for the side panel
-  | { action: "block"; code: "locked" | "setup" | "no_panel" | "transmission_blocked" | "error"; category?: string };
+  | { action: "block"; code: "locked" | "setup" | "no_panel" | "transmission_blocked" | "ner_unavailable" | "ner_missing" | "error"; category?: string };
 
 /** Side panel / options → service worker. */
 export type FromPanel =
@@ -77,6 +86,9 @@ export type FromPanel =
   | { type: "panel:settings" }
   | { type: "panel:set-settings"; settings: Settings }
   | { type: "panel:stats" }
+  | { type: "panel:ner-status" }
+  | { type: "panel:ner-load" }
+  | { type: "panel:ner-installed" }
   | { type: "panel:reset" };
 
 export interface Status {
@@ -84,6 +96,7 @@ export interface Status {
   terms: number;
   mappings: number;
   settings: Settings;
+  ner: NerStatus;
 }
 
 /** Extension-wide events pushed to open panels. */
