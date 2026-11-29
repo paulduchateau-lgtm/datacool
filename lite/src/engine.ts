@@ -1,0 +1,135 @@
+/**
+ * Datacool Lite engine: detect, apply the policy, check the result, restore.
+ *
+ *   const lite = new DatacoolLite({ vault, policy: DETERMINISTIC, dictionary: terms });
+ *   const { text } = await lite.pseudonymize("Point avec Hélène Marchetti (Nova Industrie)");
+ *   const back = await lite.restore(answerFromLlm);
+ *
+ * Fail closed: a policy requiring NER without a ready NER engine throws `ner_unavailable`; a
+ * protected identifier still visible after transformation throws `transmission_blocked`.
+ */
+import { toRange } from "./amounts.js";
+import { consolidate } from "./consolidate.js";
+import { TermRecognizer, type Term } from "./dictionary.js";
+import { PrivacyError } from "./errors.js";
+import { HeuristicRecognizer } from "./heuristics.js";
+import { validatePolicy, type Policy, type Transformation } from "./policy.js";
+import { restoreText, StreamRestorer, type Restored } from "./restore.js";
+import { RANGE_RE } from "./amounts.js";
+import { RuleRecognizer } from "./rules.js";
+import { DELETED, TOKEN_RE } from "./tokens.js";
+import type { Recognizer, Span } from "./types.js";
+import type { Vault } from "./vault.js";
+
+export interface Detection extends Span {
+  value: string;
+  transformation: Transformation | "delete";
+  replacement: string;
+}
+
+export interface Pseudonymized {
+  text: string;
+  detections: Detection[];
+  /** Warnings that do not block: possible names left in clear. */
+  warnings: { code: "residual_possible_name"; category: string }[];
+}
+
+export interface LiteOptions {
+  vault: Vault;
+  policy: Policy;
+  dictionary?: Term[];
+  /** Extra engines, e.g. a GLiNER worker (kind: "ner"). */
+  recognizers?: Recognizer[];
+}
+
+const rules = new RuleRecognizer();
+const heuristics = new HeuristicRecognizer();
+
+export class DatacoolLite {
+  private dictionary: TermRecognizer;
+  private extra: Recognizer[];
+
+  constructor(private o: LiteOptions) {
+    validatePolicy(o.policy);
+    this.dictionary = new TermRecognizer(o.dictionary ?? [], { name: "dictionary", confidence: 0.95 });
+    this.extra = o.recognizers ?? [];
+  }
+
+  get policy() {
+    return this.o.policy;
+  }
+
+  /** Replaces the business dictionary (people, organisations, projects and their aliases). */
+  setDictionary(terms: Term[]) {
+    this.dictionary = new TermRecognizer(terms, { name: "dictionary", confidence: 0.95 });
+  }
+
+  private nerEngines() {
+    return this.extra.filter((r) => r.kind === "ner");
+  }
+
+  /** True when the policy can be honoured right now (NER present and ready if required). */
+  canRun(): boolean {
+    return this.o.policy.ner !== "required" || this.nerEngines().some((r) => r.ready?.() !== false);
+  }
+
+  async analyze(text: string): Promise<Span[]> {
+    const ner = this.nerEngines();
+    const readyNer = ner.filter((r) => r.ready?.() !== false);
+    if (this.o.policy.ner === "required" && !readyNer.length) throw new PrivacyError("ner_unavailable");
+    const spans: Span[] = [];
+    if (this.o.policy.ner !== "off") for (const r of readyNer) spans.push(...(await r.analyze(text)));
+    spans.push(...rules.analyze(text), ...heuristics.analyze(text));
+    for (const r of this.extra) if (r.kind !== "ner") spans.push(...(await r.analyze(text)));
+    spans.push(...this.dictionary.analyze(text));
+    return consolidate(spans);
+  }
+
+  async pseudonymize(text: string): Promise<Pseudonymized> {
+    const spans = await this.analyze(text);
+    const detections: Detection[] = [];
+    let out = "";
+    let cursor = 0;
+    for (const s of spans) {
+      const value = text.slice(s.start, s.end);
+      const t: Transformation = s.secret ? "delete" : this.o.policy.rules[s.category];
+      let replacement = value;
+      if (t === "token") replacement = await this.o.vault.tokenFor(s.category, value);
+      else if (t === "range") replacement = toRange(value);
+      else if (t === "delete") replacement = DELETED;
+      detections.push({ ...s, value, transformation: t, replacement });
+      out += text.slice(cursor, s.start) + replacement;
+      cursor = s.end;
+    }
+    out += text.slice(cursor);
+    return { text: out, detections, warnings: this.control(out) };
+  }
+
+  /**
+   * Second analysis of the result before anything leaves (port of Studio `exports/control.py`).
+   * Blocking: a validated identifier, an e-mail, a phone number or a secret still visible.
+   */
+  private control(output: string): Pseudonymized["warnings"] {
+    let masked = output;
+    for (const re of [TOKEN_RE, RANGE_RE]) masked = masked.replace(re, (m) => " ".repeat(m.length));
+    masked = masked.split(DELETED).join(" ".repeat(DELETED.length));
+    for (const s of rules.analyze(masked)) {
+      if (!s.secret && this.o.policy.rules[s.category] === "keep") continue;
+      if (s.secret || s.confidence >= 0.99 || s.category === "MAIL" || s.category === "TEL") throw new PrivacyError("transmission_blocked", { category: s.category });
+    }
+    const leftDictionary = this.dictionary.analyze(masked).filter((s) => this.o.policy.rules[s.category] !== "keep");
+    if (leftDictionary.length) throw new PrivacyError("transmission_blocked", { category: leftDictionary[0]!.category });
+    return heuristics
+      .analyze(masked)
+      .filter((s) => this.o.policy.rules[s.category] === "token")
+      .map((s) => ({ code: "residual_possible_name" as const, category: s.category }));
+  }
+
+  restore(text: string, opts: { acceptAltered?: boolean } = {}): Promise<Restored> {
+    return restoreText(text, (t) => this.o.vault.valueOf(t), opts);
+  }
+
+  streamRestorer(emit: (text: string) => void, opts: { acceptAltered?: boolean } = {}) {
+    return new StreamRestorer((t) => this.o.vault.valueOf(t), emit, opts);
+  }
+}

@@ -1,0 +1,15 @@
+export { DatacoolLite, type Detection, type LiteOptions, type Pseudonymized } from "./engine.js";
+export { Vault, MemoryStore, type MappingRow, type MappingStore } from "./vault.js";
+export { deriveProjectKeys, hexToBytes, seal, open, hmacHex, type ProjectKeys } from "./crypto.js";
+export { STUDIO_STANDARD, DETERMINISTIC, validatePolicy, type Policy, type Transformation } from "./policy.js";
+export { PrivacyError, type PrivacyCode } from "./errors.js";
+export { restoreText, StreamRestorer, type Issue, type IssueCode, type Restored } from "./restore.js";
+export { TermRecognizer, type Term } from "./dictionary.js";
+export { RuleRecognizer } from "./rules.js";
+export { HeuristicRecognizer } from "./heuristics.js";
+export { consolidate } from "./consolidate.js";
+export { resolutionKey } from "./keys.js";
+export { fold, foldKey } from "./fold.js";
+export { toRange } from "./amounts.js";
+export { TOKEN_RE, ALTERED_RE, DELETED, isToken, newToken } from "./tokens.js";
+export { CATEGORIES, type Category, type Recognizer, type Span } from "./types.js";

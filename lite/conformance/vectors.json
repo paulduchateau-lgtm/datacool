@@ -1,0 +1,1121 @@
+{
+ "detect": [
+  {
+   "text": "Bonjour, peux-tu préparer la synthèse du comité avec Hélène Marchetti et François Lebœuf de Nova Industrie ?",
+   "spans": [
+    {
+     "start": 53,
+     "end": 69,
+     "text": "Hélène Marchetti",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.first_name",
+     "secret": false
+    },
+    {
+     "start": 73,
+     "end": 88,
+     "text": "François Lebœuf",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.first_name",
+     "secret": false
+    },
+    {
+     "start": 92,
+     "end": 106,
+     "text": "Nova Industrie",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Contact : claire.dubois@nova-industrie.fr ou 06 12 34 56 78, standard au +33 4 72 00 11 22.",
+   "spans": [
+    {
+     "start": 10,
+     "end": 41,
+     "text": "claire.dubois@nova-industrie.fr",
+     "category": "MAIL",
+     "confidence": 0.95,
+     "detector": "rules.email",
+     "secret": false
+    },
+    {
+     "start": 45,
+     "end": 59,
+     "text": "06 12 34 56 78",
+     "category": "TEL",
+     "confidence": 0.95,
+     "detector": "rules.phone_fr",
+     "secret": false
+    },
+    {
+     "start": 73,
+     "end": 90,
+     "text": "+33 4 72 00 11 22",
+     "category": "TEL",
+     "confidence": 0.95,
+     "detector": "rules.phone_fr",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Merci de régler la facture sur l'IBAN FR76 3000 6000 0112 3456 7890 189, BIC : AGRIFRPP882.",
+   "spans": [
+    {
+     "start": 38,
+     "end": 71,
+     "text": "FR76 3000 6000 0112 3456 7890 189",
+     "category": "REF",
+     "confidence": 0.99,
+     "detector": "rules.iban",
+     "secret": false
+    },
+    {
+     "start": 79,
+     "end": 90,
+     "text": "AGRIFRPP882",
+     "category": "REF",
+     "confidence": 0.85,
+     "detector": "rules.bic",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "IBAN erroné : FR76 3000 6000 0112 3456 7890 188. SIREN 732 829 320, SIRET 732 829 320 00074.",
+   "spans": [
+    {
+     "start": 14,
+     "end": 47,
+     "text": "FR76 3000 6000 0112 3456 7890 188",
+     "category": "REF",
+     "confidence": 0.7,
+     "detector": "rules.iban",
+     "secret": false
+    },
+    {
+     "start": 55,
+     "end": 66,
+     "text": "732 829 320",
+     "category": "REF",
+     "confidence": 0.99,
+     "detector": "rules.siren",
+     "secret": false
+    },
+    {
+     "start": 74,
+     "end": 91,
+     "text": "732 829 320 00074",
+     "category": "REF",
+     "confidence": 0.99,
+     "detector": "rules.siret",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Numéro de sécurité sociale 1 84 12 75 108 042 31 et TVA FR 40 303 265 045.",
+   "spans": [
+    {
+     "start": 27,
+     "end": 48,
+     "text": "1 84 12 75 108 042 31",
+     "category": "REF",
+     "confidence": 0.99,
+     "detector": "rules.nir",
+     "secret": false
+    },
+    {
+     "start": 56,
+     "end": 73,
+     "text": "FR 40 303 265 045",
+     "category": "REF",
+     "confidence": 0.99,
+     "detector": "rules.vat",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Le serveur 192.168.10.42 répond, voir https://intranet.nova.example/dossiers?id=12.",
+   "spans": [
+    {
+     "start": 11,
+     "end": 24,
+     "text": "192.168.10.42",
+     "category": "REF",
+     "confidence": 0.99,
+     "detector": "rules.ip",
+     "secret": false
+    },
+    {
+     "start": 38,
+     "end": 83,
+     "text": "https://intranet.nova.example/dossiers?id=12.",
+     "category": "REF",
+     "confidence": 0.85,
+     "detector": "rules.url",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "La clé sk_live_51HxyzABCDEF1234567890 ne doit jamais circuler ; password = Tr0ub4dor&3x.",
+   "spans": [
+    {
+     "start": 7,
+     "end": 37,
+     "text": "sk_live_51HxyzABCDEF1234567890",
+     "category": "REF",
+     "confidence": 0.95,
+     "detector": "rules.api_key",
+     "secret": true
+    },
+    {
+     "start": 75,
+     "end": 88,
+     "text": "Tr0ub4dor&3x.",
+     "category": "REF",
+     "confidence": 0.95,
+     "detector": "rules.secret_assignment",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "text": "Référence du dossier : NOV-2026-00412, ticket ABC-1234.",
+   "spans": [
+    {
+     "start": 23,
+     "end": 37,
+     "text": "NOV-2026-00412",
+     "category": "REF",
+     "confidence": 0.85,
+     "detector": "rules.reference",
+     "secret": false
+    },
+    {
+     "start": 46,
+     "end": 54,
+     "text": "ABC-1234",
+     "category": "REF",
+     "confidence": 0.85,
+     "detector": "rules.reference",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Budget de 48 000 € HT pour le lot 2, puis 1,2 M€ en 2027 et douze mille euros de frais.",
+   "spans": [
+    {
+     "start": 10,
+     "end": 21,
+     "text": "48 000 € HT",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount",
+     "secret": false
+    },
+    {
+     "start": 42,
+     "end": 48,
+     "text": "1,2 M€",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount",
+     "secret": false
+    },
+    {
+     "start": 57,
+     "end": 77,
+     "text": "et douze mille euros",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount_words",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Réunion le 14 novembre 2026, puis le 02/12/2026 et le 2027-01-15 ; bilan en mars 2027.",
+   "spans": [
+    {
+     "start": 11,
+     "end": 27,
+     "text": "14 novembre 2026",
+     "category": "DATE",
+     "confidence": 0.85,
+     "detector": "rules.date",
+     "secret": false
+    },
+    {
+     "start": 37,
+     "end": 47,
+     "text": "02/12/2026",
+     "category": "DATE",
+     "confidence": 0.85,
+     "detector": "rules.date",
+     "secret": false
+    },
+    {
+     "start": 54,
+     "end": 64,
+     "text": "2027-01-15",
+     "category": "DATE",
+     "confidence": 0.85,
+     "detector": "rules.date",
+     "secret": false
+    },
+    {
+     "start": 76,
+     "end": 85,
+     "text": "mars 2027",
+     "category": "DATE",
+     "confidence": 0.85,
+     "detector": "rules.date",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "M. Jean-Pierre Martin et Mme DURAND ont rencontré Dr Karim Benali.",
+   "spans": [
+    {
+     "start": 3,
+     "end": 21,
+     "text": "Jean-Pierre Martin",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.civility",
+     "secret": false
+    },
+    {
+     "start": 29,
+     "end": 35,
+     "text": "DURAND",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.civility",
+     "secret": false
+    },
+    {
+     "start": 53,
+     "end": 65,
+     "text": "Karim Benali",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.civility",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "J. Lefèvre a validé avec Sophie Garnier et Thomas.",
+   "spans": [
+    {
+     "start": 0,
+     "end": 10,
+     "text": "J. Lefèvre",
+     "category": "PER",
+     "confidence": 0.75,
+     "detector": "heuristic.initial",
+     "secret": false
+    },
+    {
+     "start": 25,
+     "end": 39,
+     "text": "Sophie Garnier",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.first_name",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Le fournisseur Métallerie Durand SAS a livré Aquitaine Industrie et Transports Lestrac.",
+   "spans": [
+    {
+     "start": 15,
+     "end": 36,
+     "text": "Métallerie Durand SAS",
+     "category": "ORG",
+     "confidence": 0.85,
+     "detector": "heuristic.legal_form",
+     "secret": false
+    },
+    {
+     "start": 45,
+     "end": 64,
+     "text": "Aquitaine Industrie",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    },
+    {
+     "start": 68,
+     "end": 86,
+     "text": "Transports Lestrac",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Le Groupe Horizon et la société Ardent Conseil travaillent sur le projet Orion.",
+   "spans": [
+    {
+     "start": 3,
+     "end": 17,
+     "text": "Groupe Horizon",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    },
+    {
+     "start": 32,
+     "end": 46,
+     "text": "Ardent Conseil",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    },
+    {
+     "start": 73,
+     "end": 78,
+     "text": "Orion",
+     "category": "PRJ",
+     "confidence": 0.75,
+     "detector": "heuristic.project",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Adresse : 12 rue des Lilas, 69003 Lyon. Usine de Grenoble, site de Saint-Étienne.",
+   "spans": [
+    {
+     "start": 10,
+     "end": 38,
+     "text": "12 rue des Lilas, 69003 Lyon",
+     "category": "LOC",
+     "confidence": 0.8,
+     "detector": "heuristic.address",
+     "secret": false
+    },
+    {
+     "start": 67,
+     "end": 80,
+     "text": "Saint-Étienne",
+     "category": "LOC",
+     "confidence": 0.65,
+     "detector": "heuristic.site",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Paiement reçu. Contact Karim Benali, chez Banque Populaire.",
+   "spans": [
+    {
+     "start": 23,
+     "end": 35,
+     "text": "Karim Benali",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.first_name",
+     "secret": false
+    },
+    {
+     "start": 42,
+     "end": 58,
+     "text": "Banque Populaire",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Rendez-vous avec Zoé Ferrandi (Ardent Conseil) le 3 décembre.",
+   "spans": [
+    {
+     "start": 17,
+     "end": 29,
+     "text": "Zoé Ferrandi",
+     "category": "PER",
+     "confidence": 0.8,
+     "detector": "heuristic.first_name",
+     "secret": false
+    },
+    {
+     "start": 31,
+     "end": 45,
+     "text": "Ardent Conseil",
+     "category": "ORG",
+     "confidence": 0.7,
+     "detector": "heuristic.org_noun",
+     "secret": false
+    },
+    {
+     "start": 50,
+     "end": 60,
+     "text": "3 décembre",
+     "category": "DATE",
+     "confidence": 0.85,
+     "detector": "rules.date",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Écrire à amélie.ngô@exemple.fr — appeler Jérôme au 07.88.99.00.11.",
+   "spans": [
+    {
+     "start": 9,
+     "end": 30,
+     "text": "amélie.ngô@exemple.fr",
+     "category": "MAIL",
+     "confidence": 0.95,
+     "detector": "rules.email",
+     "secret": false
+    },
+    {
+     "start": 51,
+     "end": 65,
+     "text": "07.88.99.00.11",
+     "category": "TEL",
+     "confidence": 0.95,
+     "detector": "rules.phone_fr",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Le Programme Atlas démarre ; l'opération Phénix est suspendue.",
+   "spans": [
+    {
+     "start": 13,
+     "end": 18,
+     "text": "Atlas",
+     "category": "PRJ",
+     "confidence": 0.75,
+     "detector": "heuristic.project",
+     "secret": false
+    },
+    {
+     "start": 41,
+     "end": 47,
+     "text": "Phénix",
+     "category": "PRJ",
+     "confidence": 0.75,
+     "detector": "heuristic.project",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Montants : 312 450 €, 15 k€, 2,5 Md€, 999 euros.",
+   "spans": [
+    {
+     "start": 11,
+     "end": 20,
+     "text": "312 450 €",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount",
+     "secret": false
+    },
+    {
+     "start": 22,
+     "end": 27,
+     "text": "15 k€",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount",
+     "secret": false
+    },
+    {
+     "start": 29,
+     "end": 36,
+     "text": "2,5 Md€",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount",
+     "secret": false
+    },
+    {
+     "start": 38,
+     "end": 47,
+     "text": "999 euros",
+     "category": "MNT",
+     "confidence": 0.85,
+     "detector": "rules.amount",
+     "secret": false
+    }
+   ]
+  },
+  {
+   "text": "Texte sans aucune donnée sensible, seulement des mots ordinaires.",
+   "spans": []
+  },
+  {
+   "text": "Appel international +44 20 7946 0958 et +1 415 555 0100.",
+   "spans": [
+    {
+     "start": 20,
+     "end": 36,
+     "text": "+44 20 7946 0958",
+     "category": "TEL",
+     "confidence": 0.95,
+     "detector": "rules.phone_intl",
+     "secret": false
+    },
+    {
+     "start": 40,
+     "end": 55,
+     "text": "+1 415 555 0100",
+     "category": "TEL",
+     "confidence": 0.95,
+     "detector": "rules.phone_intl",
+     "secret": false
+    }
+   ]
+  }
+ ],
+ "dictionary": {
+  "terms": [
+   [
+    "PER",
+    "Hélène Marchetti"
+   ],
+   [
+    "PER",
+    "Jérôme Castaño"
+   ],
+   [
+    "PER",
+    "Zoé"
+   ],
+   [
+    "ORG",
+    "Nova Industrie"
+   ],
+   [
+    "ORG",
+    "Nova Industrie SAS"
+   ],
+   [
+    "ORG",
+    "Ardent Conseil"
+   ],
+   [
+    "PRJ",
+    "Orion"
+   ],
+   [
+    "ORG",
+    "Horizon"
+   ]
+  ],
+  "cases": [
+   {
+    "text": "hélène marchetti a vu NOVA   INDUSTRIE SAS hier, puis Nova Industrie.",
+    "spans": [
+     {
+      "start": 0,
+      "end": 16,
+      "text": "hélène marchetti",
+      "category": "PER",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 22,
+      "end": 42,
+      "text": "NOVA   INDUSTRIE SAS",
+      "category": "ORG",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 22,
+      "end": 38,
+      "text": "NOVA   INDUSTRIE",
+      "category": "ORG",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 54,
+      "end": 68,
+      "text": "Nova Industrie",
+      "category": "ORG",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     }
+    ]
+   },
+   {
+    "text": "Le projet Orion avance ; l'horizon est clair mais Horizon signe.",
+    "spans": [
+     {
+      "start": 10,
+      "end": 15,
+      "text": "Orion",
+      "category": "PRJ",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 27,
+      "end": 34,
+      "text": "horizon",
+      "category": "ORG",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 50,
+      "end": 57,
+      "text": "Horizon",
+      "category": "ORG",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     }
+    ]
+   },
+   {
+    "text": "Zoé et zoé ne sont pas la même chose ; Jérôme Castaño confirme.",
+    "spans": [
+     {
+      "start": 0,
+      "end": 3,
+      "text": "Zoé",
+      "category": "PER",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 7,
+      "end": 10,
+      "text": "zoé",
+      "category": "PER",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     },
+     {
+      "start": 39,
+      "end": 53,
+      "text": "Jérôme Castaño",
+      "category": "PER",
+      "confidence": 0.95,
+      "detector": "dictionary",
+      "secret": false
+     }
+    ]
+   },
+   {
+    "text": "Rien à signaler ici.",
+    "spans": []
+   }
+  ],
+  "capitalised": [
+   {
+    "text": "hélène marchetti a vu NOVA   INDUSTRIE SAS hier, puis Nova Industrie.",
+    "spans": [
+     {
+      "start": 0,
+      "end": 16,
+      "text": "hélène marchetti",
+      "category": "PER",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     },
+     {
+      "start": 22,
+      "end": 42,
+      "text": "NOVA   INDUSTRIE SAS",
+      "category": "ORG",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     },
+     {
+      "start": 22,
+      "end": 38,
+      "text": "NOVA   INDUSTRIE",
+      "category": "ORG",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     },
+     {
+      "start": 54,
+      "end": 68,
+      "text": "Nova Industrie",
+      "category": "ORG",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     }
+    ]
+   },
+   {
+    "text": "Le projet Orion avance ; l'horizon est clair mais Horizon signe.",
+    "spans": [
+     {
+      "start": 10,
+      "end": 15,
+      "text": "Orion",
+      "category": "PRJ",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     },
+     {
+      "start": 50,
+      "end": 57,
+      "text": "Horizon",
+      "category": "ORG",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     }
+    ]
+   },
+   {
+    "text": "Zoé et zoé ne sont pas la même chose ; Jérôme Castaño confirme.",
+    "spans": [
+     {
+      "start": 0,
+      "end": 3,
+      "text": "Zoé",
+      "category": "PER",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     },
+     {
+      "start": 39,
+      "end": 53,
+      "text": "Jérôme Castaño",
+      "category": "PER",
+      "confidence": 0.9,
+      "detector": "known_value",
+      "secret": false
+     }
+    ]
+   },
+   {
+    "text": "Rien à signaler ici.",
+    "spans": []
+   }
+  ]
+ },
+ "resolution_keys": [
+  {
+   "category": "MAIL",
+   "value": "  Claire.Dubois@Nova.FR ",
+   "key": "claire.dubois@nova.fr"
+  },
+  {
+   "category": "TEL",
+   "value": "+33 6 12 34 56 78",
+   "key": "0612345678"
+  },
+  {
+   "category": "TEL",
+   "value": "0033612345678",
+   "key": "0612345678"
+  },
+  {
+   "category": "TEL",
+   "value": "06.12.34.56.78",
+   "key": "0612345678"
+  },
+  {
+   "category": "REF",
+   "value": "nov-2026-00412",
+   "key": "NOV202600412"
+  },
+  {
+   "category": "PER",
+   "value": "Mme Hélène  MARCHETTI",
+   "key": "helene marchetti"
+  },
+  {
+   "category": "PER",
+   "value": "Dr. Karim Benali",
+   "key": "karim benali"
+  },
+  {
+   "category": "ORG",
+   "value": "Métallerie Durand SAS",
+   "key": "metallerie durand"
+  },
+  {
+   "category": "ORG",
+   "value": "Nova Industrie",
+   "key": "nova industrie"
+  },
+  {
+   "category": "PRJ",
+   "value": "Projet Orion",
+   "key": "orion"
+  },
+  {
+   "category": "LOC",
+   "value": "Saint-Étienne",
+   "key": "saint etienne"
+  },
+  {
+   "category": "ORG",
+   "value": "L'Œuvre & Cie",
+   "key": "l œuvre cie"
+  }
+ ],
+ "fold_keys": [
+  {
+   "value": "  Claire.Dubois@Nova.FR ",
+   "key": "claire dubois nova fr"
+  },
+  {
+   "value": "+33 6 12 34 56 78",
+   "key": "33 6 12 34 56 78"
+  },
+  {
+   "value": "0033612345678",
+   "key": "0033612345678"
+  },
+  {
+   "value": "06.12.34.56.78",
+   "key": "06 12 34 56 78"
+  },
+  {
+   "value": "nov-2026-00412",
+   "key": "nov 2026 00412"
+  },
+  {
+   "value": "Mme Hélène  MARCHETTI",
+   "key": "mme helene marchetti"
+  },
+  {
+   "value": "Dr. Karim Benali",
+   "key": "dr karim benali"
+  },
+  {
+   "value": "Métallerie Durand SAS",
+   "key": "metallerie durand sas"
+  },
+  {
+   "value": "Nova Industrie",
+   "key": "nova industrie"
+  },
+  {
+   "value": "Projet Orion",
+   "key": "projet orion"
+  },
+  {
+   "value": "Saint-Étienne",
+   "key": "saint etienne"
+  },
+  {
+   "value": "L'Œuvre & Cie",
+   "key": "l œuvre cie"
+  }
+ ],
+ "validators": {
+  "iban": [
+   {
+    "value": "FR76 3000 6000 0112 3456 7890 189",
+    "valid": true
+   },
+   {
+    "value": "FR76 3000 6000 0112 3456 7890 188",
+    "valid": false
+   },
+   {
+    "value": "DE89370400440532013000",
+    "valid": true
+   }
+  ],
+  "siren": [
+   {
+    "value": "732 829 320",
+    "valid": true
+   },
+   {
+    "value": "732 829 321",
+    "valid": false
+   }
+  ],
+  "siret": [
+   {
+    "value": "73282932000074",
+    "valid": true
+   },
+   {
+    "value": "73282932000075",
+    "valid": false
+   }
+  ],
+  "nir": [
+   {
+    "value": "1 84 12 75 108 042 31",
+    "valid": true
+   },
+   {
+    "value": "1 84 12 75 108 042 36",
+    "valid": false
+   },
+   {
+    "value": "2 69 05 2A 004 015 63",
+    "valid": false
+   }
+  ],
+  "vat_fr": [
+   {
+    "value": "FR 40 303 265 045",
+    "valid": true
+   },
+   {
+    "value": "FR 41 303 265 045",
+    "valid": false
+   }
+  ],
+  "ipv4": [
+   {
+    "value": "192.168.10.42",
+    "valid": true
+   },
+   {
+    "value": "999.1.1.1",
+    "valid": false
+   },
+   {
+    "value": "10.0.0.256",
+    "valid": false
+   }
+  ],
+  "luhn": [
+   {
+    "value": "4539578763621486",
+    "valid": true
+   },
+   {
+    "value": "4539578763621487",
+    "valid": false
+   }
+  ]
+ },
+ "ranges": [
+  {
+   "value": "48 000 €",
+   "range": "[montant : entre 10 k€ et 50 k€]"
+  },
+  {
+   "value": "1,2 M€",
+   "range": "[montant : entre 1 M€ et 5 M€]"
+  },
+  {
+   "value": "15 k€",
+   "range": "[montant : entre 10 k€ et 50 k€]"
+  },
+  {
+   "value": "2,5 Md€",
+   "range": "[montant : entre 1 Md€ et 10 Md€]"
+  },
+  {
+   "value": "999 euros",
+   "range": "[montant : entre 0 € et 1 k€]"
+  },
+  {
+   "value": "312 450 €",
+   "range": "[montant : entre 100 k€ et 500 k€]"
+  },
+  {
+   "value": "abc",
+   "range": "[montant : non précisé]"
+  },
+  {
+   "value": "12000000000 €",
+   "range": "[montant : plus de 10 Md€]"
+  }
+ ],
+ "altered": [
+  {
+   "text": "Voir [[PER_7F2A91]] et [[ORG_00A1B2]].",
+   "matches": [
+    {
+     "match": "[[PER_7F2A91]]",
+     "category": "PER",
+     "hex": "7F2A91",
+     "start": 5
+    },
+    {
+     "match": "[[ORG_00A1B2]]",
+     "category": "ORG",
+     "hex": "00A1B2",
+     "start": 23
+    }
+   ]
+  },
+  {
+   "text": "Altérés : [PER_7F2A91], [[per_7f2a91]], PER 7F2A91, [[ PER-7F2A91 ]].",
+   "matches": [
+    {
+     "match": "[PER_7F2A91]",
+     "category": "PER",
+     "hex": "7F2A91",
+     "start": 10
+    },
+    {
+     "match": "[[per_7f2a91]]",
+     "category": "PER",
+     "hex": "7F2A91",
+     "start": 24
+    },
+    {
+     "match": " PER 7F2A91",
+     "category": "PER",
+     "hex": "7F2A91",
+     "start": 39
+    },
+    {
+     "match": "[[ PER-7F2A91 ]]",
+     "category": "PER",
+     "hex": "7F2A91",
+     "start": 52
+    }
+   ]
+  },
+  {
+   "text": "Pas un jeton : [[XYZ_7F2A91]] ni [[PER_7F2A9]].",
+   "matches": []
+  }
+ ]
+}

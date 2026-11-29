@@ -1,0 +1,25 @@
+{
+  "name": "@datacool/lite",
+  "version": "0.1.0",
+  "description": "Datacool Lite : pseudonymisation réversible de texte, en TypeScript, pour le navigateur et Node.js. Compatible avec les jetons de Datacool Studio.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md", "LICENSE", "NOTICE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "export-studio": "cd ../backend && uv run python ../lite/scripts/export_from_studio.py",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.1"
+  }
+}

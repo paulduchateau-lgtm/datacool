@@ -7,6 +7,7 @@
 | 3. MVP documentaire | Extraction PDF/DOCX/TXT/Markdown, OCR, détection hybride, résolution d'entités, référentiel, jetons, export Markdown/TXT, restauration, frontend du parcours par lot | terminée le 28 nov. 2026, sous réserves (voir ci-dessous) |
 | 4. Données structurées | Excel, CSV, JSON, règles par colonne, correspondances inter-fichiers, valeurs fictives, transformations numériques et temporelles | terminée le 28 nov. 2026 (ADR 0016), sous réserves |
 | 5. Sécurisation avancée | Contrôles d'export, accès multi-utilisateurs, sauvegardes, rotation des clés, tests de non-divulgation, benchmarks, documentation de sécurité | en cours (28 nov. 2026) |
+| 5 bis. Datacool Lite | Moteur TypeScript déterministe compatible Studio (navigateur et Node), pour Mission OS sans nouvelle machine (ADR 0020) | v0.1 le 29 nov. 2026 : moteur, conformité, chiffrement ; NER navigateur et échange avec Studio à faire |
 | 6. Évolutions | Serveur MCP, extension navigateur, intégration Finder, proxy API LLM, RAG, connecteurs | maquettées, non développées |
 
 ## Phase 2 : reste à faire avant de la clore
