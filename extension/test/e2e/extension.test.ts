@@ -205,7 +205,13 @@ describe("Datacool extension on a chat-like page", () => {
     await p.waitForTimeout(400);
     expect(await sent(p)).toEqual([]);
     expect(await message(panel, { type: "panel:unlock", passphrase: "mauvaise phrase secrète" })).toMatchObject({ error: "wrong_passphrase" });
-    expect(await message(panel, { type: "panel:unlock", passphrase: PASS })).toMatchObject({ ok: true });
+    // Typed on the keyboard, as a person does (fill() would hide a swallowed key).
+    await panel.reload();
+    await panel.click("#unlock-pass");
+    await panel.keyboard.type(PASS);
+    expect(await panel.inputValue("#unlock-pass")).toBe(PASS);
+    await panel.keyboard.press("Enter");
+    await panel.waitForSelector("#ready:not([hidden])");
     await panel.close();
     await p.close();
   });

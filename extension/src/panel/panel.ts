@@ -131,7 +131,11 @@ const unlock = async () => {
   if (!r.ok) $("unlock-error").textContent = r.error === "wrong_passphrase" ? "Phrase secrète incorrecte." : "Déverrouillage impossible.";
 };
 $("unlock-go").onclick = unlock;
-$("unlock-pass").onkeydown = (e) => e.key === "Enter" && void unlock();
+// A listener, not an on* property: an on* handler that returns false cancels the key, and
+// "e.key === 'Enter' && …" returns false for every other key (nothing could be typed).
+$("unlock-pass").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") void unlock();
+});
 
 $("r-send").onclick = async () => {
   if (!current) return;
