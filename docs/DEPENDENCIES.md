@@ -37,6 +37,10 @@ Relevé le 28 nov. 2026 depuis les métadonnées des paquets installés (`uv.loc
 | lxml | BSD-3-Clause |
 | pytest, httpx | MIT, BSD-3-Clause |
 
+## Application Mac (groupe `desktop`, construction seulement, ADR 0023)
+
+PyInstaller 6.22.3 (GPL-2.0 avec exception : les applications construites peuvent être distribuées sous leur propre licence) et pyinstaller-hooks-contrib (Apache-2.0 / GPL-2.0). L'icône de la barre des menus utilise AppKit par pyobjc-framework-Cocoa (MIT), déjà installé avec Vision.
+
 ## Extra `onnx` (phase 5, facultatif)
 
 Export et exécution de GLiNER au format ONNX : onnx 1.23.2 (Apache-2.0), onnxruntime 1.32.0 (MIT). Non installés par défaut.

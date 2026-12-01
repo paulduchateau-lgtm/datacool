@@ -22,6 +22,8 @@ dependencies = [
     "alembic>=1.14",
     "faker>=30",
     "defusedxml>=0.7",
+    "openpyxl>=3.1",
+    "pyobjc-framework-cocoa>=13.1 ; sys_platform == 'darwin'",
 ]
 
 [dependency-groups]
@@ -34,6 +36,9 @@ demo = [
     "python-docx>=1.1",
     "openpyxl>=3.1",
     "pillow>=11",
+]
+desktop = [
+    "pyinstaller>=6.11",
 ]
 
 [project.scripts]

@@ -62,6 +62,9 @@ def main(argv: list[str] | None = None) -> int:
     models_sub.add_parser("list", help="Modèles connus et installés.")
     ox = models_sub.add_parser("export-onnx", help="Exporte un modèle installé en ONNX (fp32 et int8), localement.")
     ox.add_argument("name", nargs="?", default="gliner_multi-v2.1")
+    ar = models_sub.add_parser("archive", help="Construit l'archive du modèle pour l'application Mac (ADR 0024).")
+    ar.add_argument("out", type=Path, help="Fichier .tar à écrire.")
+    ar.add_argument("name", nargs="?", default="gliner_multi-v2.1")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
@@ -176,6 +179,11 @@ def main(argv: list[str] | None = None) -> int:
             from datacool.ner.download import export_onnx
 
             print(export_onnx(root, args.name))
+        elif args.models_cmd == "archive":
+            from datacool.ner.archive import build
+
+            size, sha256 = build(root / args.name, args.name, args.out)
+            print(f"{args.out}\ttaille {size}\tsha256 {sha256}")
         else:
             for name, spec in MODELS.items():
                 state = "installé" if is_installed(root, name) else "absent"

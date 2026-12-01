@@ -3,6 +3,7 @@ import { api, type Project, type Summary } from "../api";
 import type { Route } from "../App";
 import { useI18n } from "../i18n";
 import { LanguageSelect } from "../i18n/LanguageSelect";
+import { ModelSetup } from "./ModelSetup";
 import { StatusPill } from "./StatusPill";
 
 const SECTIONS = ["lot", "entites", "donnees", "export", "restauration"] as const;
@@ -48,7 +49,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           {project && <><span className="text-rule-strong">/</span><span className="text-ink-2">{project.name}</span></>}
           <div className="ml-auto flex items-center gap-2"><LanguageSelect /><StatusPill /></div>
         </header>
-        <main className="flex-1 px-16 py-12 max-w-[920px]">{children}</main>
+        <main className="flex-1 px-16 py-12 max-w-[920px]"><ModelSetup />{children}</main>
       </div>
     </div>
   );

@@ -150,3 +150,7 @@ POST /projects/{p}/dictionary                                 portée : registry
 ## Santé
 
 `GET /health` (existe) : `{"status", "version", "mode", "ner": {"model", "available", "reason", "loaded"}}`. `loaded` dit si le processus du modèle tourne (ADR 0019) ; un appel à health ne le démarre jamais. Un client doit refuser d'envoyer quoi que ce soit à un LLM tant que `ner.available` est faux pour une politique qui l'exige ; la transmission le refusera de toute façon (503).
+
+## Modèle de l'application Mac (existe, ADR 0024)
+
+Portée `admin`, mode Mac seulement (`422 model_install_mac_only` en mode serveur). `GET /models/{name}` → `{"name", "state", "received", "total", "error", "source_host"}`, `state` parmi `absent`, `downloading`, `importing`, `verifying`, `installed`, `failed`. `POST /models/{name}/download` (202) lance le seul téléchargement de Datacool ; `POST /models/{name}/cancel` l'interrompt ; `POST /models/{name}/import` reçoit l'archive elle-même (`application/octet-stream`). Codes d'échec dans `error` : `download_failed`, `download_host_refused`, `archive_size_mismatch`, `archive_hash_mismatch`, `archive_invalid`, `install_failed`, `import_interrupted`. Refus immédiats : `404 model_not_found`, `409 model_install_busy`, `422 archive_size_mismatch` (taille déclarée différente).

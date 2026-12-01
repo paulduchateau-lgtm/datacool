@@ -5,5 +5,8 @@ Ce produit est distribué sous la licence Apache, version 2.0 (fichier LICENSE).
 
 Les modèles de détection GLiNER (urchade/gliner_multi-v2.1) ne sont pas inclus
 dans ce dépôt ; ils sont téléchargés à l'installation et relèvent de leur propre
-licence (Apache 2.0). Les licences des dépendances sont listées dans
+licence (Apache 2.0). L'archive du modèle publiée pour l'application Mac
+(ADR 0024) contient aussi les fichiers de configuration et le tokenizer de
+microsoft/mdeberta-v3-base (licence MIT) ; les deux textes de licence sont
+dans l'archive, dossier licences/. Les licences des dépendances sont listées dans
 docs/DEPENDENCIES.md.

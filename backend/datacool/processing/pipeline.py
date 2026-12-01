@@ -4,6 +4,8 @@ Each step works on documents by status, so an interrupted job resumes where
 it stopped and re-running the job is harmless.
 """
 
+import logging
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -27,6 +29,7 @@ from datacool.recognizers.dictionary import TermRecognizer
 from datacool.validation.service import replace_auto_issues
 
 ANALYSED = (DocumentStatus.DETECTED, DocumentStatus.READY, DocumentStatus.EXCEPTION)
+log = logging.getLogger("datacool.processing")
 
 
 def project_rules(session: Session, project: Project) -> dict:
@@ -57,6 +60,8 @@ def _extract(ctx: JobContext) -> None:
                 doc.status = DocumentStatus.EXCEPTION
                 replace_auto_issues(s, doc, [("format_not_supported_yet", "blocking", {})])
             except Exception:  # untrusted input: any parser failure is a stable code
+                # Type and stack only: the redacting formatter masks the message (ADR 0018).
+                log.warning("extraction_failed document=%s", doc.id, exc_info=True)
                 doc.status = DocumentStatus.EXCEPTION
                 replace_auto_issues(s, doc, [("extraction_failed", "blocking", {})])
             else:

@@ -28,6 +28,27 @@ MODELS = {
                                      "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d", "Apache-2.0", "pytorch_model.bin"),
 }
 DEFAULT_MODEL = "gliner_multi-v2.1"
+
+
+@dataclass(frozen=True)
+class ArchiveSpec:
+    """Model archive published with Datacool's GitHub releases (ADR 0024),
+    built by ``datacool models archive``. A new archive needs a new release
+    of the application: size and digest are pinned here."""
+
+    url: str
+    size: int
+    sha256: str
+
+
+ARCHIVES = {
+    "gliner_multi-v2.1": ArchiveSpec(
+        "https://github.com/paulduchateau-lgtm/datacool/releases/download/"
+        "model-gliner_multi-v2.1-443d26d6/gliner_multi-v2.1-443d26d6.tar",
+        1_176_197_120,
+        "77786922b7a2e9d4b3eddcd8adf50b3a8908b03e602c4a48e5853dd6864b6bd5",
+    ),
+}
 # Encoder files needed to rebuild the architecture and tokenizer (no weights).
 ENCODER_FILES = ("config.json", "spm.model", "tokenizer_config.json")
 

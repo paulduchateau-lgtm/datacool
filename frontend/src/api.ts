@@ -44,6 +44,7 @@ export type JoinSuggestion = {
   consistent: boolean; shared_values: number;
   members: { document_id: string; filename: string; column_id: string; header: string; category: string | null; transformation: string }[];
 };
+export type ModelInstall = { name: string; state: string; received: number; total: number; error: string | null; source_host: string };
 export type Job = { id: string; status: string; progress: number; current_step: string | null; error_code: string | null };
 
 // Server mode only: the API token, kept for this tab (never in localStorage).
@@ -100,7 +101,13 @@ export const api = {
   keep: (pid: string, id: string, kept: boolean) => post<void>(`/projects/${pid}/entities/${id}/keep`, { kept }),
   exports: (pid: string) => call<Export[]>(`/projects/${pid}/exports`),
   createExport: (pid: string, body: { format: string; destination?: string | null }) => post<Export>(`/projects/${pid}/exports`, body),
-  health: () => call<{ mode: string; version: string; ner: { available: boolean; reason: string | null } }>("/health"),
+  health: () => call<{ mode: string; version: string; ner: { model: string; available: boolean; reason: string | null } }>("/health"),
+  // Detection model of the Mac application (ADR 0024).
+  modelStatus: (name: string) => call<ModelInstall>(`/models/${name}`),
+  modelDownload: (name: string) => post<ModelInstall>(`/models/${name}/download`),
+  modelCancel: (name: string) => post<ModelInstall>(`/models/${name}/cancel`),
+  modelImport: (name: string, file: File) =>
+    call<ModelInstall>(`/models/${name}/import`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } }),
   download: (pid: string, eid: string) => call<Blob>(`/projects/${pid}/exports/${eid}/download`),
   auditChain: () => call<{ intact: boolean; events: number }>("/audit/verify"),
   columns: (pid: string, did: string) => call<Column[]>(`/projects/${pid}/documents/${did}/columns`),

@@ -16,6 +16,7 @@ from datacool.api import policy as policy_api
 from datacool.api import external as external_api
 from datacool.api import transmissions as transmissions_api
 from datacool.api import errors
+from datacool.api import models as models_api
 from datacool.idempotency import service as idempotency
 from datacool.api import exports as exports_api
 from datacool.api import jobs as jobs_api
@@ -139,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(audit_api.router)
     app.include_router(undo_api.router)
     app.include_router(columns_api.router)
+    app.include_router(models_api.router)
     if (settings.frontend_dir / "index.html").is_file():
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app

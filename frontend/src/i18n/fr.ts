@@ -175,6 +175,30 @@ export const fr = {
     genericError: (code: string) => `Erreur (${code}).`,
   },
 
+  // Detection model of the Mac application (ADR 0024).
+  model: {
+    title: "Installer le modèle de détection des noms",
+    why: "Sans ce modèle, Datacool ne repère que les noms déjà connus et les données reconnaissables à leur forme. Les documents analysés sans lui passent en exception et l'export est refusé.",
+    how: (size: string, host: string) => `Le modèle pèse ${size} Go. Datacool le télécharge depuis ${host} quand vous cliquez : c'est la seule connexion qu'il établit. Le fichier est vérifié par son empreinte avant d'être utilisé.`,
+    download: "Télécharger le modèle",
+    import: "Importer le fichier…",
+    progress: (importing: boolean, pct: string) => (importing ? `Import du fichier : ${pct}` : `Téléchargement : ${pct}`),
+    verifying: "Vérification de l'empreinte et installation…",
+    cancel: "Annuler",
+    installed: "Modèle installé.",
+    reload: "Actualiser la page",
+    failed: (reason: string) => `Installation impossible : ${reason}.`,
+    offline: "Sans accès à Internet sur ce Mac : récupérez le fichier gliner_multi-v2.1-443d26d6.tar sur la page des versions de Datacool depuis un autre ordinateur, copiez-le ici, puis importez-le.",
+    errors: {
+      download_failed: "le téléchargement a échoué, vérifiez la connexion et réessayez",
+      download_host_refused: "l'adresse de téléchargement n'est pas celle attendue",
+      archive_size_mismatch: "ce fichier n'a pas la taille attendue",
+      archive_hash_mismatch: "l'empreinte du fichier ne correspond pas",
+      archive_invalid: "le contenu du fichier n'est pas celui attendu",
+      install_failed: "l'écriture sur le disque a échoué",
+      import_interrupted: "l'envoi du fichier a été interrompu",
+    } as Record<string, string>,
+  },
   // Code → wording maps. Codes come from the API and stay untranslated.
   category: {
     PER: "Personnes", ORG: "Organisations", PRJ: "Projets", MAIL: "E-mails", TEL: "Téléphones",
@@ -309,6 +333,11 @@ export const fr = {
     destination_outside_root: "Destination hors du dossier d'export.",
     idempotency_conflict: "Clé d'idempotence déjà utilisée pour une autre requête.",
     invalid_idempotency_key: "Clé d'idempotence invalide.",
+    model_not_found: "Modèle inconnu.",
+    model_install_mac_only: "Le modèle s'installe ainsi seulement dans l'application Mac.",
+    model_install_busy: "Une installation de ce modèle est déjà en cours.",
+    archive_size_mismatch: "Ce fichier n'a pas la taille de l'archive attendue.",
+    import_interrupted: "Envoi du fichier interrompu.",
     internal_error: "Erreur interne.",
   },
 };

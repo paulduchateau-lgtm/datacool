@@ -36,3 +36,11 @@ Puis ouvrir le projet dans l'interface et lancer le traitement. Exports : `~/Dat
 ## Vérifié / non vérifié
 
 Les tests automatisés couvrent l'API avec une clé de test. Le passage par le trousseau et les deux scripts n'ont pas encore été vérifiés sur un Mac vierge.
+
+## Application Mac (en préparation, ADR 0023)
+
+`scripts/build-mac-app.sh` construit `packaging/mac/dist/Datacool.app` et une image disque. L'application démarre le serveur, ouvre l'interface dans le navigateur et place une icône dans la barre des menus (ouvrir, journal, quitter). Journal : `~/Library/Logs/Datacool/`. Données et clé : mêmes emplacements qu'avec les scripts.
+
+Tant que le modèle manque, l'interface propose de le télécharger (1,2 Go, depuis la page des versions de Datacool sur GitHub, seule connexion de l'application) ou d'importer l'archive `gliner_multi-v2.1-443d26d6.tar` copiée sur le Mac. Taille et empreinte SHA-256 sont vérifiées avant l'installation (ADR 0024).
+
+Pas encore distribuée : elle n'est pas signée par un compte Apple Developer, et l'archive du modèle n'est pas encore publiée (le téléchargement répond donc « échec » ; l'import fonctionne).

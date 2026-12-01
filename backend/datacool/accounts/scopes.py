@@ -58,6 +58,11 @@ ROUTES: dict[tuple[str, str], str] = {
     ("POST", f"{P}/restore"): "restore",
     ("POST", f"{P}/restore/file"): "restore",
     ("GET", "/api/v1/audit/verify"): "audit:read",
+    # Detection model of the Mac application (ADR 0024): admin, refused in server mode.
+    ("GET", "/api/v1/models/{name}"): "admin",
+    ("POST", "/api/v1/models/{name}/download"): "admin",
+    ("POST", "/api/v1/models/{name}/cancel"): "admin",
+    ("POST", "/api/v1/models/{name}/import"): "admin",
     ("GET", "/api/v1/audit/events"): "audit:read",
     ("GET", f"{P}/audit/events"): "audit:read",
     ("GET", "/api/v1/service-accounts"): "admin",

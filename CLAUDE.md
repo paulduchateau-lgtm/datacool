@@ -5,7 +5,7 @@ Passerelle locale de pseudonymisation réversible de documents. Spécification :
 ## Règles impératives
 
 - Données fictives uniquement (projet Nova Industrie). Aucune donnée réelle dans le dépôt, les tests ou un outil externe.
-- Aucun appel réseau sortant à l'exécution, aucune télémétrie, aucune police ou ressource distante.
+- Aucun appel réseau sortant à l'exécution, aucune télémétrie, aucune police ou ressource distante. Seule exception : le téléchargement du modèle de détection au clic de l'utilisateur, empreinte vérifiée (extension : ADR 0021 ; application Mac : ADR 0024).
 - Jamais de cryptographie maison : `cryptography` (AES-GCM, HMAC). Toute nouvelle valeur sensible passe par `Vault.seal` ; tout nouveau fichier par `BlobStore`.
 - Le journal (`audit.record`) n'accepte que des identifiants, nombres et codes. Ne pas contourner la liste blanche.
 - Les erreurs de tâche portent un code stable, jamais le texte d'une exception.
@@ -34,7 +34,7 @@ Datacool est un produit autonome. Il pourra être consommé comme **service priv
 
 ## Détection
 
-- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`datacool models download`), hub forcé hors ligne. Safetensors uniquement.
+- Niveau 2 : GLiNER `gliner_multi-v2.1` (ADR 0008), téléchargé à l'installation (`datacool models download`), hub forcé hors ligne. Safetensors uniquement. Application Mac (ADR 0023) : archive du modèle obtenue au premier lancement, au clic, ou importée (ADR 0024).
 - GLiNER tourne dans un processus enfant (`datacool/ner/process.py`, ADR 0019), démarré à la première détection et arrêté après `DATACOOL_NER_IDLE_SECONDS` (900 ; 0 = jamais). Le processus principal n'importe ni `gliner` ni `torch`. L'enfant ne reçoit aucune variable `DATACOOL_*` et n'a pas de réseau. Tests : `tests/fake_ner_worker.py` et le marqueur `ner_process`.
 - Jamais de bascule silencieuse : si la politique exige GLiNER et qu'il manque, documents en exception et export refusé.
 - Les motifs structurels et validés gardent la priorité sur le modèle (`consolidate.py`).

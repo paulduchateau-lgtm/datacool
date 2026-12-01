@@ -53,6 +53,11 @@ CODES: dict[str, tuple[int, str]] = {
     "destination_outside_root": (422, "Destination hors du dossier d'export."),
     "idempotency_conflict": (422, "Clé d'idempotence déjà utilisée pour une autre requête."),
     "invalid_idempotency_key": (422, "Clé d'idempotence invalide."),
+    "model_not_found": (404, "Modèle inconnu."),
+    "model_install_mac_only": (422, "Le modèle s'installe ainsi seulement dans l'application Mac."),
+    "model_install_busy": (409, "Une installation de ce modèle est déjà en cours."),
+    "archive_size_mismatch": (422, "Ce fichier n'a pas la taille de l'archive attendue."),
+    "import_interrupted": (400, "Envoi du fichier interrompu."),
     "internal_error": (500, "Erreur interne."),
 }
 

@@ -7,3 +7,5 @@ deploy/.env
 data/
 *.sqlite3*
 .DS_Store
+packaging/mac/build/
+packaging/mac/dist/
