@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fiche client</title>
+<!-- Neutral "any site" page (a small CRM) for the store screenshots. Fictitious data only. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; color: #1f2430; background: #f3f4f7; }
+  header { background: #2b3a55; color: #fff; padding: 14px 28px; font-weight: 600; display: flex; gap: 26px; align-items: center; }
+  header span { opacity: .75; font-weight: 400; font-size: 14px; }
+  .wrap { padding: 26px 28px; }
+  .crumb { color: #6b7280; font-size: 13px; margin-bottom: 6px; }
+  h1 { font-size: 22px; margin: 0 0 18px; }
+  .card { background: #fff; border: 1px solid #e1e4ea; border-radius: 10px; padding: 20px 22px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-bottom: 14px; }
+  label { display: block; font-size: 13px; color: #4b5563; margin-bottom: 4px; }
+  input, textarea { width: 100%; font: inherit; border: 1px solid #cfd4dc; border-radius: 8px; padding: 9px 11px; background: #fff; }
+  textarea { min-height: 200px; resize: none; }
+  .actions { margin-top: 14px; display: flex; gap: 10px; }
+  button { font: inherit; border-radius: 8px; padding: 8px 16px; border: 1px solid #2b3a55; background: #2b3a55; color: #fff; }
+  button.alt { background: #fff; color: #2b3a55; }
+</style>
+</head>
+<body>
+  <header><div id="t-app"></div><span id="t-m1"></span><span id="t-m2"></span><span id="t-m3"></span></header>
+  <div class="wrap">
+    <div class="crumb" id="t-crumb"></div>
+    <h1 id="t-title"></h1>
+    <form class="card" id="f">
+      <div class="grid">
+        <div><label id="t-l1"></label><input id="subject" type="text"></div>
+        <div><label id="t-l2"></label><input id="date" type="text"></div>
+      </div>
+      <label id="t-l3"></label>
+      <textarea id="notes"></textarea>
+      <div class="actions"><button id="save" type="submit"></button><button class="alt" type="button" id="t-cancel"></button></div>
+    </form>
+  </div>
+  <script>
+    const L = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "fr";
+    const T = {
+      fr: { app: "Suivi clients", m1: "Comptes", m2: "Rendez-vous", m3: "Rapports", crumb: "Rendez-vous › Nouveau", title: "Nouveau compte rendu", l1: "Objet", l2: "Date", l3: "Notes de rendez-vous", save: "Enregistrer", cancel: "Annuler", subject: "Lancement de la phase 1", date: "12 mars" },
+      en: { app: "Client tracker", m1: "Accounts", m2: "Meetings", m3: "Reports", crumb: "Meetings › New", title: "New meeting notes", l1: "Subject", l2: "Date", l3: "Meeting notes", save: "Save", cancel: "Cancel", subject: "Phase 1 kick-off", date: "12 March" },
+    }[L];
+    for (const k of ["app", "m1", "m2", "m3", "crumb", "title", "l1", "l2", "l3", "cancel"]) document.getElementById("t-" + k).textContent = T[k];
+    document.getElementById("save").textContent = T.save;
+    document.getElementById("subject").value = T.subject;
+    document.getElementById("date").value = T.date;
+    window.sent = [];
+    document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); window.sent.push(document.getElementById("notes").value); });
+  </script>
+</body>
+</html>
