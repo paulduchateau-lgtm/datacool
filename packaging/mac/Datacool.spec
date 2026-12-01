@@ -61,6 +61,7 @@ coll = COLLECT(exe, a.binaries, a.datas, name="Datacool")  # noqa: F821
 app = BUNDLE(  # noqa: F821
     coll,
     name="Datacool.app",
+    icon=str(ROOT / "packaging" / "mac" / "icon" / "Datacool.icns"),
     bundle_identifier="fr.datacool.studio",
     version=VERSION,
     info_plist={

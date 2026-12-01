@@ -17,12 +17,12 @@ L'étude a comparé PyInstaller, Briefcase, une coquille Tauri ou Electron, une 
 5. **Signature Developer ID et notarisation** de chaque version publiée, avec le runtime durci. Les exceptions au runtime durci dont torch aurait besoin sont établies au premier essai et listées ici, une par une. Le ticket de notarisation est agrafé à l'image disque.
 6. **La signature protège l'accès à la clé.** L'élément du trousseau est attaché à la signature de l'application qui le lit. Avec un identifiant d'équipe stable, une mise à jour garde l'accès. Sur un Mac qui utilisait déjà Studio par les scripts, macOS demande une fois d'autoriser la nouvelle application à lire la clé (« Toujours autoriser »).
 7. **Mises à jour manuelles.** L'application affiche sa version. L'utilisateur télécharge la nouvelle image disque et remplace l'application. Aucune vérification de version par le réseau. Les migrations s'appliquent au démarrage avec une copie de la base avant chaque montée (comportement existant de `migrate.py`).
-8. **Construction par GitHub Actions** sur une machine macOS Apple Silicon : tests, construction de l'interface, PyInstaller, image disque, puis signature et notarisation quand les secrets existent (certificat Developer ID, clé d'API App Store Connect). Une étiquette `studio-vX.Y.Z` crée une release en brouillon ; Paul la publie à la main. Une image non signée n'est jamais publiée.
+8. **Construction par GitHub Actions** sur une machine macOS Apple Silicon : tests, construction de l'interface, PyInstaller, image disque, puis signature et notarisation quand les secrets existent (certificat Developer ID, clé d'API App Store Connect). Une étiquette `studio-vX.Y.Z` crée une release en brouillon ; Paul la publie à la main. Une image non signée n'est publiée que comme aperçu (amendement du 1er déc. 2026, ci-dessous).
 9. **Les scripts restent** pour développer et pour le mode serveur (`docs/INSTALL_SERVER.md`).
 
 ## Coût
 
-Compte Apple Developer, environ 99 € par an, ouvert et payé par Paul. Tant qu'il n'existe pas, seules des constructions locales à signature ad hoc servent aux essais, sans lien public.
+Compte Apple Developer, environ 99 € par an, ouvert et payé par Paul. Tant qu'il n'existe pas, l'application n'est distribuée que comme aperçu non signé (amendement ci-dessous).
 
 ## Premier paquet (1er déc. 2026, signature ad hoc, ce Mac)
 
@@ -50,7 +50,17 @@ Essais faits avec une clé maîtresse en fichier et un dossier de données tempo
 - Exceptions du runtime durci nécessaires à torch, à la première signature Developer ID.
 - Notarisation (taille de l'envoi, durée).
 - Téléchargement du modèle depuis la release GitHub, une fois l'archive publiée (ADR 0024) ; l'import de l'archive est vérifié dans l'application gelée.
-- Icône de l'application (l'icône générique est utilisée).
+
+## Amendement du 1er déc. 2026 : aperçu non signé
+
+À la demande de Paul, la version 0.1.0 est publiée avant l'ouverture du compte Apple Developer, comme aperçu :
+
+- image disque à signature ad hoc, construite sur le Mac de Paul (pas encore par la CI), publiée en préversion GitHub `studio-v0.1.0`, empreinte SHA-256 dans les notes ;
+- le site datacool.ijen.fr la propose en la présentant comme un aperçu non signé, avec les étapes d'ouverture (Réglages système, Confidentialité et sécurité, « Ouvrir quand même », mot de passe administrateur) ;
+- conséquences acceptées : blocage par Gatekeeper au premier lancement, inutilisable sur un Mac où l'utilisateur n'est pas administrateur, nouvelle autorisation du trousseau demandée à chaque version tant que la signature reste ad hoc ;
+- non vérifié avant publication : le premier lancement avec la clé créée dans le trousseau (les essais utilisaient une clé en fichier).
+
+Icône : la gélule de la marque (`datacool-brand/svg/datacool-app-icon.svg`) sur la grille des icônes macOS (`packaging/mac/icon/`, `make-icns.sh`), aussi icône du volume de l'image disque.
 
 ## Alternatives écartées
 

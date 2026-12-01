@@ -22,9 +22,19 @@ uv run --no-sync pyinstaller --noconfirm --clean \
 
 DMG="$OUT/dist/Datacool-$VERSION.dmg"
 STAGE="$OUT/build/dmg"
-rm -rf "$STAGE" && mkdir -p "$STAGE"
+RW="$OUT/build/Datacool-rw.dmg"
+VOLUME="Datacool $VERSION"
+rm -rf "$STAGE" "$RW" && mkdir -p "$STAGE"
 cp -R "$OUT/dist/Datacool.app" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Datacool $VERSION" -srcfolder "$STAGE" -fs HFS+ -format ULFO -ov "$DMG" >/dev/null
+cp "$OUT/icon/Datacool.icns" "$STAGE/.VolumeIcon.icns"
+# Image modifiable le temps de marquer l'icône du volume, puis compressée.
+hdiutil create -volname "$VOLUME" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$RW" >/dev/null
+MOUNT="$(hdiutil attach -readwrite -noverify -noautoopen "$RW" | awk -F '\t' '/\/Volumes\//{print $NF}')"
+SetFile -a C "$MOUNT"
+rm -rf "$MOUNT/.fseventsd"
+hdiutil detach "$MOUNT" -quiet
+hdiutil convert "$RW" -format ULFO -ov -o "$DMG" >/dev/null
+rm -f "$RW"
 
 du -sh "$OUT/dist/Datacool.app" "$DMG"
