@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, waitJob, type Doc, type Issue, type Summary } from "../api";
+import { api, type Doc, type Issue, type Summary } from "../api";
 import { go } from "../App";
 import { DropZone } from "../components/DropZone";
 import { Button, Card, Disclaimer, ErrorLine, Mono, Title } from "../components/ui";
 import { exportFolder, runDirectExport } from "../exporting";
+import { importAndProcess } from "../importing";
 import { label, useI18n } from "../i18n";
 
 // L1 (import) and L2 (batch summary).
@@ -27,13 +28,8 @@ export function Batch({ pid }: { pid: string }) {
   async function addFiles(files: File[]) {
     setError(null);
     try {
-      for (const [n, f] of files.entries()) {
-        setBusy(t.batch.importing(n + 1, files.length));
-        await api.upload(pid, f);
-      }
-      setBusy(t.batch.autoProcessing);
-      const job = await waitJob((await api.process(pid)).job_id, (j) => setBusy(t.batch.autoProcessingProgress(j.progress)));
-      if (job.status !== "succeeded") setError(t.batch.interrupted(job.error_code ?? job.status));
+      const problem = await importAndProcess(pid, files, t, setBusy);
+      if (problem) setError(problem);
     } catch (e) {
       setError(errorText(e));
     } finally {

@@ -9,6 +9,7 @@ ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/policies/templates"): "registry:read",
     ("GET", "/api/v1/projects"): "registry:read",
     ("POST", "/api/v1/projects"): "admin",
+    ("POST", "/api/v1/projects/default"): "admin",
     ("GET", P): "registry:read",
     ("DELETE", P): "admin",
     # Documents: import, batch processing, issues, file exports.

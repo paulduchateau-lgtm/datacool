@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from datacool.audit import service as audit
@@ -25,6 +26,7 @@ class ProjectView:
     retention_days: int | None
     document_count: int
     created_at: datetime
+    is_default: bool = False
 
 
 def create_project(
@@ -36,11 +38,12 @@ def create_project(
     language: str,
     policy_slug: str,
     retention_days: int | None,
+    is_default: bool = False,
 ) -> Project:
     policy = session.scalars(select(Policy).where(Policy.slug == policy_slug, Policy.project_id.is_(None))).first()
     if policy is None:
         raise ValueError("Politique inconnue.")
-    project = Project(language=language, retention_days=retention_days, name_enc=b"")
+    project = Project(language=language, retention_days=retention_days, name_enc=b"", is_default=is_default or None)
     session.add(project)
     session.flush()  # assigns id
     project.name_enc = ctx.vault.seal_meta(name, project_id=project.id, field="name")
@@ -63,7 +66,7 @@ def create_project(
     snapshot(session, own)
     ctx.vault.create_project_keys(session, project.id)
     audit.record(session, "project.created", project_id=project.id, object_type="project",
-                 object_id=project.id, policy=policy.slug, language=language)
+                 object_id=project.id, policy=policy.slug, language=language, default=bool(is_default))
     session.commit()
     return project
 
@@ -83,7 +86,27 @@ def view(session: Session, ctx: AppContext, project: Project) -> ProjectView:
         retention_days=project.retention_days,
         document_count=count,
         created_at=project.created_at,
+        is_default=bool(project.is_default),
     )
+
+
+DEFAULT_POLICY = "juridique-standard"
+
+
+def default_project(session: Session, ctx: AppContext, *, name: str, language: str) -> tuple[Project, bool]:
+    """The project that receives documents dropped without choosing one,
+    created on first use (``name`` comes from the interface's language).
+    Returns (project, created). Deleting it is allowed: the next drop
+    creates a new one."""
+    existing = session.scalars(select(Project).where(Project.is_default.is_(True))).first()
+    if existing is not None:
+        return existing, False
+    try:
+        return create_project(session, ctx, name=name, description=None, language=language,
+                              policy_slug=DEFAULT_POLICY, retention_days=None, is_default=True), True
+    except IntegrityError:  # created meanwhile by another request
+        session.rollback()
+        return session.scalars(select(Project).where(Project.is_default.is_(True))).one(), False
 
 
 def get_project(session: Session, project_id: str) -> Project:

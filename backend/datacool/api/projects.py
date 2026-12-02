@@ -33,6 +33,13 @@ class ProjectOut(BaseModel):
     retention_days: int | None
     document_count: int
     created_at: datetime
+    is_default: bool = False
+
+
+class DefaultProjectIn(BaseModel):
+    # Name used only if the default project does not exist yet (interface language).
+    name: str = Field(min_length=1, max_length=200)
+    language: str = Field(default="fr", pattern="^(fr|en)$")
 
 
 class DocumentOut(BaseModel):
@@ -67,6 +74,18 @@ def create(body: ProjectIn, s: Session = Depends(get_session), app: AppContext =
                                     retention_days=body.retention_days)
     except ValueError as exc:
         raise ApiError("unknown_policy") from exc
+    return projects.view(s, app, p)
+
+
+@router.post("/projects/default", response_model=ProjectOut, status_code=status.HTTP_200_OK,
+             responses={201: {"model": ProjectOut, "description": "Projet par défaut créé"}})
+def default(body: DefaultProjectIn, response: Response, s: Session = Depends(get_session),
+            app: AppContext = Depends(ctx)):
+    """Project receiving documents dropped without choosing one ("Mes documents").
+    Created on first call (201), returned as is afterwards (200)."""
+    p, created = projects.default_project(s, app, name=body.name, language=body.language)
+    if created:
+        response.status_code = status.HTTP_201_CREATED
     return projects.view(s, app, p)
 
 

@@ -30,6 +30,7 @@ POST /service-accounts
 | Méthode | Chemin | Portée | État |
 |---|---|---|---|
 | POST | `/projects` | admin | existe |
+| POST | `/projects/default` | admin | existe : projet « Mes documents », créé au premier appel (201) puis renvoyé (200) ; `is_default` dans chaque projet |
 | GET | `/projects/{p}` | registry:read | existe |
 | GET | `/projects/{p}/policy` | registry:read | existe |
 | PUT | `/projects/{p}/policy` | policy:write | existe |

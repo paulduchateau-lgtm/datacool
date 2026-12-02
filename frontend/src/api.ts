@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-export type Project = { id: string; name: string; description: string | null; document_count: number };
+export type Project = { id: string; name: string; description: string | null; document_count: number; is_default: boolean };
 export type Doc = { id: string; filename: string; mime_type: string | null; status: string; rejection_reason: string | null; duplicate_of: string | null };
 export type Summary = {
   documents: { total: number; ready: number; exception: number; in_progress: number; rejected: number; excluded: number };
@@ -80,6 +80,8 @@ const post = <T>(path: string, body?: unknown) => call<T>(path, { method: "POST"
 export const api = {
   projects: () => call<Project[]>("/projects"),
   createProject: (name: string, policy: string) => post<Project>("/projects", { name, policy }),
+  // "Mes documents": created on first use, then returned as is.
+  defaultProject: (name: string, language: string) => post<Project>("/projects/default", { name, language }),
   project: (id: string) => call<Project>(`/projects/${id}`),
   documents: (pid: string) => call<Doc[]>(`/projects/${pid}/documents`),
   upload: (pid: string, file: File) => {

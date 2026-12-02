@@ -215,6 +215,27 @@
         "title": "Decision",
         "type": "object"
       },
+      "DefaultProjectIn": {
+        "properties": {
+          "language": {
+            "default": "fr",
+            "pattern": "^(fr|en)$",
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DefaultProjectIn",
+        "type": "object"
+      },
       "DocumentOut": {
         "properties": {
           "created_at": {
@@ -1047,6 +1068,11 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "is_default": {
+            "default": false,
+            "title": "Is Default",
+            "type": "boolean"
           },
           "language": {
             "title": "Language",
@@ -2357,6 +2383,73 @@
           }
         },
         "summary": "Create"
+      }
+    },
+    "/api/v1/projects/default": {
+      "post": {
+        "description": "Project receiving documents dropped without choosing one (\"Mes documents\").\nCreated on first call (201), returned as is afterwards (200).",
+        "operationId": "default_api_v1_projects_default_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefaultProjectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            },
+            "description": "Projet par défaut créé"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Default"
       }
     },
     "/api/v1/projects/{project_id}": {
