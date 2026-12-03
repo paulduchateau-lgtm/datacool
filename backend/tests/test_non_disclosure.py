@@ -42,12 +42,38 @@ def _texts(name: str, data: bytes) -> str:
         cells = [str(v) for ws in wb.worksheets for row in ws.iter_rows(values_only=True) for v in row if v is not None]
         props = wb.properties
         return "\n".join(cells + [str(props.creator), str(props.lastModifiedBy), str(props.title)])
+    if name.endswith(".docx"):  # every text and attribute of every XML part
+        from datacool.exports.docx_out import package_text
+
+        return package_text(data)
+    if name.endswith((".pdf", ".png", ".jpg")):  # the text layer, and what OCR reads in the pixels
+        return _visible(name, data)
     return data.decode()
+
+
+def _visible(name: str, data: bytes) -> str:
+    from PIL import Image
+
+    from datacool.ocr import get_engine
+
+    images, text = [], ""
+    if name.endswith(".pdf"):
+        import pypdfium2 as pdfium
+
+        pdf = pdfium.PdfDocument(data)
+        text = "\n".join(page.get_textpage().get_text_range() for page in pdf)
+        images = [page.render(scale=2).to_pil() for page in pdf]
+    else:
+        images = [Image.open(io.BytesIO(data))]
+    engine = get_engine()
+    assert engine is not None, "OCR needed to read the redrawn pages"
+    return text + "\n" + "\n".join(line.text for image in images for line in engine.recognize(image, ("fr",)))
 
 
 @pytest.mark.real_ner
 @needs_model
-def test_no_known_value_leaves_in_an_export(client, project, settings, tmp_path, monkeypatch, ocr):
+@pytest.mark.parametrize("fmt", ["md", "original"])
+def test_no_known_value_leaves_in_an_export(client, project, settings, tmp_path, monkeypatch, ocr, fmt):
     monkeypatch.setattr(settings, "models_dir", MODELS)
     corpus = tmp_path / "nova"
     generate(corpus)
@@ -55,7 +81,7 @@ def test_no_known_value_leaves_in_an_export(client, project, settings, tmp_path,
     for name, _ in FILES:
         upload(client, pid, name, (corpus / name).read_bytes())
     process(client, pid)
-    exp = export(client, pid)
+    exp = export(client, pid, format=fmt)
     assert exp["file_count"] == len(FILES), exp["report"]
     r = client.get(f"{V1}/projects/{pid}/exports/{exp['id']}/download")
     with zipfile.ZipFile(io.BytesIO(r.content)) as zf:

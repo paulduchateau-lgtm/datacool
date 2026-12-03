@@ -25,6 +25,9 @@ class RenderedDocument:
     kept_categories: Counter = field(default_factory=Counter)
     # Fictitious values written by this export: the check must not take them for leaks.
     generated: set[str] = field(default_factory=set)
+    # Per fragment: (start, end, replacement) on the fragment's original text,
+    # values kept in clear excluded. Used to rewrite a file in its own format.
+    spans: list[list[tuple[int, int, str]]] = field(default_factory=list)
 
 
 def render_document(session: Session, doc: Document, nd: NormalisedDocument, rules: dict,
@@ -36,7 +39,7 @@ def render_document(session: Session, doc: Document, nd: NormalisedDocument, rul
     pseudonyms: dict[str, str | None] = {}
     column_rules: dict = {}
     for index, fragment in enumerate(nd.fragments):
-        text, cursor, parts = fragment.text, 0, []
+        text, cursor, parts, spans = fragment.text, 0, [], []
         for occ in sorted(by_fragment.get(index, []), key=lambda o: o.text_start):
             if occ.text_start < cursor:
                 continue  # overlapping mention already replaced
@@ -61,10 +64,12 @@ def render_document(session: Session, doc: Document, nd: NormalisedDocument, rul
                 out.kept_categories[occ.category] += 1
             else:
                 out.protected.add((occ.category, value))
+                spans.append((occ.text_start, occ.text_end, rep.text))
             parts += [text[cursor:occ.text_start], rep.text]
             cursor = occ.text_end
         parts.append(text[cursor:])
         out.texts.append("".join(parts))
+        out.spans.append(spans)
     return out
 
 

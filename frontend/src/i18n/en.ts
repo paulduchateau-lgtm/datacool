@@ -15,7 +15,7 @@ export const en: Messages = {
   },
   shell: {
     projects: "Projects",
-    sections: { lot: "Current batch", entites: "Entities", donnees: "Data", export: "Export", restauration: "Restore" },
+    sections: { fichiers: "Files", lot: "Current batch", entites: "Entities", donnees: "Data", export: "Export", restauration: "Restore" },
     language: "Interface language",
   },
   status: {
@@ -148,6 +148,7 @@ export const en: Messages = {
   },
   projects: {
     title: "Projects",
+    otherProjects: "Other projects",
     defaultName: "My documents",
     dropTitle: "Protect documents",
     dropIntro: (name: string) => `Drop your files: they go to the “${name}” project, nothing else to create. The same person keeps the same token from one drop to the next.`,
@@ -175,6 +176,23 @@ export const en: Messages = {
     tokenPrompt: "Access token for the Datacool server",
     httpError: (status: number) => `Error ${status}`,
     genericError: (code: string) => `Error (${code}).`,
+  },
+  // Two-column workspace (main screen).
+  workspace: {
+    intro: "Drop a file on the left: its protected version appears on the right, in the same format, ready to download.",
+    original: "Original",
+    protectedVersion: "Protected version",
+    willAppear: "The protected version will appear here.",
+    working: "Protecting…",
+    exception: "To check before export",
+    why: "See why",
+    ready: "Ready, same format as the original",
+    preparing: "Preparing…",
+    download: "Download",
+    replaced: (n: number) => `${N(n)} ${n > 1 ? "values replaced" : "value replaced"}`,
+    protectedName: (stem: string, ext: string) => `${stem} (protected).${ext}`,
+    heldBack: "Held back by the check: see the project's problems.",
+    review: "Review the reference list, problems and batch export",
   },
   // Detection model of the Mac application (ADR 0024).
   model: {

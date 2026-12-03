@@ -24,6 +24,7 @@ dependencies = [
     "defusedxml>=0.7",
     "openpyxl>=3.1",
     "pyobjc-framework-cocoa>=13.1 ; sys_platform == 'darwin'",
+    "reportlab>=4.2",
 ]
 
 [dependency-groups]

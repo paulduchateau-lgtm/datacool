@@ -16,7 +16,7 @@ export const fr = {
   },
   shell: {
     projects: "Projets",
-    sections: { lot: "Lot en cours", entites: "Entités", donnees: "Données", export: "Export", restauration: "Restauration" },
+    sections: { fichiers: "Fichiers", lot: "Lot en cours", entites: "Entités", donnees: "Données", export: "Export", restauration: "Restauration" },
     language: "Langue de l'interface",
   },
   status: {
@@ -149,6 +149,7 @@ export const fr = {
   },
   projects: {
     title: "Projets",
+    otherProjects: "Autres projets",
     defaultName: "Mes documents",
     dropTitle: "Protéger des documents",
     dropIntro: (name: string) => `Déposez vos fichiers : ils vont dans le projet « ${name} », sans rien créer d'autre. Une même personne y garde le même jeton d'un dépôt à l'autre.`,
@@ -178,6 +179,23 @@ export const fr = {
     genericError: (code: string) => `Erreur (${code}).`,
   },
 
+  // Two-column workspace (main screen).
+  workspace: {
+    intro: "Déposez un fichier à gauche : sa version protégée apparaît à droite, dans le même format, prête à télécharger.",
+    original: "Original",
+    protectedVersion: "Version protégée",
+    willAppear: "La version protégée apparaîtra ici.",
+    working: "Protection en cours…",
+    exception: "À vérifier avant export",
+    why: "Voir pourquoi",
+    ready: "Prête, même format que l'original",
+    preparing: "Préparation…",
+    download: "Télécharger",
+    replaced: (n: number) => `${N(n)} ${n > 1 ? "valeurs remplacées" : "valeur remplacée"}`,
+    protectedName: (stem: string, ext: string) => `${stem} (protégé).${ext}`,
+    heldBack: "Retenu par le contrôle : voir les problèmes du projet.",
+    review: "Relire le référentiel, les problèmes et l'export groupé",
+  },
   // Detection model of the Mac application (ADR 0024).
   model: {
     title: "Installer le modèle de détection des noms",

@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api/v1/projects/{project_id}", dependencies=[Depends
 
 
 class ExportIn(BaseModel):
-    format: str = Field(default="md", pattern="^(md|txt)$")
+    format: str = Field(default="md", pattern="^(md|txt|original)$")
     document_ids: list[str] | None = None
     # Mac mode only: folder (under the export root) to write files into.
     destination: str | None = Field(default=None, max_length=200, pattern=r"^[\w\- .]+$")
@@ -86,6 +86,30 @@ def download(project_id: str, export_id: str, s: Session = Depends(get_session),
     s.commit()
     return Response(data, media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="datacool-export-{export.id[:8]}.zip"'})
+
+
+MEDIA_TYPES = {
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg", "tiff": "image/tiff",
+    "csv": "text/csv; charset=utf-8", "json": "application/json", "md": "text/markdown; charset=utf-8",
+    "txt": "text/plain; charset=utf-8",
+}
+
+
+@router.get("/exports/{export_id}/file")
+def download_file(project_id: str, export_id: str, s: Session = Depends(get_session), app: AppContext = Depends(ctx)):
+    """The file itself, for an export of a single document (no archive)."""
+    export = _export(s, project_id, export_id)
+    try:
+        name, data = exports.single_file(s, app, export)
+    except LookupError as exc:
+        raise ApiError("export_not_single") from exc
+    audit.record(s, "export.downloaded", project_id=project_id, object_type="export", object_id=export.id)
+    s.commit()
+    extension = name.rsplit(".", 1)[-1]
+    return Response(data, media_type=MEDIA_TYPES.get(extension, "application/octet-stream"),
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.post("/restore")

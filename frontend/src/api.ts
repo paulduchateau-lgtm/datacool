@@ -75,6 +75,20 @@ async function call<T>(path: string, init: RequestInit = {}, retry = true): Prom
   return res.headers.get("content-type")?.includes("json") ? res.json() : (res.blob() as Promise<T>);
 }
 
+// A downloaded file with the name the server gives it (Content-Disposition).
+export async function fetchFile(path: string): Promise<{ blob: Blob; name: string }> {
+  const headers = new Headers();
+  const t = token();
+  if (t) headers.set("Authorization", `Bearer ${t}`);
+  const res = await fetch(`${API}${path}`, { headers, credentials: "same-origin" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(body.error?.code ?? "unknown", body.error?.message ?? messages().api.httpError(res.status));
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "datacool";
+  return { blob: await res.blob(), name };
+}
+
 const post = <T>(path: string, body?: unknown) => call<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
@@ -110,6 +124,9 @@ export const api = {
   modelCancel: (name: string) => post<ModelInstall>(`/models/${name}/cancel`),
   modelImport: (name: string, file: File) =>
     call<ModelInstall>(`/models/${name}/import`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } }),
+  // One document, in its own format (DOCX stays DOCX...), then the file itself.
+  protectDocument: (pid: string, did: string) => post<Export>(`/projects/${pid}/exports`, { format: "original", document_ids: [did] }),
+  exportFile: (pid: string, eid: string) => fetchFile(`/projects/${pid}/exports/${eid}/file`),
   download: (pid: string, eid: string) => call<Blob>(`/projects/${pid}/exports/${eid}/download`),
   auditChain: () => call<{ intact: boolean; events: number }>("/audit/verify"),
   columns: (pid: string, did: string) => call<Column[]>(`/projects/${pid}/documents/${did}/columns`),

@@ -1,5 +1,6 @@
 import functools
 import os
+from collections.abc import Callable
 import shutil
 import sys
 from dataclasses import dataclass
@@ -14,6 +15,9 @@ class OcrLine:
     confidence: float
     # Normalised box (x, y, width, height), origin top-left, values in [0, 1].
     bbox: tuple[float, float, float, float] | None = None
+    # Exact box of characters [start, end) of ``text``, same convention as bbox,
+    # when the engine knows it (Apple Vision). Used to cover values on scans.
+    range_box: Callable[[int, int], tuple[float, float, float, float] | None] | None = None
 
 
 class OcrEngine(Protocol):

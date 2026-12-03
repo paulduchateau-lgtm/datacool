@@ -1,6 +1,7 @@
 """Apple Vision text recognition (macOS). Runs on device; the image never
 leaves the process."""
 
+import functools
 import io
 import threading
 
@@ -39,7 +40,21 @@ class AppleVisionEngine:
             candidate = obs.topCandidates_(1)[0]
             box = obs.boundingBox()  # origin bottom-left, normalised
             x, y, w, h = box.origin.x, box.origin.y, box.size.width, box.size.height
-            lines.append(OcrLine(str(candidate.string()), float(candidate.confidence()), (x, 1 - y - h, w, h)))
+            lines.append(OcrLine(str(candidate.string()), float(candidate.confidence()), (x, 1 - y - h, w, h),
+                                 range_box=functools.partial(_range_box, candidate)))
         # Reading order: top to bottom, then left to right.
         lines.sort(key=lambda line: (round(line.bbox[1], 2), line.bbox[0]) if line.bbox else (0, 0))
         return lines
+
+
+def _range_box(candidate, start: int, end: int) -> tuple[float, float, float, float] | None:  # type: ignore[no-untyped-def]
+    """Box of characters [start, end) of a recognised line, top-left origin."""
+    from Foundation import NSMakeRange  # type: ignore[import-not-found]
+
+    with _lock:
+        observation, _err = candidate.boundingBoxForRange_error_(NSMakeRange(start, end - start), None)
+    if observation is None:
+        return None
+    box = observation.boundingBox()
+    x, y, w, h = box.origin.x, box.origin.y, box.size.width, box.size.height
+    return (x, 1 - y - h, w, h)

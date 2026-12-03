@@ -6,7 +6,7 @@ import { LanguageSelect } from "../i18n/LanguageSelect";
 import { ModelSetup } from "./ModelSetup";
 import { StatusPill } from "./StatusPill";
 
-const SECTIONS = ["lot", "entites", "donnees", "export", "restauration"] as const;
+const SECTIONS = ["fichiers", "lot", "entites", "donnees", "export", "restauration"] as const;
 
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const { t } = useI18n();

@@ -453,7 +453,7 @@
           },
           "format": {
             "default": "md",
-            "pattern": "^(md|txt)$",
+            "pattern": "^(md|txt|original)$",
             "title": "Format",
             "type": "string"
           }
@@ -3953,6 +3953,69 @@
           }
         },
         "summary": "Download"
+      }
+    },
+    "/api/v1/projects/{project_id}/exports/{export_id}/file": {
+      "get": {
+        "description": "The file itself, for an export of a single document (no archive).",
+        "operationId": "download_file_api_v1_projects__project_id__exports__export_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download File"
       }
     },
     "/api/v1/projects/{project_id}/issues": {

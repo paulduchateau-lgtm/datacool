@@ -35,7 +35,7 @@ export function Problems({ pid }: { pid: string }) {
 
   return (
     <>
-      <button className="text-[14px] text-ink-3 mb-4" onClick={() => go(pid)}>{t.problems.back}</button>
+      <button className="text-[14px] text-ink-3 mb-4" onClick={() => go(pid, "lot")}>{t.problems.back}</button>
       <Title>{t.problems.title(issues.length, new Set(issues.map((i) => i.document_id)).size)}</Title>
       <p className="text-ink-2 mb-6">{t.problems.intro}</p>
       {issues.length > 0 && <Card>

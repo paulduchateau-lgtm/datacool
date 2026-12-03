@@ -14,7 +14,7 @@
 ## Formats
 
 - Excel, CSV, JSON (phase 4) : mise en forme, fusions et graphiques non reproduits ; formules exportées comme valeurs ; une identité composée par tableau ; en-tête sur une ligne ; téléphones fictifs pouvant exister ; décalage de dates par projet seulement (ADR 0016).
-- Export des documents en Markdown ou texte ; fichiers structurés dans leur format (CSV, XLSX, JSON). Restauration en texte, Markdown, DOCX, CSV et JSON ; un paragraphe DOCX restauré perd sa mise en forme interne (gras partiel, etc.).
+- Export en Markdown ou texte, ou dans le format d'origine (ADR 0026) : Word réécrit en Word (contenu non analysé vidé : zones de texte, notes, commentaires, images), PDF, scans et images redessinés en images avec une couche de texte invisible (texte de la couche sans mise en page, police Helvetica standard : les caractères hors Latin-1 peuvent mal ressortir ; remplacements longs écrits en petit dans leur bandeau) ; fichiers structurés dans leur format (CSV, XLSX, JSON). Restauration en texte, Markdown, DOCX, CSV et JSON ; un paragraphe DOCX restauré perd sa mise en forme interne (gras partiel, etc.).
 - Images insérées dans un PDF ou un DOCX textuel : exclues de l'export et signalées, pas analysées par OCR.
 - HEIC non pris en charge.
 

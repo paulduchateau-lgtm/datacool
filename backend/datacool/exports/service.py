@@ -18,7 +18,7 @@ from datacool.documents.models import Document, DocumentStatus
 from datacool.entity_resolution.models import Entity
 from datacool.entity_resolution.service import canonical
 from datacool.documents.service import read_original
-from datacool.exports import control, markdown, structured_out
+from datacool.exports import control, markdown, original, structured_out
 from datacool.exports.models import Export
 from datacool.exports.render import render_document
 from datacool.policies.models import Policy
@@ -32,7 +32,9 @@ from datacool.validation.service import refresh_status
 from datacool.vault import mappings
 
 EXPORT = "export"
-FORMATS = {"md", "txt"}
+# "original": each file in its own format when a rewriter exists (DOCX, text),
+# Markdown otherwise; structured files always keep theirs.
+FORMATS = {"md", "txt", "original"}
 
 
 class ExportError(ValueError):
@@ -62,11 +64,29 @@ def create_export(session: Session, ctx: AppContext, project_id: str, fmt: str,
         nd = extraction_store.load(ctx, keys, doc)
         rendered = render_document(session, doc, nd, rules, shift_days, keys=keys, language=project.language)
         structured = (nd.structure or {}).get("kind") in structured_out.EXTENSIONS
-        output = "\n".join(rendered.texts) if structured else markdown.assemble(nd.fragments, rendered.texts, fmt)
+        rewritten = None
+        if fmt == "original" and not structured and original.supported(doc.mime_type):
+            rewritten = original.build(doc.mime_type, read_original(session, ctx, doc), nd, rendered.texts,
+                                       rendered.spans, (project.language,))
+        if structured:
+            output = "\n".join(rendered.texts)
+        elif rewritten is not None:
+            output = rewritten.text
+        else:
+            output = markdown.assemble(nd.fragments, rendered.texts, "md" if fmt == "original" else fmt)
         accepted = {r.check_code for r in session.scalars(select(ValidationResult).where(
             ValidationResult.document_id == doc.id, ValidationResult.resolution == "accept_as_is"))}
-        issues = control.check(output, rendered.protected | entity_values, rendered.kept, rules, accepted,
-                               rendered.generated)
+        protected = rendered.protected | entity_values
+        issues = control.check(output, protected, rendered.kept, rules, accepted, rendered.generated)
+        if rewritten is not None and rewritten.raw is not None:
+            issues = control._merge(issues + control.known_values(rewritten.raw, protected, rendered.kept,
+                                                                  rendered.generated))
+        if rewritten is not None and rewritten.redrawn:
+            if rewritten.visual is None:  # no OCR engine: the pixels cannot be re-read
+                issues.append(("visual_check_unavailable", "warning", {}))
+            else:  # what a reader would still see on the redrawn pages
+                issues = control._merge(issues + control.known_values(rewritten.visual, protected, rendered.kept,
+                                                                      rendered.generated))
         blocking = [i for i in issues if i[1] == "blocking"]
         entry = {"document_id": doc.id, "included": not blocking, "strategies": dict(rendered.strategies),
                  "kept": dict(rendered.kept_categories), "checks": [{"code": c, "severity": s, **d} for c, s, d in issues]}
@@ -85,7 +105,10 @@ def create_export(session: Session, ctx: AppContext, project_id: str, fmt: str,
             name = _safe_name(n, _filename(session, ctx, keys, doc), structured_out.EXTENSIONS[nd.structure["kind"]])
             files.append((name, data))
             continue
-        name = _safe_name(n, _filename(session, ctx, keys, doc), fmt)
+        if rewritten is not None:
+            files.append((_safe_name(n, _filename(session, ctx, keys, doc), rewritten.extension), rewritten.data))
+            continue
+        name = _safe_name(n, _filename(session, ctx, keys, doc), "md" if fmt == "original" else fmt)
         files.append((name, output.encode()))
     policy = session.get(Policy, project.default_policy_id)
     export = Export(project_id=project_id, policy_version=policy.version if policy else 0,
@@ -109,6 +132,16 @@ def archive(session: Session, ctx: AppContext, export: Export) -> bytes:
     if not export.blob_ref:
         raise LookupError("empty_export")
     return ctx.blobs.get(ctx.vault.project_keys(session, export.project_id), export.blob_ref, kind=EXPORT)
+
+
+def single_file(session: Session, ctx: AppContext, export: Export) -> tuple[str, bytes]:
+    """(name, bytes) of an export holding exactly one file. The "01_" order
+    prefix is dropped: the name is the protected stem plus the extension."""
+    with zipfile.ZipFile(io.BytesIO(archive(session, ctx, export))) as zf:
+        names = zf.namelist()
+        if len(names) != 1:
+            raise LookupError("not_single")
+        return re.sub(r"^\d+_", "", names[0]), zf.read(names[0])
 
 
 def _status(exported: int, total: int) -> str:

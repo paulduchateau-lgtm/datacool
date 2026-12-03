@@ -19,6 +19,7 @@ datas = [
 ]
 datas += collect_data_files("gliner")
 datas += collect_data_files("faker")
+datas += collect_data_files("reportlab")  # standard fonts metrics for the PDF text layer
 # Libraries that read their own version or entry points at import time.
 for dist in ("gliner", "transformers", "tokenizers", "huggingface-hub", "safetensors", "torch", "keyring",
              "fastapi", "uvicorn", "pydantic", "sqlalchemy", "alembic", "tqdm", "regex",
@@ -41,7 +42,7 @@ a = Analysis(  # noqa: F821
     pathex=[str(BACKEND)],
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "onnx", "onnxruntime", "pytest", "_pytest", "reportlab", "matplotlib", "IPython",
+    excludes=["tkinter", "onnx", "onnxruntime", "pytest", "_pytest", "matplotlib", "IPython",
               "jupyter", "notebook", "datacool.demo", "tensorboard", "torchvision", "torchaudio"],
     noarchive=False,
     # python-docx finds its XML templates through "<package>/parts/../templates":

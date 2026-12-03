@@ -17,7 +17,7 @@ export const pt: Messages = {
   },
   shell: {
     projects: "Projetos",
-    sections: { lot: "Lote atual", entites: "Entidades", donnees: "Dados", export: "Exportação", restauration: "Restauro" },
+    sections: { fichiers: "Ficheiros", lot: "Lote atual", entites: "Entidades", donnees: "Dados", export: "Exportação", restauration: "Restauro" },
     language: "Idioma da interface",
   },
   status: {
@@ -151,6 +151,7 @@ export const pt: Messages = {
   },
   projects: {
     title: "Projetos",
+    otherProjects: "Outros projetos",
     defaultName: "Os meus documentos",
     dropTitle: "Proteger documentos",
     dropIntro: (name: string) => `Largue os seus ficheiros: vão para o projeto «${name}», sem criar mais nada. A mesma pessoa mantém o mesmo token de um envio para o outro.`,
@@ -178,6 +179,23 @@ export const pt: Messages = {
     tokenPrompt: "Token de acesso ao servidor Datacool",
     httpError: (status: number) => `Erro ${status}`,
     genericError: (code: string) => `Erro (${code}).`,
+  },
+  // Two-column workspace (main screen).
+  workspace: {
+    intro: "Largue um ficheiro à esquerda: a versão protegida aparece à direita, no mesmo formato, pronta a descarregar.",
+    original: "Original",
+    protectedVersion: "Versão protegida",
+    willAppear: "A versão protegida aparecerá aqui.",
+    working: "A proteger…",
+    exception: "A verificar antes de exportar",
+    why: "Ver porquê",
+    ready: "Pronta, mesmo formato do original",
+    preparing: "A preparar…",
+    download: "Descarregar",
+    replaced: (n: number) => `${N(n)} ${n > 1 ? "valores substituídos" : "valor substituído"}`,
+    protectedName: (stem: string, ext: string) => `${stem} (protegido).${ext}`,
+    heldBack: "Retido pelo controlo: ver os problemas do projeto.",
+    review: "Rever o registo, os problemas e a exportação em lote",
   },
   // Detection model of the Mac application (ADR 0024).
   model: {

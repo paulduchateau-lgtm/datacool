@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Shell } from "./components/Shell";
 import { Batch } from "./pages/Batch";
 import { Data } from "./pages/Data";
+import { Files } from "./pages/Files";
 import { Entities } from "./pages/Entities";
 import { ExportPage } from "./pages/ExportPage";
 import { Problems } from "./pages/Problems";
@@ -13,10 +14,10 @@ export type Route = { project: string | null; section: string };
 
 function parse(hash: string): Route {
   const [, p, id, section] = hash.replace(/^#/, "").split("/");
-  return p === "p" && id ? { project: id, section: section || "lot" } : { project: null, section: "projects" };
+  return p === "p" && id ? { project: id, section: section || "fichiers" } : { project: null, section: "projects" };
 }
 
-export function go(project: string | null, section = "lot") {
+export function go(project: string | null, section = "fichiers") {
   window.location.hash = project ? `#/p/${project}/${section}` : "#/";
 }
 
@@ -33,6 +34,7 @@ export function App() {
   return (
     <Shell route={route}>
       {!pid && <Projects />}
+      {pid && route.section === "fichiers" && <Files key={pid} pid={pid} />}
       {pid && route.section === "lot" && <Batch key={pid} pid={pid} />}
       {pid && route.section === "problemes" && <Problems key={pid} pid={pid} />}
       {pid && route.section === "entites" && <Entities key={pid} pid={pid} />}

@@ -30,6 +30,17 @@ def _mask(text: str, generated: set[str] = frozenset()) -> str:  # type: ignore[
     return text
 
 
+def known_values(text: str, protected: set[tuple[str, str]], kept: set[str],
+                 generated: set[str] = frozenset()) -> list[tuple[str, str, dict]]:  # type: ignore[assignment]
+    """Only the "known value still present" check, for raw content where the
+    identifier rules would misfire (XML attributes, namespaces, style names)."""
+    masked = _mask(text, generated)
+    terms = [(cat, v) for cat, v in protected if len(v.strip()) >= 3 and v not in kept]
+    found = TermRecognizer(terms, name="control", confidence=1.0, capitalised_single_words=True).analyze(masked, "fr")
+    return [("known_value_in_output", "blocking",
+             {"category": c, "count": sum(1 for s in found if s.category == c)}) for c in sorted({s.category for s in found})]
+
+
 def check(output: str, protected: set[tuple[str, str]], kept: set[str], rules: dict,
           accepted: set[str], generated: set[str] = frozenset()) -> list[tuple[str, str, dict]]:  # type: ignore[assignment]
     text = _mask(output, generated)

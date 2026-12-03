@@ -22,6 +22,7 @@ Relevé le 28 nov. 2026 depuis les métadonnées des paquets installés (`uv.loc
 | faker | 40.63.0 | MIT |
 | defusedxml (phase 5 : XML des fichiers Office, lu par openpyxl) | 0.7.1 | PSF |
 | openpyxl (exécution depuis la phase 4) | 3.1.5 | MIT |
+| reportlab (exécution depuis le 2 déc. 2026 : PDF redessinés, ADR 0026) | 4.x | BSD |
 | pyobjc-framework-Vision (macOS uniquement) | 13.1 | MIT |
 | opentelemetry-api (tiré par FastAPI, désactivé) | 1.45.2 | Apache-2.0 |
 | certifi (dépendance transitive) | 2026.11.20 | MPL-2.0 |

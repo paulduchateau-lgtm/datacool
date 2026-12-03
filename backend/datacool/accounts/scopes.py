@@ -23,6 +23,7 @@ ROUTES: dict[tuple[str, str], str] = {
     ("POST", f"{P}/exports"): "documents",
     ("GET", f"{P}/exports"): "documents",
     ("GET", f"{P}/exports/{{export_id}}/download"): "documents",
+    ("GET", f"{P}/exports/{{export_id}}/file"): "documents",
     ("POST", "/api/v1/jobs"): "admin",
     ("GET", "/api/v1/jobs/{job_id}"): "documents",
     ("GET", "/api/v1/jobs/{job_id}/events"): "documents",

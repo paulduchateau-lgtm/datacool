@@ -25,6 +25,7 @@ CODES: dict[str, tuple[int, str]] = {
     "document_not_found": (404, "Document introuvable."),
     "export_not_found": (404, "Export introuvable."),
     "export_empty": (404, "Cet export ne contient aucun fichier."),
+    "export_not_single": (409, "Cet export ne contient pas exactement un fichier : télécharger l'archive."),
     "issue_not_found": (404, "Problème introuvable."),
     "entity_not_found": (404, "Élément du référentiel introuvable."),
     "job_not_found": (404, "Tâche introuvable."),
