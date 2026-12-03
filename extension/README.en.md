@@ -6,23 +6,16 @@ Before a message leaves for Claude, ChatGPT or Gemini, the extension replaces th
 
 ## Install
 
-Allow five minutes, plus the download of the detection model (580 MB). The extension is not on the Chrome Web Store yet: it installs in developer mode, from a folder on your computer.
+Allow five minutes, plus the download of the detection model (580 MB).
 
-### 1. Get the extension folder
+### 1. Add it to Chrome
 
-1. Open the [latest release](https://github.com/paulduchateau-lgtm/datacool/releases/latest). Under "Assets", click `datacool-extension-<version>.zip`.
-2. Unzip it (double-click on a Mac, right-click then "Extract All" on Windows). You get a folder that contains `manifest.json`.
-3. Put this folder where it will stay, for example in `Documents`. Chrome reads the extension from this folder each time it starts: if it is moved or deleted, the extension disappears.
+1. Open the [datacool page on the Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) and click "Add to Chrome", then "Add extension".
+2. If Enhanced Safe Browsing is turned on in Chrome, a "Proceed with caution" window appears. Chrome shows it for any extension from a recent developer account; it does not point to a problem in datacool. Continue the installation.
+3. To keep its icon in view, click the puzzle piece to the right of the address bar, then the pin next to datacool.
+4. Reload any Claude, ChatGPT or Gemini tabs that were already open.
 
-### 2. Add it to Chrome
-
-1. Type `chrome://extensions` in the address bar.
-2. At the top right, turn on "Developer mode".
-3. Click "Load unpacked" and choose the folder from step 1.
-4. datacool shows up in the list. To keep its icon in view, click the puzzle piece to the right of the address bar, then the pin next to datacool.
-5. Reload any Claude, ChatGPT or Gemini tabs that were already open.
-
-### 3. Set it up
+### 2. Set it up
 
 1. Click the datacool icon: the panel opens on the right of the page.
 2. Choose a passphrase of at least 12 characters, then click "Create the vault". It is not stored anywhere: if you forget it, the codes already created can no longer be read back.
@@ -30,6 +23,28 @@ Allow five minutes, plus the download of the detection model (580 MB). The exten
 4. Optional: in the same tab, list the people, companies and projects to always replace, with their nicknames (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). You can also import a JSON file `[{ "category": "PER", "term": "…" }]`.
 
 ### Update
+
+Chrome updates Chrome Web Store extensions on its own. The vault and the dictionary are kept.
+
+### GitHub build (developer mode)
+
+To try a version not yet published on the Chrome Web Store. It has a different ID from the store version, so it has its own vault, empty at first: export the dictionary from one and import it into the other. Never keep both turned on at the same time, as each would catch the send.
+
+#### 1. Get the extension folder
+
+1. Open the [latest release](https://github.com/paulduchateau-lgtm/datacool/releases/latest). Under "Assets", click `datacool-extension-<version>.zip`.
+2. Unzip it (double-click on a Mac, right-click then "Extract All" on Windows). You get a folder that contains `manifest.json`.
+3. Put this folder where it will stay, for example in `Documents`. Chrome reads the extension from this folder each time it starts: if it is moved or deleted, the extension disappears.
+
+#### 2. Add it to Chrome
+
+1. Type `chrome://extensions` in the address bar.
+2. At the top right, turn on "Developer mode".
+3. Click "Load unpacked" and choose the folder from step 1.
+4. datacool shows up in the list. To keep its icon in view, click the puzzle piece to the right of the address bar, then the pin next to datacool.
+5. Reload any Claude, ChatGPT or Gemini tabs that were already open.
+
+#### Update the GitHub build
 
 Download the new zip and replace the contents of the **same folder**. In `chrome://extensions`, click datacool's reload button, then reload the open tabs. Your vault and dictionary are kept. Loading the extension from another folder creates a new one, with an empty vault. Each release gives the zip's SHA-256 fingerprint.
 

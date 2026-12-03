@@ -22,7 +22,7 @@ All'interno di un progetto i codici restano gli stessi da un documento all'altro
 | | A cosa serve | Dove | Per iniziare |
 |---|---|---|---|
 | **Datacool Studio** | Documenti: PDF, Word, fogli di calcolo, scansioni. Li carichi, controlli l'elenco dei riferimenti, esporti la versione protetta, poi ripristini la risposta. | Sul tuo Mac o sul tuo server | [Installare in locale (Mac)](#installare-in-locale-mac) |
-| **Datacool per Chrome** | Conversazioni in Claude, ChatGPT e Gemini. Ogni messaggio viene controllato in un pannello laterale prima di partire, e la risposta compare lì con i nomi reali. | Nel tuo browser | [`extension/README.it.md`](extension/README.it.md) |
+| **Datacool per Chrome** | Conversazioni in Claude, ChatGPT e Gemini. Ogni messaggio viene controllato in un pannello laterale prima di partire, e la risposta compare lì con i nomi reali. | Nel tuo browser | [`extension/README.it.md`](extension/README.it.md) · [Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) |
 
 Entrambi usano lo stesso formato di codice e le stesse regole di rilevamento. Il motore dell'estensione, **Datacool Lite** ([`lite/`](lite/README.md)), è una libreria TypeScript senza dipendenze che altre applicazioni possono integrare.
 
@@ -120,7 +120,7 @@ cd backend && uv run pytest
 - Una qualifica, un luogo o un numero lasciato in chiaro può bastare a riconoscere qualcuno (identificazione indiretta).
 - Perdere la chiave principale rende i dati irrecuperabili. Il suo backup e la sua rotazione sono procedure manuali.
 - Non ancora verificato in condizioni reali: installazione su un Mac nuovo, immagine amd64, distribuzione su Scaleway.
-- Estensione Chrome: protegge solo il testo (un file allegato con il pulsante del sito parte così com'è). Senza il suo modello di rilevamento, un nome assente dal dizionario e senza una forma riconoscibile esce in chiaro. Non è ancora sul Chrome Web Store.
+- Estensione Chrome: protegge solo il testo (un file allegato con il pulsante del sito parte così com'è). Senza il suo modello di rilevamento, un nome assente dal dizionario e senza una forma riconoscibile esce in chiaro.
 
 Elenco completo: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avanzamento per fase: [`ROADMAP.md`](ROADMAP.md).
 

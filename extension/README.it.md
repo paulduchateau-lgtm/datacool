@@ -6,23 +6,16 @@ Prima che un messaggio parta verso Claude, ChatGPT o Gemini, l'estensione sostit
 
 ## Installazione
 
-Calcola cinque minuti, più il download del modello di rilevamento (580 MB). L'estensione non è ancora sul Chrome Web Store: si installa in modalità sviluppatore, da una cartella del tuo computer.
+Calcola cinque minuti, più il download del modello di rilevamento (580 MB).
 
-### 1. Ottenere la cartella dell'estensione
+### 1. Aggiungerla a Chrome
 
-1. Apri l'[ultima versione](https://github.com/paulduchateau-lgtm/datacool/releases/latest). In «Assets», fai clic su `datacool-extension-<versione>.zip`.
-2. Decomprimi lo zip (doppio clic su Mac; clic destro e poi «Estrai tutto» su Windows). Ottieni una cartella che contiene `manifest.json`.
-3. Metti questa cartella dove resterà, per esempio in `Documenti`. Chrome legge l'estensione da questa cartella a ogni avvio: se viene spostata o eliminata, l'estensione scompare.
+1. Apri la [scheda di datacool sul Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) e fai clic su «Aggiungi a Chrome», poi su «Aggiungi estensione».
+2. Se in Chrome è attiva la protezione avanzata di Navigazione sicura, compare una finestra di avviso. Chrome la mostra per ogni estensione di un account sviluppatore recente; non segnala un problema in datacool. Prosegui con l'installazione.
+3. Per tenere l'icona in vista, fai clic sul pezzo di puzzle a destra della barra degli indirizzi, poi sulla puntina accanto a datacool.
+4. Ricarica le schede di Claude, ChatGPT o Gemini già aperte.
 
-### 2. Aggiungerla a Chrome
-
-1. Digita `chrome://extensions` nella barra degli indirizzi.
-2. In alto a destra, attiva «Modalità sviluppatore».
-3. Fai clic su «Carica estensione non pacchettizzata» e scegli la cartella del passo 1.
-4. datacool compare nell'elenco. Per tenere l'icona in vista, fai clic sul pezzo di puzzle a destra della barra degli indirizzi, poi sulla puntina accanto a datacool.
-5. Ricarica le schede di Claude, ChatGPT o Gemini già aperte.
-
-### 3. Prepararla
+### 2. Prepararla
 
 1. Fai clic sull'icona di datacool: il pannello si apre a destra della pagina.
 2. Scegli una passphrase di almeno 12 caratteri, poi fai clic su «Crea la cassaforte». Non viene salvata da nessuna parte: se la dimentichi, i codici già creati non potranno più essere ritradotti.
@@ -30,6 +23,28 @@ Calcola cinque minuti, più il download del modello di rilevamento (580 MB). L'e
 4. Facoltativo: nella stessa scheda, elenca le persone, le aziende e i progetti da sostituire sempre, con i loro soprannomi (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). Puoi anche importare un file JSON `[{ "category": "PER", "term": "…" }]`.
 
 ### Aggiornare
+
+Chrome aggiorna da solo le estensioni del Chrome Web Store. La cassaforte e il dizionario restano.
+
+### Versione GitHub (modalità sviluppatore)
+
+Per provare una versione non ancora pubblicata sul Chrome Web Store. Ha un identificativo diverso da quella dello store, quindi una cassaforte propria, vuota all'inizio: esporta il dizionario dall'una e importalo nell'altra. Non tenere mai attive le due insieme: ciascuna intercetterebbe l'invio.
+
+#### 1. Ottenere la cartella dell'estensione
+
+1. Apri l'[ultima versione](https://github.com/paulduchateau-lgtm/datacool/releases/latest). In «Assets», fai clic su `datacool-extension-<versione>.zip`.
+2. Decomprimi lo zip (doppio clic su Mac; clic destro e poi «Estrai tutto» su Windows). Ottieni una cartella che contiene `manifest.json`.
+3. Metti questa cartella dove resterà, per esempio in `Documenti`. Chrome legge l'estensione da questa cartella a ogni avvio: se viene spostata o eliminata, l'estensione scompare.
+
+#### 2. Aggiungerla a Chrome
+
+1. Digita `chrome://extensions` nella barra degli indirizzi.
+2. In alto a destra, attiva «Modalità sviluppatore».
+3. Fai clic su «Carica estensione non pacchettizzata» e scegli la cartella del passo 1.
+4. datacool compare nell'elenco. Per tenere l'icona in vista, fai clic sul pezzo di puzzle a destra della barra degli indirizzi, poi sulla puntina accanto a datacool.
+5. Ricarica le schede di Claude, ChatGPT o Gemini già aperte.
+
+#### Aggiornare la versione GitHub
 
 Scarica il nuovo zip e sostituisci il contenuto della **stessa cartella**. In `chrome://extensions`, fai clic sul pulsante di ricarica di datacool, poi ricarica le schede aperte. Cassaforte e dizionario restano. Caricare l'estensione da un'altra cartella ne crea una nuova, con la cassaforte vuota. Ogni versione indica l'impronta SHA-256 dello zip.
 

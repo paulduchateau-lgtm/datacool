@@ -22,7 +22,7 @@ Innerhalb eines Projekts bleiben die Platzhalter von einem Dokument zum nächste
 | | Wofür | Wo | Erste Schritte |
 |---|---|---|---|
 | **Datacool Studio** | Dokumente: PDF, Word, Tabellen, Scans. Sie legen sie ab, prüfen die Referenzliste, exportieren die geschützte Fassung und stellen dann die Antwort wieder her. | Auf Ihrem Mac oder Ihrem Server | [Lokal installieren (Mac)](#lokal-installieren-mac) |
-| **Datacool für Chrome** | Unterhaltungen in Claude, ChatGPT und Gemini. Jede Nachricht wird in einer Seitenleiste geprüft, bevor sie abgeht, und die Antwort erscheint dort mit den echten Namen. | In Ihrem Browser | [`extension/README.de.md`](extension/README.de.md) |
+| **Datacool für Chrome** | Unterhaltungen in Claude, ChatGPT und Gemini. Jede Nachricht wird in einer Seitenleiste geprüft, bevor sie abgeht, und die Antwort erscheint dort mit den echten Namen. | In Ihrem Browser | [`extension/README.de.md`](extension/README.de.md) · [Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) |
 
 Beide verwenden dasselbe Platzhalterformat und dieselben Erkennungsregeln. Die Engine der Erweiterung, **Datacool Lite** ([`lite/`](lite/README.md)), ist eine TypeScript-Bibliothek ohne Abhängigkeiten, die andere Anwendungen einbinden können.
 
@@ -120,7 +120,7 @@ cd backend && uv run pytest
 - Eine Berufsbezeichnung, ein Ort oder eine Nummer im Klartext kann genügen, um jemanden zu erkennen (indirekte Identifizierung).
 - Geht der Hauptschlüssel verloren, sind die Daten nicht wiederherstellbar. Sicherung und Rotation des Schlüssels sind manuelle Abläufe.
 - Noch nicht unter realen Bedingungen geprüft: Installation auf einem frisch eingerichteten Mac, amd64-Image, Bereitstellung bei Scaleway.
-- Chrome-Erweiterung: Sie schützt nur Text (eine über die Schaltfläche der Website angehängte Datei geht unverändert hinaus). Ohne ihr Erkennungsmodell geht ein Name, der nicht im Wörterbuch steht und keine erkennbare Form hat, im Klartext hinaus. Sie ist noch nicht im Chrome Web Store.
+- Chrome-Erweiterung: Sie schützt nur Text (eine über die Schaltfläche der Website angehängte Datei geht unverändert hinaus). Ohne ihr Erkennungsmodell geht ein Name, der nicht im Wörterbuch steht und keine erkennbare Form hat, im Klartext hinaus.
 
 Vollständige Liste: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Fortschritt nach Phasen: [`ROADMAP.md`](ROADMAP.md).
 

@@ -22,7 +22,7 @@ Tokens stay the same from one document to the next within a project, so the AI c
 | | What for | Where | Get started |
 |---|---|---|---|
 | **Datacool Studio** | Documents: PDF, Word, spreadsheets, scans. You drop them in, review the reference list, export the protected version, then restore the answer. | On your Mac or your server | [Install locally (Mac)](#install-locally-mac) |
-| **Datacool for Chrome** | Conversations in Claude, ChatGPT and Gemini, and any input field of a site you turn it on for. Each message is reviewed in a side panel before it leaves, and the answer shows up there with the real names. | In your browser | [`extension/README.en.md`](extension/README.en.md) |
+| **Datacool for Chrome** | Conversations in Claude, ChatGPT and Gemini, and any input field of a site you turn it on for. Each message is reviewed in a side panel before it leaves, and the answer shows up there with the real names. | In your browser | [`extension/README.en.md`](extension/README.en.md) · [Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) |
 
 Both use the same token format and the same detection rules. The extension's engine, **Datacool Lite** ([`lite/`](lite/README.md)), is a dependency-free TypeScript library that other applications can build in.
 
@@ -120,7 +120,7 @@ cd backend && uv run pytest
 - A job title, a place or a number left in clear can be enough to recognise someone (indirect identification).
 - Losing the master key makes the data unrecoverable. Backing it up and rotating it are manual procedures.
 - Not yet checked in real conditions: installation on a fresh Mac, amd64 image, deployment on Scaleway.
-- Chrome extension: it protects text only (a file attached with the site's button goes as is). Without its detection model, a name missing from the dictionary and with no recognisable form goes out in clear. It is not on the Chrome Web Store yet.
+- Chrome extension: it protects text only (a file attached with the site's button goes as is). Without its detection model, a name missing from the dictionary and with no recognisable form goes out in clear.
 
 Full list: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Progress by phase: [`ROADMAP.md`](ROADMAP.md).
 

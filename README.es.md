@@ -22,7 +22,7 @@ Los tokens se mantienen iguales de un documento a otro dentro de un proyecto, as
 | | Para qué | Dónde | Empezar |
 |---|---|---|---|
 | **Datacool Studio** | Documentos: PDF, Word, hojas de cálculo, escaneos. Los añades, revisas la lista de referencias, exportas la versión protegida y después restauras la respuesta. | En tu Mac o en tu servidor | [Instalar en local (Mac)](#instalar-en-local-mac) |
-| **Datacool para Chrome** | Conversaciones en Claude, ChatGPT y Gemini. Cada mensaje se revisa en un panel lateral antes de salir, y la respuesta aparece ahí con los nombres reales. | En tu navegador | [`extension/README.es.md`](extension/README.es.md) |
+| **Datacool para Chrome** | Conversaciones en Claude, ChatGPT y Gemini. Cada mensaje se revisa en un panel lateral antes de salir, y la respuesta aparece ahí con los nombres reales. | En tu navegador | [`extension/README.es.md`](extension/README.es.md) · [Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) |
 
 Ambos usan el mismo formato de token y las mismas reglas de detección. El motor de la extensión, **Datacool Lite** ([`lite/`](lite/README.md)), es una biblioteca TypeScript sin dependencias que otras aplicaciones pueden integrar.
 
@@ -120,7 +120,7 @@ cd backend && uv run pytest
 - Un cargo, un lugar o un número dejado en claro puede bastar para reconocer a alguien (identificación indirecta).
 - Perder la clave maestra hace que los datos sean irrecuperables. Hacer una copia de seguridad de ella y rotarla son procedimientos manuales.
 - Aún no comprobado en condiciones reales: instalación en un Mac nuevo, imagen amd64, despliegue en Scaleway.
-- Extensión de Chrome: solo protege el texto (un archivo adjuntado con el botón del sitio se envía tal cual). Sin su modelo de detección, un nombre que no está en el diccionario y no tiene una forma reconocible sale en claro. Todavía no está en Chrome Web Store.
+- Extensión de Chrome: solo protege el texto (un archivo adjuntado con el botón del sitio se envía tal cual). Sin su modelo de detección, un nombre que no está en el diccionario y no tiene una forma reconocible sale en claro.
 
 Lista completa: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avance por fases: [`ROADMAP.md`](ROADMAP.md).
 

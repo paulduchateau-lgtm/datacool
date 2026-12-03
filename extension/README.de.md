@@ -6,23 +6,16 @@ Bevor eine Nachricht an Claude, ChatGPT oder Gemini geht, ersetzt die Erweiterun
 
 ## Installation
 
-Rechnen Sie mit fünf Minuten, dazu der Download des Erkennungsmodells (580 MB). Die Erweiterung ist noch nicht im Chrome Web Store: Sie wird im Entwicklermodus aus einem Ordner auf Ihrem Computer installiert.
+Rechnen Sie mit fünf Minuten, dazu der Download des Erkennungsmodells (580 MB).
 
-### 1. Den Ordner der Erweiterung holen
+### 1. Zu Chrome hinzufügen
 
-1. Öffnen Sie die [neueste Version](https://github.com/paulduchateau-lgtm/datacool/releases/latest). Klicken Sie unter „Assets“ auf `datacool-extension-<Version>.zip`.
-2. Entpacken Sie die Zip-Datei (Doppelklick auf dem Mac, unter Windows Rechtsklick und „Alle extrahieren“). Sie erhalten einen Ordner, der `manifest.json` enthält.
-3. Legen Sie diesen Ordner dort ab, wo er bleiben kann, zum Beispiel in `Dokumente`. Chrome liest die Erweiterung bei jedem Start aus diesem Ordner: Wird er verschoben oder gelöscht, verschwindet die Erweiterung.
+1. Öffnen Sie die [datacool-Seite im Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) und klicken Sie auf „Zu Chrome hinzufügen“, dann auf „Erweiterung hinzufügen“.
+2. Ist in Chrome das erweiterte Safe Browsing aktiviert, erscheint ein Warnfenster. Chrome zeigt es bei jeder Erweiterung eines neuen Entwicklerkontos; es weist nicht auf ein Problem in datacool hin. Setzen Sie die Installation fort.
+3. Damit das Symbol sichtbar bleibt, klicken Sie auf das Puzzleteil rechts neben der Adressleiste und dann auf die Stecknadel neben datacool.
+4. Laden Sie bereits geöffnete Tabs mit Claude, ChatGPT oder Gemini neu.
 
-### 2. Zu Chrome hinzufügen
-
-1. Geben Sie `chrome://extensions` in die Adressleiste ein.
-2. Schalten Sie oben rechts den „Entwicklermodus“ ein.
-3. Klicken Sie auf „Entpackte Erweiterung laden“ und wählen Sie den Ordner aus Schritt 1.
-4. datacool erscheint in der Liste. Damit das Symbol sichtbar bleibt, klicken Sie auf das Puzzleteil rechts neben der Adressleiste und dann auf die Stecknadel neben datacool.
-5. Laden Sie bereits geöffnete Tabs mit Claude, ChatGPT oder Gemini neu.
-
-### 3. Einrichten
+### 2. Einrichten
 
 1. Klicken Sie auf das datacool-Symbol: Der Bereich öffnet sich rechts neben der Seite.
 2. Wählen Sie eine Passphrase mit mindestens 12 Zeichen und klicken Sie auf „Tresor anlegen“. Sie wird nirgends gespeichert: Wenn Sie sie vergessen, lassen sich die bereits erzeugten Codes nicht mehr zurückübersetzen.
@@ -30,6 +23,28 @@ Rechnen Sie mit fünf Minuten, dazu der Download des Erkennungsmodells (580 MB).
 4. Optional: Tragen Sie im selben Tab die Personen, Firmen und Projekte ein, die immer ersetzt werden sollen, mit ihren Kurznamen (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). Auch eine JSON-Datei `[{ "category": "PER", "term": "…" }]` lässt sich importieren.
 
 ### Aktualisieren
+
+Chrome aktualisiert Erweiterungen aus dem Chrome Web Store selbst. Tresor und Wörterbuch bleiben erhalten.
+
+### GitHub-Version (Entwicklermodus)
+
+Zum Testen einer Version, die noch nicht im Chrome Web Store ist. Sie hat eine andere ID als die Store-Version und damit einen eigenen, anfangs leeren Tresor: Exportieren Sie das Wörterbuch aus der einen und importieren Sie es in die andere. Lassen Sie nie beide gleichzeitig aktiv, sonst würden beide das Senden abfangen.
+
+#### 1. Den Ordner der Erweiterung holen
+
+1. Öffnen Sie die [neueste Version](https://github.com/paulduchateau-lgtm/datacool/releases/latest). Klicken Sie unter „Assets“ auf `datacool-extension-<Version>.zip`.
+2. Entpacken Sie die Zip-Datei (Doppelklick auf dem Mac, unter Windows Rechtsklick und „Alle extrahieren“). Sie erhalten einen Ordner, der `manifest.json` enthält.
+3. Legen Sie diesen Ordner dort ab, wo er bleiben kann, zum Beispiel in `Dokumente`. Chrome liest die Erweiterung bei jedem Start aus diesem Ordner: Wird er verschoben oder gelöscht, verschwindet die Erweiterung.
+
+#### 2. Zu Chrome hinzufügen
+
+1. Geben Sie `chrome://extensions` in die Adressleiste ein.
+2. Schalten Sie oben rechts den „Entwicklermodus“ ein.
+3. Klicken Sie auf „Entpackte Erweiterung laden“ und wählen Sie den Ordner aus Schritt 1.
+4. datacool erscheint in der Liste. Damit das Symbol sichtbar bleibt, klicken Sie auf das Puzzleteil rechts neben der Adressleiste und dann auf die Stecknadel neben datacool.
+5. Laden Sie bereits geöffnete Tabs mit Claude, ChatGPT oder Gemini neu.
+
+#### GitHub-Version aktualisieren
 
 Laden Sie die neue Zip-Datei herunter und ersetzen Sie den Inhalt **desselben Ordners**. Klicken Sie in `chrome://extensions` auf die Neuladen-Schaltfläche von datacool und laden Sie die offenen Tabs neu. Tresor und Wörterbuch bleiben erhalten. Wird die Erweiterung aus einem anderen Ordner geladen, entsteht eine neue, mit leerem Tresor. Jede Version nennt den SHA-256-Fingerabdruck der Zip-Datei.
 

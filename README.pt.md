@@ -22,7 +22,7 @@ Os tokens mantêm-se iguais de um documento para outro dentro de um projeto, por
 | | Para quê | Onde | Começar |
 |---|---|---|---|
 | **Datacool Studio** | Documentos: PDF, Word, folhas de cálculo, digitalizações. Deposita-os, revê a lista de referências, exporta a versão protegida e depois repõe a resposta. | No seu Mac ou no seu servidor | [Instalar localmente (Mac)](#instalar-localmente-mac) |
-| **Datacool para Chrome** | Conversas no Claude, no ChatGPT e no Gemini. Cada mensagem é revista num painel lateral antes de sair, e a resposta aparece aí com os nomes reais. | No seu navegador | [`extension/README.pt.md`](extension/README.pt.md) |
+| **Datacool para Chrome** | Conversas no Claude, no ChatGPT e no Gemini. Cada mensagem é revista num painel lateral antes de sair, e a resposta aparece aí com os nomes reais. | No seu navegador | [`extension/README.pt.md`](extension/README.pt.md) · [Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) |
 
 Ambos usam o mesmo formato de token e as mesmas regras de deteção. O motor da extensão, o **Datacool Lite** ([`lite/`](lite/README.md)), é uma biblioteca TypeScript sem dependências que outras aplicações podem integrar.
 
@@ -120,7 +120,7 @@ cd backend && uv run pytest
 - Um cargo, um local ou um número deixado em claro pode bastar para reconhecer alguém (identificação indireta).
 - A perda da chave mestra torna os dados irrecuperáveis. A cópia de segurança e a rotação dessa chave são procedimentos manuais.
 - Ainda não verificado em condições reais: instalação num Mac acabado de configurar, imagem amd64, implementação na Scaleway.
-- Extensão para Chrome: protege apenas texto (um ficheiro anexado com o botão do site segue tal como está). Sem o seu modelo de deteção, um nome que não esteja no dicionário e não tenha forma reconhecível sai em claro. Ainda não está na Chrome Web Store.
+- Extensão para Chrome: protege apenas texto (um ficheiro anexado com o botão do site segue tal como está). Sem o seu modelo de deteção, um nome que não esteja no dicionário e não tenha forma reconhecível sai em claro.
 
 Lista completa: [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avanço por fase: [`ROADMAP.md`](ROADMAP.md).
 

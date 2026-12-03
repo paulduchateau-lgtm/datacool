@@ -22,7 +22,7 @@ Les jetons restent les mêmes d'un document à l'autre dans un même projet : l'
 | | Pour quoi | Où | Démarrer |
 |---|---|---|---|
 | **Datacool Studio** | Les documents : PDF, Word, tableurs, scans. Vous déposez, relisez le référentiel, exportez la version protégée, puis restaurez la réponse. | Sur votre Mac ou votre serveur | [Installer en local (Mac)](#installer-en-local-mac) |
-| **Datacool pour Chrome** | Les conversations dans Claude, ChatGPT et Gemini, et tout champ de saisie d'un site que vous activez. Chaque message est relu dans un panneau latéral avant de partir, et la réponse s'y affiche avec les vrais noms. | Dans votre navigateur | [`extension/README.md`](extension/README.md) |
+| **Datacool pour Chrome** | Les conversations dans Claude, ChatGPT et Gemini, et tout champ de saisie d'un site que vous activez. Chaque message est relu dans un panneau latéral avant de partir, et la réponse s'y affiche avec les vrais noms. | Dans votre navigateur | [`extension/README.md`](extension/README.md) · [Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) |
 
 Les deux utilisent le même format de jetons et les mêmes règles de détection. Le moteur de l'extension, **Datacool Lite** ([`lite/`](lite/README.md)), est une bibliothèque TypeScript sans dépendance que d'autres applications peuvent intégrer : Mission OS s'en sert côté serveur.
 
@@ -120,7 +120,7 @@ La commande `uv run datacool --help` liste le reste : sauvegardes, rotation des 
 - Une fonction, un lieu ou un chiffre conservé peut suffire à reconnaître quelqu'un (identification indirecte).
 - La perte de la clé maîtresse rend les données irrécupérables. Sa sauvegarde et sa rotation sont des procédures manuelles.
 - Pas encore vérifiés en conditions réelles : installation sur un Mac vierge, image amd64, déploiement Scaleway.
-- Extension Chrome : elle ne protège que le texte (un fichier joint par le bouton du site part tel quel). Sans son modèle de détection, un nom absent du dictionnaire et sans forme reconnaissable part en clair. Elle n'est pas encore sur le Chrome Web Store.
+- Extension Chrome : elle ne protège que le texte (un fichier joint par le bouton du site part tel quel). Sans son modèle de détection, un nom absent du dictionnaire et sans forme reconnaissable part en clair.
 
 Liste complète : [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Avancement par phase : [`ROADMAP.md`](ROADMAP.md).
 

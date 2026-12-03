@@ -6,23 +6,16 @@ Antes de que un mensaje salga hacia Claude, ChatGPT o Gemini, la extensión sust
 
 ## Instalación
 
-Calcula cinco minutos, más la descarga del modelo de detección (580 MB). La extensión aún no está en la Chrome Web Store: se instala en modo de desarrollador, desde una carpeta de tu ordenador.
+Calcula cinco minutos, más la descarga del modelo de detección (580 MB).
 
-### 1. Obtener la carpeta de la extensión
+### 1. Añadirla a Chrome
 
-1. Abre la [última versión](https://github.com/paulduchateau-lgtm/datacool/releases/latest). En «Assets», haz clic en `datacool-extension-<versión>.zip`.
-2. Descomprime el zip (doble clic en Mac; clic derecho y luego «Extraer todo» en Windows). Obtienes una carpeta que contiene `manifest.json`.
-3. Guarda esa carpeta donde vaya a quedarse, por ejemplo en `Documentos`. Chrome lee la extensión desde esa carpeta cada vez que arranca: si se mueve o se borra, la extensión desaparece.
+1. Abre la [ficha de datacool en la Chrome Web Store](https://chromewebstore.google.com/detail/datacool/aifidncabofihmhkdohnjdcdcmpjbgbg) y haz clic en «Añadir a Chrome» y luego en «Añadir extensión».
+2. Si la protección mejorada de Navegación segura está activada en Chrome, aparece una ventana de advertencia. Chrome la muestra para cualquier extensión de una cuenta de desarrollador reciente; no indica un problema en datacool. Continúa con la instalación.
+3. Para tener su icono a la vista, haz clic en la pieza de puzle a la derecha de la barra de direcciones y luego en la chincheta junto a datacool.
+4. Recarga las pestañas de Claude, ChatGPT o Gemini que ya estuvieran abiertas.
 
-### 2. Añadirla a Chrome
-
-1. Escribe `chrome://extensions` en la barra de direcciones.
-2. Arriba a la derecha, activa «Modo de desarrollador».
-3. Haz clic en «Cargar descomprimida» y elige la carpeta del paso 1.
-4. datacool aparece en la lista. Para tener su icono a la vista, haz clic en la pieza de puzle a la derecha de la barra de direcciones y luego en la chincheta junto a datacool.
-5. Recarga las pestañas de Claude, ChatGPT o Gemini que ya estuvieran abiertas.
-
-### 3. Prepararla
+### 2. Prepararla
 
 1. Haz clic en el icono de datacool: el panel se abre a la derecha de la página.
 2. Elige una frase secreta de al menos 12 caracteres y haz clic en «Crear el cofre». No se guarda en ningún sitio: si la olvidas, los códigos ya creados no podrán volver a traducirse.
@@ -30,6 +23,28 @@ Calcula cinco minutos, más la descarga del modelo de detección (580 MB). La ex
 4. Opcional: en la misma pestaña, enumera las personas, empresas y proyectos que siempre deben sustituirse, con sus apodos (`PER: Hélène Marchetti`, `PER: Hélène`, `ORG: Nova Industrie`). También puedes importar un archivo JSON `[{ "category": "PER", "term": "…" }]`.
 
 ### Actualizar
+
+Chrome actualiza solo las extensiones de la Chrome Web Store. El cofre y el diccionario se conservan.
+
+### Versión de GitHub (modo de desarrollador)
+
+Para probar una versión aún no publicada en la Chrome Web Store. Tiene un identificador distinto de la versión de la tienda, así que tiene su propio cofre, vacío al principio: exporta el diccionario de una e impórtalo en la otra. No dejes nunca las dos activas a la vez: cada una interceptaría el envío.
+
+#### 1. Obtener la carpeta de la extensión
+
+1. Abre la [última versión](https://github.com/paulduchateau-lgtm/datacool/releases/latest). En «Assets», haz clic en `datacool-extension-<versión>.zip`.
+2. Descomprime el zip (doble clic en Mac; clic derecho y luego «Extraer todo» en Windows). Obtienes una carpeta que contiene `manifest.json`.
+3. Guarda esa carpeta donde vaya a quedarse, por ejemplo en `Documentos`. Chrome lee la extensión desde esa carpeta cada vez que arranca: si se mueve o se borra, la extensión desaparece.
+
+#### 2. Añadirla a Chrome
+
+1. Escribe `chrome://extensions` en la barra de direcciones.
+2. Arriba a la derecha, activa «Modo de desarrollador».
+3. Haz clic en «Cargar descomprimida» y elige la carpeta del paso 1.
+4. datacool aparece en la lista. Para tener su icono a la vista, haz clic en la pieza de puzle a la derecha de la barra de direcciones y luego en la chincheta junto a datacool.
+5. Recarga las pestañas de Claude, ChatGPT o Gemini que ya estuvieran abiertas.
+
+#### Actualizar la versión de GitHub
 
 Descarga el nuevo zip y sustituye el contenido de la **misma carpeta**. En `chrome://extensions`, haz clic en el botón de recarga de datacool y recarga las pestañas abiertas. El cofre y el diccionario se conservan. Cargar la extensión desde otra carpeta crea una nueva, con el cofre vacío. Cada versión indica la huella SHA-256 del zip.
 
