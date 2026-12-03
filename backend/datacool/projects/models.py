@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, LargeBinary, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from datacool.db import Base, new_id, utcnow
@@ -8,7 +8,9 @@ from datacool.db import Base, new_id, utcnow
 
 class Project(Base):
     __tablename__ = "projects"
-    __table_args__ = (UniqueConstraint("is_default", name="uq_projects_is_default"),)
+    # A unique index, not a table constraint: adding it never rebuilds the table
+    # (SQLite with foreign keys on refuses to drop a referenced table).
+    __table_args__ = (Index("uq_projects_is_default", "is_default", unique=True),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     # Name and description can be sensitive ("Cession site de Lyon"): encrypted

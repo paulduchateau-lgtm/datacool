@@ -1,6 +1,6 @@
 [project]
 name = "datacool"
-version = "0.2.0"
+version = "0.2.1"
 description = "Datacool — passerelle locale de pseudonymisation réversible de documents"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
